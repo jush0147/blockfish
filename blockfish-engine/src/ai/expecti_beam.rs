@@ -104,6 +104,7 @@ pub struct ExpectiBeamResult {
     pub mlp_evals: usize,
     pub boundaries_evaluated: usize,
     pub avg_boundary_depth: f64,
+    pub leaf_depth_hist: [usize; 10],
     pub used_endgame_solver: bool,
 }
 
@@ -156,6 +157,7 @@ pub struct ExpectiBeamSearcher {
     eg_helper: IsMctsSearcher,
     tmp_places: Vec<FastPlace>,
     boundary_cache: FxHashMap<BoundaryKey, f64>,
+    leaf_depth_hist: [usize; 10],
 }
 
 impl ExpectiBeamSearcher {
@@ -171,6 +173,7 @@ impl ExpectiBeamSearcher {
             eg_helper,
             tmp_places: Vec::with_capacity(128),
             boundary_cache: FxHashMap::default(),
+            leaf_depth_hist: [0usize; 10],
         }
     }
 
@@ -343,6 +346,7 @@ impl ExpectiBeamSearcher {
         };
         if eff_post_plies == 0 || vis_len < min_need {
             *mlp_evals += 1;
+            self.leaf_depth_hist[depth.min(9)] += 1;
             return Self::eval_leaf_full(
                 sm,
                 &board,
@@ -369,6 +373,7 @@ impl ExpectiBeamSearcher {
                 let mn = if h.is_some() { 1 } else { 2 };
                 if vl < mn {
                     *mlp_evals += 1;
+                    self.leaf_depth_hist[d.min(9)] += 1;
                     let v = Self::eval_leaf_full(
                         sm,
                         &b,
@@ -454,6 +459,7 @@ impl ExpectiBeamSearcher {
             for &(_, b2, nh, rem2, vq2, vl2, d2, triggers_ev) in &next_cands[..keep] {
                 if is_last || triggers_ev {
                     *mlp_evals += 1;
+                    self.leaf_depth_hist[d2.min(9)] += 1;
                     let v = Self::eval_leaf_full(
                         sm,
                         &b2,
@@ -517,6 +523,7 @@ impl ExpectiBeamSearcher {
         let val = if ns == 0 && !bn.has_preview_event {
             // Reached max_det_depth without hitting an unknown event
             *mlp_evals += 1;
+            self.leaf_depth_hist[d.min(9)] += 1;
             Self::eval_leaf_full(
                 sm,
                 &bn.board,
@@ -715,10 +722,12 @@ impl ExpectiBeamSearcher {
                     mlp_evals: 0,
                     boundaries_evaluated: 0,
                     avg_boundary_depth: 0.0,
+                    leaf_depth_hist: [0usize; 10],
                     used_endgame_solver: true,
                 };
             }
         }
+        self.leaf_depth_hist = [0usize; 10];
 
         let sm = cfg.spatial_model.as_deref();
         let root_ref = Self::eval_leaf_full(
@@ -764,6 +773,7 @@ impl ExpectiBeamSearcher {
                 mlp_evals,
                 boundaries_evaluated: 0,
                 avg_boundary_depth: 0.0,
+                leaf_depth_hist: self.leaf_depth_hist,
                 used_endgame_solver: false,
             };
         }
@@ -1047,6 +1057,7 @@ impl ExpectiBeamSearcher {
             } else {
                 0.0
             },
+            leaf_depth_hist: self.leaf_depth_hist,
             used_endgame_solver: false,
         }
     }

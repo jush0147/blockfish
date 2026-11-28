@@ -458,6 +458,24 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
                 - `ds >= 3, cov_nxt == 0`: available `129/813 (15.9%)`, missed `12/129 (9.3%)`; paired fork (`n=7`, `0` topouts): **`delta(chain - ismcts) = +6.29±3.14 pc`** (forcing missed 3-line chains actually hurts!).
                 - *Conclusion*: Midgame missed clean downstack chains are **NOT** the primary bottleneck; falsified Direction C tactical heuristic.
               - **4. Next Priority — Direction A (Controlled Leaf Value Ablation)**: Compare `BC-4 baseline` vs `BC-4 + Ordered Next 5` vs `CNN-only` vs `CNN + Ordered Next 5` on matched dataset/targets (`test20` strictly sealed).
+            - **v3.1 Direction B/C Rigorous Closeout & Direction A Ordered Next-5 Information Gap Verification (`expecti_beam.rs`, `bench_ismcts.rs`, `83/83` unit tests PASS; `test20` SEALED)**:
+              - **1. Direction C v2 (`clean_chain_diag` with true G9 shifted-height physics, exact full `FastPlace` equality `(color_idx, did_hold, tf, norm_i, norm_j)`, separate `avail / step1_match / actual_exec`, and separate `Fork-Step1` vs `Fork-FullSeq`; `30001..=30005`, `813` midgame states, `wall=409.4s`)**:
+                - `full_seq_legal_on_real_G9 = 30/30 (100.0%)`; `0` topouts across all 3 fork arms (`mcts / step1 / full`).
+                - `ds >= 2, cov_nxt == 0`: `avail=512/813 (63.0%)`, `step1_match=474/512 (92.6%)`, `actual_exec=376/512 (73.4%)`; missed forks (`n=23`): `Fork-Step1 = -1.78±1.46 pc`, `Fork-FullSeq = -1.57±1.43 pc` (not significant).
+                - `ds >= 3, cov_nxt == 0`: `avail=129/813 (15.9%)`, `step1_match=117/129 (90.7%)`, `actual_exec=71/129 (55.0%)`; missed forks (`n=7`): `Fork-Step1 = +5.29±3.01 pc`, `Fork-FullSeq = +9.00±4.04 pc` (forcing full 3-line chain significantly hurts).
+                - **Formal Verdict**: Direction C cleanly falsified and retired.
+              - **2. Direction B (`ExpectiBeam`) Leaf-Depth Histogram, Drift Calibration & True Matched Wall-Time `dev20` Closeout**:
+                - *Leaf-depth histogram (`expecti_diag`, `30001..=30005`)*: `EB_G4_d6_H7_b64_m4` (`mean_leaf_d=6.73`): `d3=0.2%, d4=1.1%, d5=2.3%, d6=18.0%, d7=78.3%`; `b96_m8_pw6` (`mean_leaf_d=6.79`): `d6=17.0%, d7=81.2%`.
+                - *Depth-drift calibration (`step_cost_cp: 100.0 -> 87.5`)* improved `30001..=30005` by `-2.60` to `-3.00` pcs, **but vanished on full `dev20` (`30001..=30020`, `top=0.0%`)**:
+                  - `G4Approx_ISMCTS_s2400`: **`190.25 [183..203]`** (`wall=165.0s, 436.2 g/hr, avg_d=7.07`)
+                  - `EB_G4_d6_H7_b64_m4_s87.5`: `194.55 [186..208]` (`wall=91.3s, 788.5 g/hr, +4.30±1.66, W/T/L=4/1/15`)
+                  - `EB_G4_d6_H7_b96_m8_pw6_s87.5` (**true matched Wall-Time: `170.9s` vs `165.0s`**): **`194.55 [183..203]`** (`wall=170.9s, 421.4 g/hr`, **`+4.30±1.52, 95%CI=[+1.33,+7.27], W/T/L=5/1/14`**).
+                - **Formal Verdict**: Direction B cleanly concluded — single-event `H=7` ExpectiBeam plateaus at `~194.2..194.6` even at matched `171s` Wall Time.
+              - **3. Direction A Pre-Test — Ordered `Next 5` Information Gap Test (`next5_gap_diag`, training seeds `10001..=10010`, `50` midgame states × `6` legal `next1..5` permutations, paired-CRN `G4_s1200` teacher, `wall=39.2s`)**:
+                - `BC-4` max aliasing diff across permutations: **`0.0000 cp`** (exact 0).
+                - Within-state expected-cost range (`max - min`): **`mean = 206.9 cp (2.07 pc)`**, `median = 175.0 cp`, `p90 = 390.0 cp (3.90 pc)`; within-state SD = **`84.7 cp (0.85 pc)`**; `96.0% (48/50)` states `>= 50 cp`, `82.0% (41/50)` states `>= 100 cp`.
+                - Root action flip rate (`perm_k vs perm_0`): **`42.8% (107/250)`**; **`82.0% (41/50)`** of states flip optimal root move solely from `Next 5` reordering.
+                - **Decision**: Information gap is massive and decision-critical -> proceed immediately to **Direction A lightweight `BC-4 + Ordered Next 5` incremental residual model**, followed by controlled `CNN-only` vs `CNN + Ordered Next 5` comparison on identical data/targets (`test20` sealed).
 
 
 

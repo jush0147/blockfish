@@ -1754,6 +1754,111 @@ fn main() {
         return;
     }
 
+    if mode == "expecti_diag" {
+        let mut ref_cfg = base_m.clone();
+        ref_cfg.simulations = 2400;
+        ref_cfg.steady_g4 = true;
+        ref_cfg.use_endgame_solver = true;
+        ref_cfg.use_transposition = true;
+        ref_cfg.dag_propagate_parents = true;
+        ref_cfg.cpw_alpha = 0.0;
+        let (ref_res, ref_wall) = run_parallel(&seeds, |s| play_ismcts_seed(s, &ref_cfg));
+        summarize("G4Approx_ISMCTS_s2400", &ref_res, ref_wall, None);
+
+        for &(name, bw, mpr, mbpr, pw, step_cp) in &[
+            ("EB_G4_d6_H7_b64_m4_s100", 64usize, 10usize, 4usize, 4usize, 100.0f64),
+            ("EB_G4_d6_H7_b64_m4_s87.5", 64, 10, 4, 4, 87.5),
+            ("EB_G4_d6_H7_b96_m8_pw6_s100", 96, 12, 8, 6, 100.0),
+            ("EB_G4_d6_H7_b96_m8_pw6_s87.5", 96, 12, 8, 6, 87.5),
+        ] {
+            let cfg = ExpectiBeamConfig {
+                beam_width: bw,
+                max_per_root: mpr,
+                max_det_depth: 6,
+                max_boundaries_per_root: mbpr,
+                root_max_actions: 16,
+                post_plies: 1,
+                post_width: pw,
+                crn_worlds: 9,
+                step_cost_cp: step_cp,
+                steady_g4: true,
+                use_endgame_solver: true,
+                full_mlp_prefix: true,
+                fixed_horizon: Some(7),
+                spatial_model: Some(sm.clone()),
+                ..Default::default()
+            };
+            let (out, wall_s) = run_parallel(&seeds, |s| {
+                let t0 = Instant::now();
+                let mut game_cfg = BSConfig::default();
+                game_cfg.garbage.total_lines = Some(100);
+                game_cfg.prng_seed = Some(s);
+                let mut stacker = Stacker::new(Ruleset::guideline().into(), game_cfg);
+                let mut searcher = ExpectiBeamSearcher::new_srs();
+                let mut bag_tracker = BagTracker::new();
+                let mut res = GameRes { seed: s, ..Default::default() };
+                let mut hist = [0usize; 10];
+                let mut b_d_sum = 0.0f64;
+                let mut b_d_cnt = 0usize;
+                while res.ds_total < 100 && stacker.current_piece_type().is_some() && res.pieces < 400 {
+                    let snap = stacker.snapshot().unwrap();
+                    let g_rows = garbage_rows(&stacker);
+                    let rem_g = 100usize.saturating_sub(res.ds_total) as u16;
+                    let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+                    let ctx = GameContext {
+                        garbage_rows: Some(g_rows),
+                        remaining_garbage: Some(rem_g),
+                        next_bag_mask: Some(bag_mask),
+                    };
+                    let r = searcher.search_with_ctx(&snap, ctx, &cfg);
+                    if r.inputs.is_empty() { break; }
+                    if r.used_endgame_solver {
+                        res.eg_moves += 1;
+                    } else {
+                        b_d_sum += r.avg_boundary_depth;
+                        b_d_cnt += 1;
+                        for d in 0..10 { hist[d] += r.leaf_depth_hist[d]; }
+                    }
+                    let mut inp = r.inputs;
+                    assert_eq!(inp.pop(), Some(Input::HD));
+                    stacker.run(inp);
+                    let (lines, ds) = stacker.hard_drop();
+                    res.pieces += 1;
+                    res.ds_total += ds;
+                    res.nds += lines.saturating_sub(ds);
+                    if ds > 0 && h1_blocks_over(&stacker) > 0 { res.cov_nxt += 1; }
+                }
+                res.topout = res.ds_total < 100;
+                res.avg_depth = if b_d_cnt > 0 { b_d_sum / b_d_cnt as f64 } else { 0.0 };
+                res.elapsed_s = t0.elapsed().as_secs_f64();
+                (res, hist)
+            });
+            let res: Vec<GameRes> = out.iter().map(|x| x.0.clone()).collect();
+            let mut tot_h = [0usize; 10];
+            for (_, h) in &out {
+                for d in 0..10 { tot_h[d] += h[d]; }
+            }
+            let tot_leaves: usize = tot_h.iter().sum();
+            let mean_leaf_d = if tot_leaves > 0 {
+                tot_h.iter().enumerate().map(|(d, &c)| (d * c) as f64).sum::<f64>() / tot_leaves as f64
+            } else { 0.0 };
+            summarize(name, &res, wall_s, Some(&ref_res));
+            println!(
+                "  leaf_depth (n={}, mean={:.2}): d1={:.1}% d2={:.1}% d3={:.1}% d4={:.1}% d5={:.1}% d6={:.1}% d7={:.1}%",
+                tot_leaves,
+                mean_leaf_d,
+                100.0 * tot_h[1] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[2] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[3] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[4] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[5] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[6] as f64 / tot_leaves.max(1) as f64,
+                100.0 * tot_h[7] as f64 / tot_leaves.max(1) as f64,
+            );
+        }
+        return;
+    }
+
     if mode == "expecti20" {
         let mut ref_cfg = base_m.clone();
         ref_cfg.simulations = 2400;
@@ -1765,9 +1870,9 @@ fn main() {
         let (ref_res, ref_wall) = run_parallel(&seeds, |s| play_ismcts_seed(s, &ref_cfg));
         summarize("G4Approx_ISMCTS_s2400", &ref_res, ref_wall, None);
 
-        for &(name, bw, mpr, mbpr) in &[
-            ("EB_G4_d6_H7_b64_m4", 64usize, 10usize, 4usize),
-            ("EB_G4_d6_H7_b64_m6", 64, 10, 6),
+        for &(name, bw, mpr, mbpr, pw, step_cp) in &[
+            ("EB_G4_d6_H7_b64_m4_s87.5", 64usize, 10usize, 4usize, 4usize, 87.5f64),
+            ("EB_G4_d6_H7_b96_m8_pw6_s87.5", 96, 12, 8, 6, 87.5),
         ] {
             let cfg = ExpectiBeamConfig {
                 beam_width: bw,
@@ -1776,8 +1881,9 @@ fn main() {
                 max_boundaries_per_root: mbpr,
                 root_max_actions: 16,
                 post_plies: 1,
-                post_width: 4,
+                post_width: pw,
                 crn_worlds: 9,
+                step_cost_cp: step_cp,
                 steady_g4: true,
                 use_endgame_solver: true,
                 full_mlp_prefix: true,
@@ -1823,12 +1929,8 @@ fn main() {
     }
 
     if mode == "clean_chain_diag" {
-        // Direction C diagnostic (Legal p=5 ONLY, zero future peeking):
-        // On midgame states (rem_g > 15, g_rows >= 2) along G4Approx_s2400 games,
-        // detect reachable 1..3-ply clean downstack chains (ds >= 2 / ds >= 3, cov_nxt == 0,
-        // using ONLY already-visible garbage rows and snap.hold + snap.queue[..<=6]).
-        // Measure miss rate and run paired Stacker continuation forks (G4_s600) to quantify
-        // the real downstream piece-count cost of missed clean chains.
+        // Direction C diagnostic v2 (True G9 shifted-height physics, full FastPlace equality,
+        // separates feasible / step1-match / actually-executed, and compares Fork-Step1 vs Fork-FullSeq):
         let mut main_cfg = base_m.clone();
         main_cfg.simulations = 2400;
         main_cfg.steady_g4 = true;
@@ -1839,6 +1941,15 @@ fn main() {
 
         let mut fork_cfg = main_cfg.clone();
         fork_cfg.simulations = 600;
+
+        #[inline]
+        fn fp_eq(a: FastPlace, b: FastPlace) -> bool {
+            a.color_idx == b.color_idx
+                && a.did_hold == b.did_hold
+                && a.tf == b.tf
+                && a.norm_i == b.norm_i
+                && a.norm_j == b.norm_j
+        }
 
         fn fb_cov_nxt(b: &FastBoard) -> usize {
             if b.garbage_rows == 0 || b.rows == 0 {
@@ -1871,7 +1982,45 @@ fn main() {
             (out, kept)
         }
 
-        fn detect_clean_chains(
+        /// Apply true Jstris G9 garbage refill height shift WITHOUT peeking future holes.
+        /// Returns None if the shifted board tops out (`rows + n_spawn >= 20`).
+        fn apply_g9_height_shift(b: &mut FastBoard, lines: u8, rem: u16) -> Option<usize> {
+            let target_g = if lines > 0 { 4usize } else { 9usize };
+            let g_after = b.garbage_rows as usize;
+            let unsp = (rem as usize).saturating_sub(g_after);
+            let n_spawn = if rem > 0 {
+                target_g.saturating_sub(g_after).min(unsp)
+            } else {
+                0
+            };
+            if n_spawn == 0 {
+                return Some(0);
+            }
+            if (b.rows as usize) + n_spawn >= 20 {
+                return None;
+            }
+            let old_r = b.rows as usize;
+            for rr in (0..old_r).rev() {
+                b.data[rr + n_spawn] = b.data[rr];
+            }
+            // Opaque sentinel rows below original visible garbage (unspawned rows are never counted in ds!)
+            for rr in 0..n_spawn {
+                b.data[rr] = 0xFDFF;
+            }
+            b.rows = (old_r + n_spawn) as u8;
+            b.garbage_rows = (g_after + n_spawn) as u8;
+            Some(n_spawn)
+        }
+
+        #[derive(Clone, Copy)]
+        struct ChainCand {
+            seq: [Option<FastPlace>; 3],
+            seq_len: usize,
+            clean_ds: usize,
+            end_v: f64,
+        }
+
+        fn detect_clean_chains_g9(
             fst: &FastShapeTable,
             pgen: &mut FastPlaceGen,
             sm: &SpatialValueModel,
@@ -1881,8 +2030,7 @@ fn main() {
             vis_q0: &[u8; 6],
             vis_len0: usize,
             bag_mask: u8,
-        ) -> Vec<(FastPlace, usize, f64)> {
-            // Returns for each root move: (fp0, max_clean_ds_in_1_to_3_plies, best_end_v)
+        ) -> Vec<ChainCand> {
             let max_vis_g = board0.garbage_rows as usize;
             if max_vis_g < 2 || vis_len0 == 0 {
                 return Vec::new();
@@ -1896,19 +2044,23 @@ fn main() {
             let mut root_places = Vec::with_capacity(128);
             pgen.generate_for_state(fst, board0, c_nh0, c_h0, &mut root_places);
 
-            let mut best_for_root: Vec<(FastPlace, usize, f64)> = Vec::new();
+            let mut best_for_root: Vec<ChainCand> = Vec::new();
             let mut tmp1 = Vec::with_capacity(128);
             let mut tmp2 = Vec::with_capacity(128);
 
             for &fp0 in &root_places {
                 let mut b1 = *board0;
                 let o0 = &fst.shapes[fp0.color_idx as usize].orients[fp0.tf.2 as usize];
-                let (_l1, ds1, _) = b1.place_and_sift(o0, fp0.norm_i, fp0.norm_j);
-                if b1.rows >= 18 {
+                let (l1, ds1, _) = b1.place_and_sift(o0, fp0.norm_i, fp0.norm_j);
+                if b1.rows >= 20 {
                     continue;
                 }
                 let ds1_c = (ds1 as usize).min(max_vis_g);
+                let orig_rem1 = max_vis_g.saturating_sub(ds1_c);
                 let rem1 = rem_g0.saturating_sub(ds1_c as u16);
+                if apply_g9_height_shift(&mut b1, l1, rem1).is_none() {
+                    continue;
+                }
                 let (h1, cons1) = if hold0.is_some() {
                     if fp0.did_hold { (cur0, 1) } else { (hold0, 1) }
                 } else if fp0.did_hold {
@@ -1918,31 +2070,38 @@ fn main() {
                 };
                 let (vq1, vl1) = shift_vis6(vis_q0, vis_len0, cons1);
 
-                let mut max_cds = 0usize;
-                let mut best_v = f64::INFINITY;
-                if ds1_c >= 2 && fb_cov_nxt(&b1) == 0 && b1.rows <= 15 {
+                let mut best_cand: Option<ChainCand> = None;
+                if ds1_c >= 2 && (orig_rem1 == 0 || fb_cov_nxt(&b1) == 0) && b1.rows <= 16 {
                     let v = IsMctsSearcher::eval_board_v_bc4(sm, &b1, rem1, h1, &vq1[..vl1], bag_mask) + 100.0;
-                    max_cds = ds1_c;
-                    best_v = v;
+                    best_cand = Some(ChainCand {
+                        seq: [Some(fp0), None, None],
+                        seq_len: 1,
+                        clean_ds: ds1_c,
+                        end_v: v,
+                    });
                 }
 
-                // Ply 2 (strictly using visible pieces only!)
+                // Ply 2 (true G9 post-spawn height, visible pieces only)
                 let mn1 = if h1.is_some() { 1 } else { 2 };
-                if vl1 >= mn1 && ds1_c < max_vis_g {
+                if vl1 >= mn1 && orig_rem1 > 0 {
                     let cur1 = Some(vq1[0]);
                     let (c_nh1, c_h1) = if h1.is_some() { (cur1, h1) } else { (cur1, Some(vq1[1])) };
                     pgen.generate_for_state(fst, &b1, c_nh1, c_h1, &mut tmp1);
-                    // Keep top-8 ply-2 states (preferring ds>0 or low cov_nxt / rows) to keep fast
-                    let mut p2_states: Vec<(i32, FastBoard, Option<u8>, u16, [u8; 6], usize, usize)> = Vec::new();
+                    let mut p2_states: Vec<(i32, FastBoard, Option<u8>, u16, [u8; 6], usize, usize, usize, FastPlace)> = Vec::new();
                     for &fp1 in &tmp1 {
                         let mut b2 = b1;
                         let o1 = &fst.shapes[fp1.color_idx as usize].orients[fp1.tf.2 as usize];
-                        let (_l2, ds2, _) = b2.place_and_sift(o1, fp1.norm_i, fp1.norm_j);
-                        if b2.rows >= 18 {
+                        let (l2, ds2, _) = b2.place_and_sift(o1, fp1.norm_i, fp1.norm_j);
+                        if b2.rows >= 20 {
                             continue;
                         }
-                        let tot_ds2 = (ds1_c + (ds2 as usize)).min(max_vis_g);
+                        let ds2_c = (ds2 as usize).min(orig_rem1);
+                        let tot_ds2 = ds1_c + ds2_c;
+                        let orig_rem2 = orig_rem1.saturating_sub(ds2_c);
                         let rem2 = rem_g0.saturating_sub(tot_ds2 as u16);
+                        if apply_g9_height_shift(&mut b2, l2, rem2).is_none() {
+                            continue;
+                        }
                         let (h2, cons2) = if h1.is_some() {
                             if fp1.did_hold { (cur1, 1) } else { (h1, 1) }
                         } else if fp1.did_hold {
@@ -1951,24 +2110,32 @@ fn main() {
                             (None, 1)
                         };
                         let (vq2, vl2) = shift_vis6(&vq1, vl1, cons2);
-                        let cov2 = fb_cov_nxt(&b2);
-                        if tot_ds2 >= 2 && cov2 == 0 && b2.rows <= 15 {
+                        let cov2 = if orig_rem2 == 0 { 0 } else { fb_cov_nxt(&b2) };
+                        if tot_ds2 >= 2 && cov2 == 0 && b2.rows <= 16 {
                             let v = IsMctsSearcher::eval_board_v_bc4(sm, &b2, rem2, h2, &vq2[..vl2], bag_mask) + 200.0;
-                            if tot_ds2 > max_cds || (tot_ds2 == max_cds && v < best_v) {
-                                max_cds = tot_ds2;
-                                best_v = v;
+                            let better = match best_cand {
+                                None => true,
+                                Some(bc) => tot_ds2 > bc.clean_ds || (tot_ds2 == bc.clean_ds && v < bc.end_v),
+                            };
+                            if better {
+                                best_cand = Some(ChainCand {
+                                    seq: [Some(fp0), Some(fp1), None],
+                                    seq_len: 2,
+                                    clean_ds: tot_ds2,
+                                    end_v: v,
+                                });
                             }
                         }
                         let pri = -(tot_ds2 as i32) * 20 + (cov2 as i32) * 8 + (b2.rows as i32) * 2;
-                        p2_states.push((pri, b2, h2, rem2, vq2, vl2, tot_ds2));
+                        p2_states.push((pri, b2, h2, rem2, vq2, vl2, tot_ds2, orig_rem2, fp1));
                     }
                     p2_states.sort_by_key(|x| x.0);
                     p2_states.truncate(8);
 
-                    // Ply 3 (strictly using visible pieces only!)
-                    for &(_, b2, h2, _rem2, vq2, vl2, tot_ds2) in &p2_states {
+                    // Ply 3 (true G9 post-spawn height, visible pieces only)
+                    for &(_, b2, h2, _rem2, vq2, vl2, tot_ds2, orig_rem2, fp1) in &p2_states {
                         let mn2 = if h2.is_some() { 1 } else { 2 };
-                        if vl2 < mn2 || tot_ds2 >= max_vis_g {
+                        if vl2 < mn2 || orig_rem2 == 0 {
                             continue;
                         }
                         let cur2 = Some(vq2[0]);
@@ -1977,13 +2144,18 @@ fn main() {
                         for &fp2 in &tmp2 {
                             let mut b3 = b2;
                             let o2 = &fst.shapes[fp2.color_idx as usize].orients[fp2.tf.2 as usize];
-                            let (_l3, ds3, _) = b3.place_and_sift(o2, fp2.norm_i, fp2.norm_j);
-                            if b3.rows >= 16 {
+                            let (l3, ds3, _) = b3.place_and_sift(o2, fp2.norm_i, fp2.norm_j);
+                            if b3.rows >= 20 {
                                 continue;
                             }
-                            let tot_ds3 = (tot_ds2 + (ds3 as usize)).min(max_vis_g);
-                            if tot_ds3 >= 2 && fb_cov_nxt(&b3) == 0 {
-                                let rem3 = rem_g0.saturating_sub(tot_ds3 as u16);
+                            let ds3_c = (ds3 as usize).min(orig_rem2);
+                            let tot_ds3 = tot_ds2 + ds3_c;
+                            let orig_rem3 = orig_rem2.saturating_sub(ds3_c);
+                            let rem3 = rem_g0.saturating_sub(tot_ds3 as u16);
+                            if apply_g9_height_shift(&mut b3, l3, rem3).is_none() {
+                                continue;
+                            }
+                            if tot_ds3 >= 2 && (orig_rem3 == 0 || fb_cov_nxt(&b3) == 0) && b3.rows <= 16 {
                                 let (h3, cons3) = if h2.is_some() {
                                     if fp2.did_hold { (cur2, 1) } else { (h2, 1) }
                                 } else if fp2.did_hold {
@@ -1993,37 +2165,88 @@ fn main() {
                                 };
                                 let (vq3, vl3) = shift_vis6(&vq2, vl2, cons3);
                                 let v = IsMctsSearcher::eval_board_v_bc4(sm, &b3, rem3, h3, &vq3[..vl3], bag_mask) + 300.0;
-                                if tot_ds3 > max_cds || (tot_ds3 == max_cds && v < best_v) {
-                                    max_cds = tot_ds3;
-                                    best_v = v;
+                                let better = match best_cand {
+                                    None => true,
+                                    Some(bc) => tot_ds3 > bc.clean_ds || (tot_ds3 == bc.clean_ds && v < bc.end_v),
+                                };
+                                if better {
+                                    best_cand = Some(ChainCand {
+                                        seq: [Some(fp0), Some(fp1), Some(fp2)],
+                                        seq_len: 3,
+                                        clean_ds: tot_ds3,
+                                        end_v: v,
+                                    });
                                 }
                             }
                         }
                     }
                 }
 
-                if max_cds >= 2 {
-                    best_for_root.push((fp0, max_cds, best_v));
+                if let Some(bc) = best_cand {
+                    best_for_root.push(bc);
                 }
             }
             best_for_root
         }
 
-        fn finish_fork(
+        fn finish_fork_seq(
             mut stacker: Stacker,
             mut bag_tracker: BagTracker,
             mut ds_total: usize,
-            first_inputs: Vec<Input>,
+            forced_fps: &[FastPlace],
+            fallback_first_inputs: Option<Vec<Input>>,
+            fst: &FastShapeTable,
             cfg: &IsMctsConfig,
-        ) -> (usize, bool) {
+        ) -> (usize, bool, bool) {
             let mut searcher = IsMctsSearcher::new_srs();
+            let mut eb_fin = ExpectiBeamSearcher::new_srs();
+            let mut pgen = FastPlaceGen::new();
+            let mut tmp = Vec::with_capacity(128);
             let mut pieces = 0usize;
-            let mut in0 = first_inputs;
-            assert_eq!(in0.pop(), Some(Input::HD));
-            stacker.run(in0);
-            let (_l, ds0) = stacker.hard_drop();
-            pieces += 1;
-            ds_total += ds0;
+            let mut all_forced_valid = true;
+
+            if let Some(in0) = fallback_first_inputs {
+                let mut inp = in0;
+                assert_eq!(inp.pop(), Some(Input::HD));
+                stacker.run(inp);
+                let (_l, ds0) = stacker.hard_drop();
+                pieces += 1;
+                ds_total += ds0;
+            } else {
+                for (step_k, &fp) in forced_fps.iter().enumerate() {
+                    if ds_total >= 100 || stacker.current_piece_type().is_none() {
+                        break;
+                    }
+                    let snap = stacker.snapshot().unwrap();
+                    let g_rows = garbage_rows(&stacker);
+                    let _ = bag_tracker.observe(snap.hold, &snap.queue);
+                    if step_k > 0 {
+                        // Verify placement is still legal on real post-spawn Stacker board!
+                        let fb = FastBoard::from_basic_matrix(&snap.matrix, g_rows);
+                        let hold = snap.hold.map(|c| color_to_idx(c) as u8);
+                        let cur = snap.queue.first().map(|&c| color_to_idx(c) as u8);
+                        let (c_nh, c_h) = if hold.is_some() {
+                            (cur, hold)
+                        } else {
+                            (cur, snap.queue.get(1).map(|&c| color_to_idx(c) as u8))
+                        };
+                        pgen.generate_for_state(fst, &fb, c_nh, c_h, &mut tmp);
+                        if !tmp.iter().any(|&p| fp_eq(p, fp)) {
+                            all_forced_valid = false;
+                            break;
+                        }
+                    }
+                    let mut inp = eb_fin.fp_to_inputs(&snap.matrix, fp);
+                    if inp.pop() != Some(Input::HD) {
+                        all_forced_valid = false;
+                        break;
+                    }
+                    stacker.run(inp);
+                    let (_l, ds) = stacker.hard_drop();
+                    pieces += 1;
+                    ds_total += ds;
+                }
+            }
 
             while ds_total < 100 && stacker.current_piece_type().is_some() && pieces < 350 {
                 let snap = stacker.snapshot().unwrap();
@@ -2046,24 +2269,30 @@ fn main() {
                 pieces += 1;
                 ds_total += ds;
             }
-            (pieces, ds_total < 100)
+            (pieces, ds_total < 100, all_forced_valid)
         }
 
         let t0 = Instant::now();
         let fst = FastShapeTable::new_srs();
         let mut pgen = FastPlaceGen::new();
-        let mut eb_fin = ExpectiBeamSearcher::new_srs();
 
         let mut mid_states = 0usize;
         let mut avail_ds2 = 0usize;
-        let mut missed_ds2 = 0usize;
+        let mut step1_match_ds2 = 0usize;
+        let mut actual_exec_ds2 = 0usize;
         let mut avail_ds3 = 0usize;
-        let mut missed_ds3 = 0usize;
+        let mut step1_match_ds3 = 0usize;
+        let mut actual_exec_ds3 = 0usize;
 
-        let mut fork_deltas_ds2: Vec<f64> = Vec::new();
-        let mut fork_deltas_ds3: Vec<f64> = Vec::new();
-        let mut fork_top_chain = 0usize;
-        let mut fork_top_ismcts = 0usize;
+        let mut d_step1_ds2: Vec<f64> = Vec::new();
+        let mut d_full_ds2: Vec<f64> = Vec::new();
+        let mut d_step1_ds3: Vec<f64> = Vec::new();
+        let mut d_full_ds3: Vec<f64> = Vec::new();
+        let mut full_seq_total = 0usize;
+        let mut full_seq_valid = 0usize;
+        let mut top_s1 = 0usize;
+        let mut top_full = 0usize;
+        let mut top_mcts = 0usize;
 
         for &seed in &seeds {
             let mut game_cfg = BSConfig::default();
@@ -2075,6 +2304,9 @@ fn main() {
             let mut ds_total = 0usize;
             let mut pieces = 0usize;
             let mut forks_this_seed = 0usize;
+
+            // Record per-ply (avail_max_ds, step1_matched_ds, real_ds_this_ply, real_cov_after)
+            let mut traj: Vec<(usize, usize, usize, usize)> = Vec::new();
 
             while ds_total < 100 && stacker.current_piece_type().is_some() && pieces < 400 {
                 let snap = stacker.snapshot().unwrap();
@@ -2091,6 +2323,9 @@ fn main() {
                     break;
                 }
 
+                let mut avail_max = 0usize;
+                let mut matched_ds = 0usize;
+
                 if rem_g > 15 && g_rows >= 2 {
                     mid_states += 1;
                     let fb = FastBoard::from_basic_matrix(&snap.matrix, g_rows);
@@ -2100,69 +2335,83 @@ fn main() {
                     for i in 0..vl0 {
                         vq0[i] = color_to_idx(snap.queue[i]) as u8;
                     }
-                    let chains = detect_clean_chains(&fst, &mut pgen, &sm, &fb, hold0, rem_g, &vq0, vl0, bag_mask);
+                    let chains = detect_clean_chains_g9(&fst, &mut pgen, &sm, &fb, hold0, rem_g, &vq0, vl0, bag_mask);
                     if !chains.is_empty() {
+                        avail_max = chains.iter().map(|c| c.clean_ds).max().unwrap_or(0);
                         avail_ds2 += 1;
-                        let max_avail_ds = chains.iter().map(|c| c.1).max().unwrap_or(0);
-                        if max_avail_ds >= 3 {
+                        if avail_max >= 3 {
                             avail_ds3 += 1;
                         }
-                        let chosen_fp = r.best_place;
-                        let chosen_ds = chosen_fp
-                            .and_then(|cfp| {
-                                chains
-                                    .iter()
-                                    .find(|c| {
-                                        c.0.color_idx == cfp.color_idx
-                                            && c.0.did_hold == cfp.did_hold
-                                            && c.0.tf == cfp.tf
-                                    })
-                                    .map(|c| c.1)
-                            })
-                            .unwrap_or(0);
-                        let missed2 = chosen_ds < 2;
-                        let missed3 = max_avail_ds >= 3 && chosen_ds < 3;
-                        if missed2 {
-                            missed_ds2 += 1;
+                        if let Some(cfp) = r.best_place {
+                            matched_ds = chains
+                                .iter()
+                                .filter(|c| c.seq[0].map_or(false, |fp0| fp_eq(fp0, cfp)))
+                                .map(|c| c.clean_ds)
+                                .max()
+                                .unwrap_or(0);
                         }
-                        if missed3 {
-                            missed_ds3 += 1;
+                        if matched_ds >= 2 {
+                            step1_match_ds2 += 1;
                         }
-                        // Run paired continuation fork on up to 6 missed states per seed
+                        if avail_max >= 3 && matched_ds >= 3 {
+                            step1_match_ds3 += 1;
+                        }
+                        let missed2 = matched_ds < 2;
+                        let missed3 = avail_max >= 3 && matched_ds < 3;
                         if (missed2 || missed3) && forks_this_seed < 6 {
                             forks_this_seed += 1;
                             let best_c = chains
                                 .iter()
-                                .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.total_cmp(&a.2)))
+                                .max_by(|a, b| a.clean_ds.cmp(&b.clean_ds).then_with(|| b.end_v.total_cmp(&a.end_v)))
                                 .unwrap();
-                            let c_inp = eb_fin.fp_to_inputs(&snap.matrix, best_c.0);
-                            let (p_chain, top_c) = finish_fork(
+                            let forced_all: Vec<FastPlace> = best_c.seq[..best_c.seq_len]
+                                .iter()
+                                .filter_map(|x| *x)
+                                .collect();
+                            let (p_mcts, tm, _) = finish_fork_seq(
                                 stacker.clone(),
                                 bag_tracker.clone(),
                                 ds_total,
-                                c_inp,
+                                &[],
+                                Some(r.inputs.clone()),
+                                &fst,
                                 &fork_cfg,
                             );
-                            let (p_mcts, top_m) = finish_fork(
+                            let (p_s1, ts1, _) = finish_fork_seq(
                                 stacker.clone(),
                                 bag_tracker.clone(),
                                 ds_total,
-                                r.inputs.clone(),
+                                &forced_all[..1],
+                                None,
+                                &fst,
                                 &fork_cfg,
                             );
-                            if top_c {
-                                fork_top_chain += 1;
+                            let (p_full, tfull, valid_full) = finish_fork_seq(
+                                stacker.clone(),
+                                bag_tracker.clone(),
+                                ds_total,
+                                &forced_all,
+                                None,
+                                &fst,
+                                &fork_cfg,
+                            );
+                            full_seq_total += 1;
+                            if valid_full {
+                                full_seq_valid += 1;
                             }
-                            if top_m {
-                                fork_top_ismcts += 1;
-                            }
-                            if !top_c && !top_m {
-                                let d = (p_chain as f64) - (p_mcts as f64);
+                            if tm { top_mcts += 1; }
+                            if ts1 { top_s1 += 1; }
+                            if tfull { top_full += 1; }
+                            if !tm && !ts1 && !tfull {
+                                let ds1_v = (p_s1 as f64) - (p_mcts as f64);
+                                let dfull_v = (p_full as f64) - (p_mcts as f64);
                                 if missed2 {
-                                    fork_deltas_ds2.push(d);
+                                    d_step1_ds2.push(ds1_v);
+                                    d_full_ds2.push(dfull_v);
                                 }
                                 if missed3 {
-                                    fork_deltas_ds3.push(d);
+                                    d_step1_ds3.push(ds1_v);
+                                    d_full_ds3.push(dfull_v);
                                 }
                             }
                         }
@@ -2173,53 +2422,236 @@ fn main() {
                 assert_eq!(inp.pop(), Some(Input::HD));
                 stacker.run(inp);
                 let (_l, ds) = stacker.hard_drop();
+                let cov_after = h1_blocks_over(&stacker);
+                traj.push((avail_max, matched_ds, ds, cov_after));
                 pieces += 1;
                 ds_total += ds;
+            }
+
+            // Evaluate actual execution over next 1..3 real plies in Stacker
+            for t in 0..traj.len() {
+                let av = traj[t].0;
+                if av < 2 { continue; }
+                let mut cum_ds = 0usize;
+                let mut exec2 = false;
+                let mut exec3 = false;
+                for k in 0..3 {
+                    if t + k >= traj.len() { break; }
+                    cum_ds += traj[t + k].2;
+                    if traj[t + k].3 == 0 {
+                        if cum_ds >= 2 { exec2 = true; }
+                        if cum_ds >= 3 { exec3 = true; }
+                    }
+                }
+                if exec2 { actual_exec_ds2 += 1; }
+                if av >= 3 && exec3 { actual_exec_ds3 += 1; }
             }
         }
 
         let mean_se = |xs: &[f64]| -> (f64, f64) {
-            if xs.is_empty() {
-                return (f64::NAN, f64::NAN);
-            }
+            if xs.is_empty() { return (f64::NAN, f64::NAN); }
             let m = xs.iter().sum::<f64>() / xs.len() as f64;
             let var = if xs.len() > 1 {
                 xs.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (xs.len() - 1) as f64
-            } else {
-                0.0
-            };
+            } else { 0.0 };
             (m, (var / xs.len() as f64).sqrt())
         };
-        let (m2, se2) = mean_se(&fork_deltas_ds2);
-        let (m3, se3) = mean_se(&fork_deltas_ds3);
+        let (ms1_2, ses1_2) = mean_se(&d_step1_ds2);
+        let (mf_2, sef_2) = mean_se(&d_full_ds2);
+        let (ms1_3, ses1_3) = mean_se(&d_step1_ds3);
+        let (mf_3, sef_3) = mean_se(&d_full_ds3);
         println!(
-            "CLEAN_CHAIN_DIAG (seeds={}, wall={:.1}s, mid_states={}):\n  \
-             ds>=2 avail={}/{} ({:.1}%) | missed={}/{} ({:.1}%) | paired_fork(n={}) delta(chain-ismcts)={:+.2}±{:.2} pc\n  \
-             ds>=3 avail={}/{} ({:.1}%) | missed={}/{} ({:.1}%) | paired_fork(n={}) delta(chain-ismcts)={:+.2}±{:.2} pc\n  \
-             fork_topouts: chain={} ismcts={}",
+            "CLEAN_CHAIN_DIAG_V2 (G9-shifted, full FastPlace eq, seeds={}, wall={:.1}s, mid_states={}):\n  \
+             ds>=2: avail={}/{} ({:.1}%) | step1_match={}/{} ({:.1}%) | actual_exec={}/{} ({:.1}%)\n    \
+             missed_fork(n={}): Fork-Step1={:+.2}±{:.2} pc | Fork-FullSeq={:+.2}±{:.2} pc\n  \
+             ds>=3: avail={}/{} ({:.1}%) | step1_match={}/{} ({:.1}%) | actual_exec={}/{} ({:.1}%)\n    \
+             missed_fork(n={}): Fork-Step1={:+.2}±{:.2} pc | Fork-FullSeq={:+.2}±{:.2} pc\n  \
+             full_seq_legal_on_real_G9={}/{} ({:.1}%) | fork_topouts: mcts={} step1={} full={}",
             seeds.len(),
             t0.elapsed().as_secs_f64(),
             mid_states,
-            avail_ds2,
-            mid_states,
-            100.0 * avail_ds2 as f64 / mid_states.max(1) as f64,
-            missed_ds2,
-            avail_ds2,
-            100.0 * missed_ds2 as f64 / avail_ds2.max(1) as f64,
-            fork_deltas_ds2.len(),
-            m2,
-            se2,
-            avail_ds3,
-            mid_states,
-            100.0 * avail_ds3 as f64 / mid_states.max(1) as f64,
-            missed_ds3,
-            avail_ds3,
-            100.0 * missed_ds3 as f64 / avail_ds3.max(1) as f64,
-            fork_deltas_ds3.len(),
-            m3,
-            se3,
-            fork_top_chain,
-            fork_top_ismcts,
+            avail_ds2, mid_states, 100.0 * avail_ds2 as f64 / mid_states.max(1) as f64,
+            step1_match_ds2, avail_ds2, 100.0 * step1_match_ds2 as f64 / avail_ds2.max(1) as f64,
+            actual_exec_ds2, avail_ds2, 100.0 * actual_exec_ds2 as f64 / avail_ds2.max(1) as f64,
+            d_step1_ds2.len(), ms1_2, ses1_2, mf_2, sef_2,
+            avail_ds3, mid_states, 100.0 * avail_ds3 as f64 / mid_states.max(1) as f64,
+            step1_match_ds3, avail_ds3, 100.0 * step1_match_ds3 as f64 / avail_ds3.max(1) as f64,
+            actual_exec_ds3, avail_ds3, 100.0 * actual_exec_ds3 as f64 / avail_ds3.max(1) as f64,
+            d_step1_ds3.len(), ms1_3, ses1_3, mf_3, sef_3,
+            full_seq_valid, full_seq_total, 100.0 * full_seq_valid as f64 / full_seq_total.max(1) as f64,
+            top_mcts, top_s1, top_full,
+        );
+        return;
+    }
+
+    if mode == "next5_gap_diag" {
+        // Direction A pre-test: Ordered Next 5 Information Gap Test (on training seeds, e.g. 10001..=10010).
+        // Same (board, hold, rem_g, cur, bag_mask, avail_mask), 6 distinct legal permutations of next1..next5.
+        // Verifies BC-4 aliasing == 0.00 cp, and measures paired-CRN legal teacher (G4Approx_ISMCTS_s1200)
+        // expected-cost range/SD across permutations and root-action flip rate!
+        let mut gen_cfg = base_m.clone();
+        gen_cfg.simulations = 600;
+        gen_cfg.steady_g4 = true;
+        gen_cfg.use_endgame_solver = true;
+        gen_cfg.use_transposition = true;
+        gen_cfg.dag_propagate_parents = true;
+        gen_cfg.cpw_alpha = 0.0;
+
+        let mut teacher_cfg = gen_cfg.clone();
+        teacher_cfg.simulations = 1200;
+
+        let t0 = Instant::now();
+        let mut states = Vec::new();
+        for &seed in &seeds {
+            let mut game_cfg = BSConfig::default();
+            game_cfg.garbage.total_lines = Some(100);
+            game_cfg.prng_seed = Some(seed);
+            let mut stacker = Stacker::new(Ruleset::guideline().into(), game_cfg);
+            let mut searcher = IsMctsSearcher::new_srs();
+            let mut bag_tracker = BagTracker::new();
+            let mut ds_total = 0usize;
+            let mut ply = 0usize;
+
+            while ds_total < 100 && stacker.current_piece_type().is_some() && ply < 300 {
+                let snap = stacker.snapshot().unwrap();
+                let g_rows = garbage_rows(&stacker);
+                let rem_g = 100usize.saturating_sub(ds_total) as u16;
+                let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+                let ctx = GameContext {
+                    garbage_rows: Some(g_rows),
+                    remaining_garbage: Some(rem_g),
+                    next_bag_mask: Some(bag_mask),
+                };
+                // Sample midgame states every 18 plies with hold.is_some() and >= 4 distinct pieces in next1..5
+                if ply >= 12 && ply % 18 == 0 && rem_g > 15 && snap.hold.is_some() && snap.queue.len() == 6 {
+                    let mut mask5 = 0u8;
+                    for &c in &snap.queue[1..6] {
+                        mask5 |= 1u8 << color_to_idx(c);
+                    }
+                    if mask5.count_ones() >= 4 {
+                        states.push((snap.clone(), ctx));
+                        if states.len() >= 50 {
+                            break;
+                        }
+                    }
+                }
+                let r = searcher.search_with_ctx(&snap, ctx, &gen_cfg);
+                if r.inputs.is_empty() { break; }
+                let mut inp = r.inputs;
+                assert_eq!(inp.pop(), Some(Input::HD));
+                stacker.run(inp);
+                let (_l, ds) = stacker.hard_drop();
+                ds_total += ds;
+                ply += 1;
+            }
+            if states.len() >= 50 {
+                break;
+            }
+        }
+
+        // 6 distinct permutations of indices [0,1,2,3,4] applied to snap.queue[1..6]
+        const PERMS: [[usize; 5]; 6] = [
+            [0, 1, 2, 3, 4],
+            [1, 0, 3, 4, 2],
+            [2, 4, 0, 1, 3],
+            [3, 2, 4, 0, 1],
+            [4, 3, 1, 2, 0],
+            [4, 2, 0, 3, 1],
+        ];
+
+        let mut bc4_max_alias_diff = 0.0f64;
+        let mut ranges_cp: Vec<f64> = Vec::new();
+        let mut sds_cp: Vec<f64> = Vec::new();
+        let mut pair_total = 0usize;
+        let mut pair_flips = 0usize;
+        let mut states_with_any_flip = 0usize;
+        let mut searcher = IsMctsSearcher::new_srs();
+
+        for (snap, ctx) in &states {
+            let g_rows = ctx.garbage_rows.unwrap_or(0);
+            let rem_g = ctx.remaining_garbage.unwrap_or(0);
+            let bag_mask = ctx.next_bag_mask.unwrap_or(0x7F);
+            let fb = FastBoard::from_basic_matrix(&snap.matrix, g_rows);
+            let hold0 = snap.hold.map(|c| color_to_idx(c) as u8);
+
+            let mut bc4_vals = Vec::with_capacity(6);
+            let mut qs = Vec::with_capacity(6);
+            let mut fps = Vec::with_capacity(6);
+
+            for perm in &PERMS {
+                let mut psnap = snap.clone();
+                for k in 0..5 {
+                    psnap.queue[1 + k] = snap.queue[1 + perm[k]];
+                }
+                let mut vq = [0u8; 6];
+                for i in 0..6 {
+                    vq[i] = color_to_idx(psnap.queue[i]) as u8;
+                }
+                let v_bc4 = IsMctsSearcher::eval_board_v_bc4(&sm, &fb, rem_g, hold0, &vq, bag_mask);
+                bc4_vals.push(v_bc4);
+
+                let r = searcher.search_with_ctx(&psnap, *ctx, &teacher_cfg);
+                qs.push(r.best_q as f64);
+                fps.push(r.best_place);
+            }
+
+            let bc4_rng = bc4_vals.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+                - bc4_vals.iter().copied().fold(f64::INFINITY, f64::min);
+            if bc4_rng > bc4_max_alias_diff {
+                bc4_max_alias_diff = bc4_rng;
+            }
+
+            let q_min = qs.iter().copied().fold(f64::INFINITY, f64::min);
+            let q_max = qs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let q_mean = qs.iter().sum::<f64>() / qs.len() as f64;
+            let q_sd = (qs.iter().map(|&x| (x - q_mean).powi(2)).sum::<f64>() / (qs.len() - 1) as f64).sqrt();
+            ranges_cp.push(q_max - q_min);
+            sds_cp.push(q_sd);
+
+            let mut any_flip = false;
+            if let Some(fp0) = fps[0] {
+                for k in 1..6 {
+                    if let Some(fpk) = fps[k] {
+                        pair_total += 1;
+                        let same = fp0.color_idx == fpk.color_idx
+                            && fp0.did_hold == fpk.did_hold
+                            && fp0.tf == fpk.tf
+                            && fp0.norm_i == fpk.norm_i
+                            && fp0.norm_j == fpk.norm_j;
+                        if !same {
+                            pair_flips += 1;
+                            any_flip = true;
+                        }
+                    }
+                }
+            }
+            if any_flip {
+                states_with_any_flip += 1;
+            }
+        }
+
+        let mean = |xs: &[f64]| xs.iter().sum::<f64>() / xs.len().max(1) as f64;
+        let mut r_sorted = ranges_cp.clone();
+        r_sorted.sort_by(|a, b| a.total_cmp(b));
+        let p50 = r_sorted[r_sorted.len() / 2];
+        let p90 = r_sorted[(r_sorted.len() * 9) / 10];
+        let ge50 = ranges_cp.iter().filter(|&&x| x >= 50.0).count();
+        let ge100 = ranges_cp.iter().filter(|&&x| x >= 100.0).count();
+        println!(
+            "NEXT5_GAP_DIAG (states={}, perms=6, teacher=G4_s1200_CRN, wall={:.1}s):\n  \
+             BC-4 max aliasing diff across perms: {:.4} cp (exact 0.0000 expected)\n  \
+             Within-state Q range (max-min): mean={:.1} cp ({:.2} pc) | median={:.1} cp | p90={:.1} cp\n  \
+             Within-state Q SD: mean={:.1} cp ({:.2} pc) | states with range>=50cp: {}/{} ({:.1}%) | >=100cp: {}/{} ({:.1}%)\n  \
+             Root action flip rate (perm_k vs perm_0): {}/{} ({:.1}%) | states with >=1 flip: {}/{} ({:.1}%)",
+            states.len(),
+            t0.elapsed().as_secs_f64(),
+            bc4_max_alias_diff,
+            mean(&ranges_cp), mean(&ranges_cp) / 100.0, p50, p90,
+            mean(&sds_cp), mean(&sds_cp) / 100.0,
+            ge50, states.len(), 100.0 * ge50 as f64 / states.len().max(1) as f64,
+            ge100, states.len(), 100.0 * ge100 as f64 / states.len().max(1) as f64,
+            pair_flips, pair_total, 100.0 * pair_flips as f64 / pair_total.max(1) as f64,
+            states_with_any_flip, states.len(), 100.0 * states_with_any_flip as f64 / states.len().max(1) as f64,
         );
         return;
     }
