@@ -1155,6 +1155,87 @@ fn main() {
             c_m100.root_pimc_cvar_pct = -100;
             eval_seeds("fullmlp_w16_cvar-100", &seeds, &c_m100);
         }
+        if which == "hunt161_102015" {
+            let mut c_base_m = c_base.clone();
+            c_base_m.spatial_model = Some(sm_full.clone());
+            c_base_m.spatial_rerank_only = false;
+            c_base_m.beam_width = 64;
+            c_base_m.max_per_root = 12;
+            c_base_m.root_pimc_prescreen_worlds = 0;
+            c_base_m.root_pimc_roots = 8;
+            c_base_m.root_pimc_worlds = 8;
+            c_base_m.root_pimc_horizon = 8;
+            c_base_m.root_pimc_width = 16;
+            c_base_m.root_pimc_margin = 400;
+
+            let mut c_m35 = c_base_m.clone();
+            c_m35.root_pimc_cvar_pct = -35;
+            let mut c_m75 = c_base_m.clone();
+            c_m75.root_pimc_cvar_pct = -75;
+
+            let target_seed = seeds[0];
+            let t0 = Instant::now();
+            let (st35, st75) = std::thread::scope(|sc| {
+                let h1 = sc.spawn(|| play_legal_seed(target_seed, &c_m35));
+                let h2 = sc.spawn(|| play_legal_seed(target_seed, &c_m75));
+                (h1.join().unwrap(), h2.join().unwrap())
+            });
+            let dt = t0.elapsed().as_secs_f64();
+            for (tag, st) in &[("fullmlp_w8_b16_cvar-35", st35), ("fullmlp_w8_b16_cvar-75", st75)] {
+                println!(
+                    "{:<26} [seed {}] pcs={:3} top={} nds={:2} 0ds={:2} (cov={:2} O={:2} nar={:2} wide={:2} end={:2}) cov_nxt={:4.1}% | wall={:.1}s",
+                    tag,
+                    st.seed,
+                    if st.topout { 999 } else { st.pieces },
+                    st.topout as u8,
+                    st.nds,
+                    st.zds,
+                    st.zds_h1_cov,
+                    st.zds_open_o,
+                    st.zds_open_nar,
+                    st.zds_open_wide,
+                    st.zds_end,
+                    100.0 * st.ds_cov_next as f64 / st.ds1.max(1) as f64,
+                    dt
+                );
+            }
+        }
+        if which == "hunt161_2stage" {
+            let mut c_2s = c_base.clone();
+            c_2s.spatial_model = Some(sm_full.clone());
+            c_2s.spatial_rerank_only = false;
+            c_2s.beam_width = 64;
+            c_2s.max_per_root = 12;
+            c_2s.root_pimc_prescreen_worlds = 0;
+            c_2s.root_pimc_roots = 8;
+            c_2s.root_pimc_worlds = 8;
+            c_2s.root_pimc_horizon = 8;
+            c_2s.root_pimc_width = 16;
+            c_2s.root_pimc_margin = 400;
+            c_2s.root_pimc_cvar_pct = 25;
+            c_2s.root_pimc_mlp_rerank_k = 32;
+            eval_seeds("2stage_w8_b16_k32_cvar+25", &seeds, &c_2s);
+
+            let mut c_c45 = c_2s.clone();
+            c_c45.root_pimc_cvar_pct = 45;
+            eval_seeds("2stage_w8_b16_k32_cvar+45", &seeds, &c_c45);
+        }
+        if which == "hunt161_2stage_c25" {
+            let mut c_2s = c_base.clone();
+            c_2s.spatial_model = Some(sm_full.clone());
+            c_2s.spatial_rerank_only = false;
+            c_2s.beam_width = 64;
+            c_2s.max_per_root = 12;
+            c_2s.root_pimc_prescreen_worlds = 0;
+            c_2s.root_pimc_roots = 8;
+            c_2s.root_pimc_worlds = 8;
+            c_2s.root_pimc_horizon = 8;
+            c_2s.root_pimc_width = 16;
+            c_2s.root_pimc_margin = 400;
+            c_2s.root_pimc_cvar_pct = 25;
+            c_2s.root_pimc_mlp_rerank_k = 32;
+            eval_seeds("2stage_w8_b16_k32_cvar+25", &seeds, &c_2s);
+        }
         if which == "fullmlp_scale" {
             let mut c_m1 = c_base.clone();
             c_m1.spatial_model = Some(sm_full.clone());

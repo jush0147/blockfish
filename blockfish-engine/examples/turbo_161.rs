@@ -296,7 +296,8 @@ fn sample_crn_world(
             (splitmix64(rng) % 10) as u8
         };
         prev = Some(h);
-        holes.push(0x3FFu16 & !(1u16 << h));
+        // Must include EMPTY_ROW high bits (0xFC00) so filling column `h` produces FULL_ROW (0xFFFF)!
+        holes.push(0xFFFFu16 & !(1u16 << h));
     }
     (wq, wbags, holes)
 }

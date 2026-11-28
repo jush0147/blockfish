@@ -193,6 +193,10 @@ pub struct BeamConfig {
     /// Optional 1-ply pre-spawn BC-4 prior weight in percent (`0` = disabled, bit-identical default).
     /// Adds `(root_step1_prior_pct * (V_1ply(a) - min_k V_1ply)) / 100` to `pimc_scores[a]` (exact x100 scale).
     pub root_step1_prior_pct: i64,
+    /// Optional 2-stage Linear->MLP internal beam rerank inside `root_pimc_eval_world` (`0` = disabled).
+    /// When `> 0`, scores all children with BC-4's linear head, deduplicates top `rerank_k`, then
+    /// evaluates FULL MLP only on those `rerank_k` unique boards before truncating to `width`.
+    pub root_pimc_mlp_rerank_k: usize,
 }
 
 impl Default for BeamConfig {
@@ -250,6 +254,7 @@ impl Default for BeamConfig {
             root_pimc_d2_top_k: 0,
             root_pimc_opaque_after_d: 0,
             root_step1_prior_pct: 0,
+            root_pimc_mlp_rerank_k: 0,
         }
     }
 }
@@ -3981,9 +3986,14 @@ impl BeamSearcher {
 
                     let in_hand2 = Self::hand_piece(new_held, next_qc, world_q);
                     let avail2 = Self::avail_mask_from_q(new_held, next_qc, world_q, end_bag);
-                    let sc = (nds_new as i64) * cfg.nds_pen
-                        + Self::eval_state(&b2, rem2, in_hand2, avail2, cfg)
-                        - ng_bonus;
+                    let use_2stage = cfg.root_pimc_mlp_rerank_k > 0 && cfg.spatial_model.is_some();
+                    let raw_eval = if use_2stage {
+                        let sm = cfg.spatial_model.as_ref().unwrap();
+                        sm.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand2, avail2)
+                    } else {
+                        Self::eval_state(&b2, rem2, in_hand2, avail2, cfg)
+                    };
+                    let sc = (nds_new as i64) * cfg.nds_pen + raw_eval - ng_bonus;
                     evals += 1;
 
                     self.pimc_next.push(BeamNode {
@@ -4006,8 +4016,14 @@ impl BeamSearcher {
             self.pimc_next.sort_unstable_by_key(|n| n.score);
             self.pimc_beam.clear();
             self.pimc_seen.clear();
+            let use_2stage = cfg.root_pimc_mlp_rerank_k > 0 && cfg.spatial_model.is_some();
+            let keep_lim = if use_2stage {
+                cfg.root_pimc_mlp_rerank_k.max(width)
+            } else {
+                width
+            };
             for i in 0..self.pimc_next.len() {
-                if self.pimc_beam.len() >= width {
+                if self.pimc_beam.len() >= keep_lim {
                     break;
                 }
                 let ch = self.pimc_next[i];
@@ -4019,6 +4035,19 @@ impl BeamSearcher {
                 if self.pimc_seen.insert(key) {
                     self.pimc_beam.push(ch);
                 }
+            }
+            if use_2stage {
+                for ch in &mut self.pimc_beam {
+                    let ch_qc = ch.q_cursor as usize;
+                    let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                    let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                    ch.score = (ch.nds_used as i64) * cfg.nds_pen
+                        + Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg)
+                        - cfg.no_g_credit * (ch.no_g_moves as i64);
+                    evals += 1;
+                }
+                self.pimc_beam.sort_unstable_by_key(|n| n.score);
+                self.pimc_beam.truncate(width);
             }
         }
 
