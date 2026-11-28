@@ -2485,10 +2485,11 @@ fn main() {
     }
 
     if mode == "next5_gap_diag" {
-        // Direction A pre-test: Ordered Next 5 Information Gap Test (on training seeds, e.g. 10001..=10010).
-        // Same (board, hold, rem_g, cur, bag_mask, avail_mask), 6 distinct legal permutations of next1..next5.
-        // Verifies BC-4 aliasing == 0.00 cp, and measures paired-CRN legal teacher (G4Approx_ISMCTS_s1200)
-        // expected-cost range/SD across permutations and root-action flip rate!
+        // Direction A pre-test v2 (on training seeds, e.g. 10001..=10010):
+        // 1. Strict 7-bag counterfactual generator + full-history 7-bag validator + exact bag_mask equality.
+        // 2. True paired CRN via `external_base_seed` (no root_q hashing!) vs same-queue different-seed noise control.
+        // 3. Separates: (a) sampling noise, (b) ordering effect on best_q, (c) fixed-candidate paired Q & regret,
+        //    and (d) REAL G9 Stacker continuation piece-count cost when playing perm_k's move on real perm_0!
         let mut gen_cfg = base_m.clone();
         gen_cfg.simulations = 600;
         gen_cfg.steady_g4 = true;
@@ -2500,7 +2501,132 @@ fn main() {
         let mut teacher_cfg = gen_cfg.clone();
         teacher_cfg.simulations = 1200;
 
+        let mut fork_cfg = gen_cfg.clone();
+        fork_cfg.simulations = 600;
+
+        #[inline]
+        fn fp_eq5(a: FastPlace, b: FastPlace) -> bool {
+            a.color_idx == b.color_idx
+                && a.did_hold == b.did_hold
+                && a.tf == b.tf
+                && a.norm_i == b.norm_i
+                && a.norm_j == b.norm_j
+        }
+
+        fn verify_7bag_stream(stream: &[u8]) -> bool {
+            for chunk in stream.chunks(7) {
+                let mut m = 0u8;
+                for &p in chunk {
+                    if p >= 7 || (m & (1u8 << p)) != 0 {
+                        return false;
+                    }
+                    m |= 1u8 << p;
+                }
+            }
+            true
+        }
+
+        /// Generate up to 6 distinct 7-bag-legal permutations of `next5` given the split index `k1`
+        /// (first `k1` pieces belong to current bag, remaining `5 - k1` pieces belong to next bag).
+        fn gen_7bag_perms(k1: usize) -> Vec<[usize; 5]> {
+            fn all_perms(n: usize) -> Vec<Vec<usize>> {
+                if n == 0 {
+                    return vec![vec![]];
+                }
+                let mut res = vec![vec![]];
+                for i in 0..n {
+                    let mut next = Vec::new();
+                    for p in &res {
+                        for pos in 0..=p.len() {
+                            let mut np = p.clone();
+                            np.insert(pos, i);
+                            next.push(np);
+                        }
+                    }
+                    res = next;
+                }
+                res
+            }
+            let p1 = all_perms(k1);
+            let p2 = all_perms(5 - k1);
+            let mut all = Vec::new();
+            for a in &p1 {
+                for b in &p2 {
+                    let mut arr = [0usize; 5];
+                    for i in 0..k1 {
+                        arr[i] = a[i];
+                    }
+                    for j in 0..(5 - k1) {
+                        arr[k1 + j] = k1 + b[j];
+                    }
+                    all.push(arr);
+                }
+            }
+            // Ensure identity [0,1,2,3,4] is first, then pick 5 maximally spread distinct perms
+            all.sort();
+            let mut out = vec![[0, 1, 2, 3, 4]];
+            if all.len() >= 6 {
+                let step = (all.len() - 1) / 5;
+                for i in 1..=5 {
+                    let idx = (i * step).min(all.len() - 1);
+                    if !out.contains(&all[idx]) {
+                        out.push(all[idx]);
+                    }
+                }
+                for cand in &all {
+                    if out.len() >= 6 {
+                        break;
+                    }
+                    if !out.contains(cand) {
+                        out.push(*cand);
+                    }
+                }
+            }
+            out
+        }
+
+        fn finish_real_g9(
+            mut stacker: Stacker,
+            mut bag_tracker: BagTracker,
+            mut ds_total: usize,
+            first_inputs: Vec<Input>,
+            cfg: &IsMctsConfig,
+        ) -> (usize, bool) {
+            let mut searcher = IsMctsSearcher::new_srs();
+            let mut pieces = 0usize;
+            let mut inp0 = first_inputs;
+            assert_eq!(inp0.pop(), Some(Input::HD));
+            stacker.run(inp0);
+            let (_l, ds0) = stacker.hard_drop();
+            pieces += 1;
+            ds_total += ds0;
+
+            while ds_total < 100 && stacker.current_piece_type().is_some() && pieces < 350 {
+                let snap = stacker.snapshot().unwrap();
+                let g_rows = garbage_rows(&stacker);
+                let rem_g = 100usize.saturating_sub(ds_total) as u16;
+                let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+                let ctx = GameContext {
+                    garbage_rows: Some(g_rows),
+                    remaining_garbage: Some(rem_g),
+                    next_bag_mask: Some(bag_mask),
+                };
+                let r = searcher.search_with_ctx(&snap, ctx, cfg);
+                if r.inputs.is_empty() {
+                    break;
+                }
+                let mut inp = r.inputs;
+                assert_eq!(inp.pop(), Some(Input::HD));
+                stacker.run(inp);
+                let (_l, ds) = stacker.hard_drop();
+                pieces += 1;
+                ds_total += ds;
+            }
+            (pieces, ds_total < 100)
+        }
+
         let t0 = Instant::now();
+        // Store: (snap, ctx, stacker_clone, bag_tracker_clone, ds_total, stream_prefix_before_next1, k1_split)
         let mut states = Vec::new();
         for &seed in &seeds {
             let mut game_cfg = BSConfig::default();
@@ -2512,8 +2638,26 @@ fn main() {
             let mut ds_total = 0usize;
             let mut ply = 0usize;
 
+            // Track exact piece stream from ply 0 (initially queue[0..6])
+            let mut stream: Vec<u8> = Vec::with_capacity(512);
+            let mut idx_cur = 0usize;
+
             while ds_total < 100 && stacker.current_piece_type().is_some() && ply < 300 {
                 let snap = stacker.snapshot().unwrap();
+                if stream.is_empty() {
+                    for &c in &snap.queue {
+                        stream.push(color_to_idx(c) as u8);
+                    }
+                } else {
+                    // Advance stream tail to cover current snap.queue[0..len]
+                    let target_len = idx_cur + snap.queue.len();
+                    while stream.len() < target_len {
+                        let q_pos = stream.len() - idx_cur;
+                        stream.push(color_to_idx(snap.queue[q_pos]) as u8);
+                    }
+                }
+                assert!(verify_7bag_stream(&stream), "true Stacker stream violated 7-bag!");
+
                 let g_rows = garbage_rows(&stacker);
                 let rem_g = 100usize.saturating_sub(ds_total) as u16;
                 let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
@@ -2522,21 +2666,49 @@ fn main() {
                     remaining_garbage: Some(rem_g),
                     next_bag_mask: Some(bag_mask),
                 };
-                // Sample midgame states every 18 plies with hold.is_some() and >= 4 distinct pieces in next1..5
-                if ply >= 12 && ply % 18 == 0 && rem_g > 15 && snap.hold.is_some() && snap.queue.len() == 6 {
+
+                let idx_next1 = idx_cur + 1;
+                let r_bag = idx_next1 % 7;
+                let k1 = (7 - r_bag).min(5);
+                // Require >= 6 distinct 7-bag-legal permutations (true whenever k1 >= 3 or (k1 == 2 && 5-k1 == 3))
+                let perms_avail = (k1 >= 3) || (k1 == 2);
+
+                if ply >= 12
+                    && ply % 14 == 0
+                    && rem_g > 15
+                    && snap.hold.is_some()
+                    && snap.queue.len() == 6
+                    && perms_avail
+                {
                     let mut mask5 = 0u8;
                     for &c in &snap.queue[1..6] {
                         mask5 |= 1u8 << color_to_idx(c);
                     }
                     if mask5.count_ones() >= 4 {
-                        states.push((snap.clone(), ctx));
+                        states.push((
+                            snap.clone(),
+                            ctx,
+                            stacker.clone(),
+                            bag_tracker.clone(),
+                            ds_total,
+                            stream[..idx_next1].to_vec(),
+                            k1,
+                        ));
                         if states.len() >= 50 {
                             break;
                         }
                     }
                 }
+
                 let r = searcher.search_with_ctx(&snap, ctx, &gen_cfg);
-                if r.inputs.is_empty() { break; }
+                if r.inputs.is_empty() {
+                    break;
+                }
+                let had_hold = snap.hold.is_some();
+                let did_hold = r.inputs.first() == Some(&Input::Hold);
+                let consumed = if !had_hold && did_hold { 2 } else { 1 };
+                idx_cur += consumed;
+
                 let mut inp = r.inputs;
                 assert_eq!(inp.pop(), Some(Input::HD));
                 stacker.run(inp);
@@ -2549,40 +2721,125 @@ fn main() {
             }
         }
 
-        // 6 distinct permutations of indices [0,1,2,3,4] applied to snap.queue[1..6]
-        const PERMS: [[usize; 5]; 6] = [
-            [0, 1, 2, 3, 4],
-            [1, 0, 3, 4, 2],
-            [2, 4, 0, 1, 3],
-            [3, 2, 4, 0, 1],
-            [4, 3, 1, 2, 0],
-            [4, 2, 0, 3, 1],
-        ];
-
         let mut bc4_max_alias_diff = 0.0f64;
-        let mut ranges_cp: Vec<f64> = Vec::new();
-        let mut sds_cp: Vec<f64> = Vec::new();
-        let mut pair_total = 0usize;
-        let mut pair_flips = 0usize;
-        let mut states_with_any_flip = 0usize;
-        let mut searcher = IsMctsSearcher::new_srs();
+        let mut verified_7bag_total = 0usize;
+        let mut verified_7bag_ok = 0usize;
 
-        for (snap, ctx) in &states {
+        // Sampling noise control (same queue, 6 different external seeds)
+        let mut noise_ranges: Vec<f64> = Vec::new();
+        let mut noise_sds: Vec<f64> = Vec::new();
+        let mut noise_fixed_sds: Vec<f64> = Vec::new();
+        let mut noise_flips = 0usize;
+        let mut noise_pairs = 0usize;
+
+        // True paired-CRN 7-bag-legal ordering effect (fixed external seed, 6 verified 7-bag perms, identical bag_mask)
+        let mut perm_ranges: Vec<f64> = Vec::new();
+        let mut perm_sds: Vec<f64> = Vec::new();
+        let mut perm_fixed_sds: Vec<f64> = Vec::new();
+        let mut perm_fixed_ranges: Vec<f64> = Vec::new();
+        let mut perm_regrets: Vec<f64> = Vec::new();
+        let mut perm_flips = 0usize;
+        let mut perm_pairs = 0usize;
+        let mut states_with_perm_flip = 0usize;
+
+        // Real G9 Stacker continuation cost on flipped states (play perm_k's best move vs perm_0's best move on REAL perm_0)
+        let mut real_g9_deltas: Vec<f64> = Vec::new();
+        let mut real_g9_top_a0 = 0usize;
+        let mut real_g9_top_ak = 0usize;
+
+        let mut searcher = IsMctsSearcher::new_srs();
+        let mut eb_fin = ExpectiBeamSearcher::new_srs();
+
+        for (st_idx, (snap, ctx, st_stacker, st_bag, st_ds, prefix_stream, k1)) in
+            states.iter().enumerate()
+        {
             let g_rows = ctx.garbage_rows.unwrap_or(0);
             let rem_g = ctx.remaining_garbage.unwrap_or(0);
             let bag_mask = ctx.next_bag_mask.unwrap_or(0x7F);
             let fb = FastBoard::from_basic_matrix(&snap.matrix, g_rows);
             let hold0 = snap.hold.map(|c| color_to_idx(c) as u8);
+            let base_ext_seed = 0xCAFE_BABE_1234_5678u64
+                ^ ((st_idx as u64).wrapping_add(1).wrapping_mul(0x9E3779B97F4A7C15));
 
-            let mut bc4_vals = Vec::with_capacity(6);
-            let mut qs = Vec::with_capacity(6);
-            let mut fps = Vec::with_capacity(6);
+            // --- A. Sampling Noise Control: identical perm_0, 6 different external seeds ---
+            let mut n_qs = Vec::with_capacity(6);
+            let mut n_fps = Vec::with_capacity(6);
+            let mut n_cands = Vec::with_capacity(6);
+            for s_k in 0..6u64 {
+                let mut tcfg = teacher_cfg.clone();
+                tcfg.external_base_seed =
+                    Some(base_ext_seed ^ s_k.wrapping_mul(0xBF58476D1CE4E5B9));
+                let r = searcher.search_with_ctx(snap, *ctx, &tcfg);
+                n_qs.push(r.best_q as f64);
+                n_fps.push(r.best_place);
+                n_cands.push(r.root_candidates);
+            }
+            let n_min = n_qs.iter().copied().fold(f64::INFINITY, f64::min);
+            let n_max = n_qs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let n_mean = n_qs.iter().sum::<f64>() / n_qs.len() as f64;
+            let n_sd = (n_qs.iter().map(|&x| (x - n_mean).powi(2)).sum::<f64>()
+                / (n_qs.len() - 1) as f64)
+                .sqrt();
+            noise_ranges.push(n_max - n_min);
+            noise_sds.push(n_sd);
 
-            for perm in &PERMS {
-                let mut psnap = snap.clone();
-                for k in 0..5 {
-                    psnap.queue[1 + k] = snap.queue[1 + perm[k]];
+            if let Some(a0) = n_fps[0] {
+                let mut a0_qs = Vec::new();
+                for k in 0..6 {
+                    if let Some(&(_, _, q, _)) = n_cands[k].iter().find(|c| fp_eq5(c.0, a0)) {
+                        a0_qs.push(q);
+                    }
+                    if k > 0 {
+                        if let Some(fk) = n_fps[k] {
+                            noise_pairs += 1;
+                            if !fp_eq5(a0, fk) {
+                                noise_flips += 1;
+                            }
+                        }
+                    }
                 }
+                if a0_qs.len() >= 2 {
+                    let m = a0_qs.iter().sum::<f64>() / a0_qs.len() as f64;
+                    let sd = (a0_qs.iter().map(|&x| (x - m).powi(2)).sum::<f64>()
+                        / (a0_qs.len() - 1) as f64)
+                        .sqrt();
+                    noise_fixed_sds.push(sd);
+                }
+            }
+
+            // --- B. True Paired-CRN 7-Bag-Legal Permutations (FIXED external_base_seed!) ---
+            let perms = gen_7bag_perms(*k1);
+            let mut bc4_vals = Vec::with_capacity(perms.len());
+            let mut p_qs = Vec::with_capacity(perms.len());
+            let mut p_fps = Vec::with_capacity(perms.len());
+            let mut p_cands = Vec::with_capacity(perms.len());
+
+            let mut tcfg_crn = teacher_cfg.clone();
+            tcfg_crn.external_base_seed = Some(base_ext_seed);
+
+            for perm in &perms {
+                let mut psnap = snap.clone();
+                let mut cf_stream = prefix_stream.clone();
+                for j in 0..5 {
+                    psnap.queue[1 + j] = snap.queue[1 + perm[j]];
+                    cf_stream.push(color_to_idx(psnap.queue[1 + j]) as u8);
+                }
+                verified_7bag_total += 1;
+                let ok_7bag = verify_7bag_stream(&cf_stream);
+                assert!(ok_7bag, "counterfactual permutation violated 7-bag!");
+                verified_7bag_ok += 1;
+
+                // Verify exact same bag_mask after the 5-piece window
+                let mut rem_mask = 0x7Fu8;
+                let rem_len = cf_stream.len() % 7;
+                for &p in &cf_stream[cf_stream.len() - rem_len..] {
+                    rem_mask &= !(1u8 << p);
+                }
+                if rem_mask == 0 {
+                    rem_mask = 0x7F;
+                }
+                assert_eq!(rem_mask, bag_mask, "counterfactual permutation changed bag_mask!");
+
                 let mut vq = [0u8; 6];
                 for i in 0..6 {
                     vq[i] = color_to_idx(psnap.queue[i]) as u8;
@@ -2590,9 +2847,10 @@ fn main() {
                 let v_bc4 = IsMctsSearcher::eval_board_v_bc4(&sm, &fb, rem_g, hold0, &vq, bag_mask);
                 bc4_vals.push(v_bc4);
 
-                let r = searcher.search_with_ctx(&psnap, *ctx, &teacher_cfg);
-                qs.push(r.best_q as f64);
-                fps.push(r.best_place);
+                let r = searcher.search_with_ctx(&psnap, *ctx, &tcfg_crn);
+                p_qs.push(r.best_q as f64);
+                p_fps.push(r.best_place);
+                p_cands.push(r.root_candidates);
             }
 
             let bc4_rng = bc4_vals.iter().copied().fold(f64::NEG_INFINITY, f64::max)
@@ -2601,57 +2859,151 @@ fn main() {
                 bc4_max_alias_diff = bc4_rng;
             }
 
-            let q_min = qs.iter().copied().fold(f64::INFINITY, f64::min);
-            let q_max = qs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let q_mean = qs.iter().sum::<f64>() / qs.len() as f64;
-            let q_sd = (qs.iter().map(|&x| (x - q_mean).powi(2)).sum::<f64>() / (qs.len() - 1) as f64).sqrt();
-            ranges_cp.push(q_max - q_min);
-            sds_cp.push(q_sd);
+            let p_min = p_qs.iter().copied().fold(f64::INFINITY, f64::min);
+            let p_max = p_qs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let p_mean = p_qs.iter().sum::<f64>() / p_qs.len() as f64;
+            let p_sd = (p_qs.iter().map(|&x| (x - p_mean).powi(2)).sum::<f64>()
+                / (p_qs.len() - 1) as f64)
+                .sqrt();
+            perm_ranges.push(p_max - p_min);
+            perm_sds.push(p_sd);
 
             let mut any_flip = false;
-            if let Some(fp0) = fps[0] {
-                for k in 1..6 {
-                    if let Some(fpk) = fps[k] {
-                        pair_total += 1;
-                        let same = fp0.color_idx == fpk.color_idx
-                            && fp0.did_hold == fpk.did_hold
-                            && fp0.tf == fpk.tf
-                            && fp0.norm_i == fpk.norm_i
-                            && fp0.norm_j == fpk.norm_j;
-                        if !same {
-                            pair_flips += 1;
-                            any_flip = true;
+            let mut first_flip_ak: Option<FastPlace> = None;
+            if let Some(a0) = p_fps[0] {
+                let mut a0_qs = Vec::new();
+                for k in 0..perms.len() {
+                    if let Some(&(_, _, q_a0_k, _)) = p_cands[k].iter().find(|c| fp_eq5(c.0, a0)) {
+                        a0_qs.push(q_a0_k);
+                        if k > 0 {
+                            let reg = (q_a0_k - p_qs[k]).max(0.0);
+                            perm_regrets.push(reg);
+                        }
+                    }
+                    if k > 0 {
+                        if let Some(ak) = p_fps[k] {
+                            perm_pairs += 1;
+                            if !fp_eq5(a0, ak) {
+                                perm_flips += 1;
+                                any_flip = true;
+                                if first_flip_ak.is_none() {
+                                    first_flip_ak = Some(ak);
+                                }
+                            }
+                        }
+                    }
+                }
+                if a0_qs.len() >= 2 {
+                    let m = a0_qs.iter().sum::<f64>() / a0_qs.len() as f64;
+                    let sd = (a0_qs.iter().map(|&x| (x - m).powi(2)).sum::<f64>()
+                        / (a0_qs.len() - 1) as f64)
+                        .sqrt();
+                    let mn = a0_qs.iter().copied().fold(f64::INFINITY, f64::min);
+                    let mx = a0_qs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                    perm_fixed_sds.push(sd);
+                    perm_fixed_ranges.push(mx - mn);
+                }
+
+                // --- C. Real G9 Stacker Continuation Cost (up to 25 flipped states) ---
+                if let Some(ak) = first_flip_ak {
+                    if real_g9_deltas.len() + real_g9_top_a0 + real_g9_top_ak < 25 {
+                        let inp_a0 = eb_fin.fp_to_inputs(&snap.matrix, a0);
+                        let inp_ak = eb_fin.fp_to_inputs(&snap.matrix, ak);
+                        let (pc_a0, t_a0) = finish_real_g9(
+                            st_stacker.clone(),
+                            st_bag.clone(),
+                            *st_ds,
+                            inp_a0,
+                            &fork_cfg,
+                        );
+                        let (pc_ak, t_ak) = finish_real_g9(
+                            st_stacker.clone(),
+                            st_bag.clone(),
+                            *st_ds,
+                            inp_ak,
+                            &fork_cfg,
+                        );
+                        if t_a0 {
+                            real_g9_top_a0 += 1;
+                        }
+                        if t_ak {
+                            real_g9_top_ak += 1;
+                        }
+                        if !t_a0 && !t_ak {
+                            // Positive = playing wrong-ordering move ak costs MORE real G9 pieces!
+                            real_g9_deltas.push((pc_ak as f64) - (pc_a0 as f64));
                         }
                     }
                 }
             }
             if any_flip {
-                states_with_any_flip += 1;
+                states_with_perm_flip += 1;
             }
         }
 
-        let mean = |xs: &[f64]| xs.iter().sum::<f64>() / xs.len().max(1) as f64;
-        let mut r_sorted = ranges_cp.clone();
-        r_sorted.sort_by(|a, b| a.total_cmp(b));
-        let p50 = r_sorted[r_sorted.len() / 2];
-        let p90 = r_sorted[(r_sorted.len() * 9) / 10];
-        let ge50 = ranges_cp.iter().filter(|&&x| x >= 50.0).count();
-        let ge100 = ranges_cp.iter().filter(|&&x| x >= 100.0).count();
+        let mean_se = |xs: &[f64]| -> (f64, f64) {
+            if xs.is_empty() {
+                return (f64::NAN, f64::NAN);
+            }
+            let m = xs.iter().sum::<f64>() / xs.len() as f64;
+            let var = if xs.len() > 1 {
+                xs.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (xs.len() - 1) as f64
+            } else {
+                0.0
+            };
+            (m, (var / xs.len() as f64).sqrt())
+        };
+        let (nr_m, _) = mean_se(&noise_ranges);
+        let (ns_m, _) = mean_se(&noise_sds);
+        let (nfs_m, _) = mean_se(&noise_fixed_sds);
+        let (pr_m, _) = mean_se(&perm_ranges);
+        let (ps_m, _) = mean_se(&perm_sds);
+        let (pfs_m, _) = mean_se(&perm_fixed_sds);
+        let (pfr_m, _) = mean_se(&perm_fixed_ranges);
+        let (reg_m, reg_se) = mean_se(&perm_regrets);
+        let (g9_m, g9_se) = mean_se(&real_g9_deltas);
+
         println!(
-            "NEXT5_GAP_DIAG (states={}, perms=6, teacher=G4_s1200_CRN, wall={:.1}s):\n  \
-             BC-4 max aliasing diff across perms: {:.4} cp (exact 0.0000 expected)\n  \
-             Within-state Q range (max-min): mean={:.1} cp ({:.2} pc) | median={:.1} cp | p90={:.1} cp\n  \
-             Within-state Q SD: mean={:.1} cp ({:.2} pc) | states with range>=50cp: {}/{} ({:.1}%) | >=100cp: {}/{} ({:.1}%)\n  \
-             Root action flip rate (perm_k vs perm_0): {}/{} ({:.1}%) | states with >=1 flip: {}/{} ({:.1}%)",
+            "NEXT5_GAP_DIAG_V2 (states={}, 7bag_verified={}/{}, bag_mask_eq=100%, wall={:.1}s):\n  \
+             BC-4 max aliasing diff: {:.4} cp (exact 0.0000 expected)\n  \
+             [Noise Control: same perm_0, 6 diff seeds]\n    \
+               best_q range={:.1} cp | best_q SD={:.1} cp | fixed_cand_a0 SD={:.1} cp | root_flip={}/{} ({:.1}%)\n  \
+             [True Paired-CRN 7-Bag Permutations: fixed ext_seed, same bag_mask]\n    \
+               best_q range={:.1} cp ({:.2} pc) | best_q SD={:.1} cp | fixed_cand_a0 range={:.1} cp SD={:.1} cp\n    \
+               cross-perm paired regret Q(a0|pk)-Q(ak|pk) (n={}): {:+.1}±{:.1} cp\n    \
+               root_flip={}/{} ({:.1}%) | states with >=1 flip: {}/{} ({:.1}%)\n  \
+             [Real G9 Stacker Continuation Cost on Flipped States (n={}, top: a0={} ak={})]\n    \
+               delta(ak_wrong_order - a0_true_order) = {:+.2}±{:.2} real pieces",
             states.len(),
+            verified_7bag_ok,
+            verified_7bag_total,
             t0.elapsed().as_secs_f64(),
             bc4_max_alias_diff,
-            mean(&ranges_cp), mean(&ranges_cp) / 100.0, p50, p90,
-            mean(&sds_cp), mean(&sds_cp) / 100.0,
-            ge50, states.len(), 100.0 * ge50 as f64 / states.len().max(1) as f64,
-            ge100, states.len(), 100.0 * ge100 as f64 / states.len().max(1) as f64,
-            pair_flips, pair_total, 100.0 * pair_flips as f64 / pair_total.max(1) as f64,
-            states_with_any_flip, states.len(), 100.0 * states_with_any_flip as f64 / states.len().max(1) as f64,
+            nr_m,
+            ns_m,
+            nfs_m,
+            noise_flips,
+            noise_pairs,
+            100.0 * noise_flips as f64 / noise_pairs.max(1) as f64,
+            pr_m,
+            pr_m / 100.0,
+            ps_m,
+            pfr_m,
+            pfs_m,
+            perm_regrets.len(),
+            reg_m,
+            reg_se,
+            perm_flips,
+            perm_pairs,
+            100.0 * perm_flips as f64 / perm_pairs.max(1) as f64,
+            states_with_perm_flip,
+            states.len(),
+            100.0 * states_with_perm_flip as f64 / states.len().max(1) as f64,
+            real_g9_deltas.len(),
+            real_g9_top_a0,
+            real_g9_top_ak,
+            g9_m,
+            g9_se,
         );
         return;
     }

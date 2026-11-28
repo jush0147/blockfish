@@ -15,6 +15,7 @@ pub mod fast_eval;
 pub mod ismcts;
 pub mod nc_rollout;
 pub mod ordered_policy;
+pub mod ordered_val;
 pub mod spatial_val;
 mod state;
 
@@ -25,6 +26,7 @@ pub use fast_eval::EvalWeights;
 pub use ismcts::{IsMctsConfig, IsMctsResult, IsMctsSearcher};
 pub use nc_rollout::{NcRolloutConfig, NcRolloutResult, NcRolloutSearcher};
 pub use ordered_policy::OrderedRootPolicy;
+pub use ordered_val::OrderedValueResidual;
 pub use spatial_val::SpatialValueModel;
 
 // Input / output types

@@ -103,8 +103,12 @@ pub struct IsMctsConfig {
     /// Targeted G9 rerank mode (`0` = signed 1st-order diff, `1` = non-negative G9RiskGuard `max(0, delta)`,
     /// `2` = zero-cost G9ClearOrder_TieBreak preferring smaller exact `n_spawn_g9` on `|dQ_G4| <= 2 cp` ties).
     pub g9_rerank_mode: u8,
+    /// Optional external base seed for paired CRN diagnostics (overrides internal hash of `root_q`).
+    pub external_base_seed: Option<u64>,
     /// Frozen or iterated spatial value model (used for full-MLP leaf evaluation).
     pub spatial_model: Option<Arc<SpatialValueModel>>,
+    /// Optional lightweight Ordered `Next 5` residual added to frozen `spatial_model` leaf evaluations.
+    pub ordered_val: Option<Arc<super::ordered_val::OrderedValueResidual>>,
     /// Optional separate policy prior model (used ONLY for 1-ply linear prior `P(u, a)` in `expand_node`;
     /// falls back to `spatial_model` when `None`).
     pub policy_prior: Option<Arc<SpatialValueModel>>,
@@ -139,7 +143,9 @@ impl Default for IsMctsConfig {
             g9_rerank_worlds: 16,
             g9_rerank_sims: 20,
             g9_rerank_mode: 0,
+            external_base_seed: None,
             spatial_model: None,
+            ordered_val: None,
             policy_prior: None,
         }
     }
@@ -987,20 +993,25 @@ impl IsMctsSearcher {
             }
         }
 
-        // Deterministic CRN seed derived purely from observable root state.
-        let mut base_seed: u64 = 0x517cc1b727220a95
-            ^ ((rem_g0 as u64) << 16)
-            ^ ((root_board.rows as u64) << 8)
-            ^ (bag_mask as u64);
-        for r in 0..(root_board.rows as usize) {
-            base_seed = base_seed
-                .rotate_left(7)
-                .wrapping_mul(0x9E3779B97F4A7C15)
-                ^ (root_board.data[r] as u64);
-        }
-        for &p in root_q {
-            base_seed = base_seed.rotate_left(5) ^ (p as u64);
-        }
+        // Deterministic CRN seed derived purely from observable root state (or external override).
+        let base_seed: u64 = if let Some(ext) = cfg.external_base_seed {
+            ext
+        } else {
+            let mut s: u64 = 0x517cc1b727220a95
+                ^ ((rem_g0 as u64) << 16)
+                ^ ((root_board.rows as u64) << 8)
+                ^ (bag_mask as u64);
+            for r in 0..(root_board.rows as usize) {
+                s = s
+                    .rotate_left(7)
+                    .wrapping_mul(0x9E3779B97F4A7C15)
+                    ^ (root_board.data[r] as u64);
+            }
+            for &p in root_q {
+                s = s.rotate_left(5) ^ (p as u64);
+            }
+            s
+        };
 
         let sm = cfg.spatial_model.as_deref();
         let avail0 = Self::avail_mask_from_vis(hold0, root_q, bag_mask);
@@ -1257,7 +1268,7 @@ impl IsMctsSearcher {
                         let vis_slice = &vis_q_next[..vis_len_next];
                         let in_hand_next = nh.or_else(|| vis_slice.first().copied());
                         let avail_next = Self::avail_mask_from_vis(nh, vis_slice, bag_next);
-                        let leaf_v = Self::eval_leaf_full(
+                        let mut leaf_v = Self::eval_leaf_full(
                             sm,
                             &b2,
                             rem2,
@@ -1268,6 +1279,9 @@ impl IsMctsSearcher {
                             root_ref,
                             cfg.topout_penalty,
                         );
+                        if let Some(ov) = cfg.ordered_val.as_deref() {
+                            leaf_v += ov.evaluate_cp(&b2, rem2, nh, vis_slice);
+                        }
                         mlp_evals += 1;
                         unexp_on_last_edge = true;
                         break leaf_v;
@@ -1311,7 +1325,7 @@ impl IsMctsSearcher {
                     let vis_slice = &vis_q_next[..vis_len_next];
                     let in_hand_next = nh.or_else(|| vis_slice.first().copied());
                     let avail_next = Self::avail_mask_from_vis(nh, vis_slice, bag_next);
-                    let leaf_v = Self::eval_leaf_full(
+                    let mut leaf_v = Self::eval_leaf_full(
                         sm,
                         &b2,
                         rem2,
@@ -1322,6 +1336,9 @@ impl IsMctsSearcher {
                         root_ref,
                         cfg.topout_penalty,
                     );
+                    if let Some(ov) = cfg.ordered_val.as_deref() {
+                        leaf_v += ov.evaluate_cp(&b2, rem2, nh, vis_slice);
+                    }
                     mlp_evals += 1;
 
                     let new_id = self.nodes.len();
