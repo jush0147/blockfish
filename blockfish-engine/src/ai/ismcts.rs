@@ -98,9 +98,11 @@ pub struct IsMctsConfig {
     pub g9_rerank_topk: usize,
     /// Number of CRN worlds per root candidate for `G9ExactDynamics` reranking (e.g., `16`).
     pub g9_rerank_worlds: usize,
-    /// Fixed mini-search simulations per post-G9 state (`0` = direct `V_bc4` leaf eval; `>0` = non-clairvoyant
-    /// Legal `p=5` mini-SO-ISMCTS with zero future hole peeking).
+    /// Fixed mini-search simulations per post-G9 state (`0` = 1st-order G9-G4 diff; `>0` = Step-1 G9 + G4 mini-search).
     pub g9_rerank_sims: usize,
+    /// Targeted G9 rerank mode (`0` = signed 1st-order diff, `1` = non-negative G9RiskGuard `max(0, delta)`,
+    /// `2` = zero-cost G9ClearOrder_TieBreak preferring smaller exact `n_spawn_g9` on `|dQ_G4| <= 2 cp` ties).
+    pub g9_rerank_mode: u8,
     /// Frozen or iterated spatial value model (used for full-MLP leaf evaluation).
     pub spatial_model: Option<Arc<SpatialValueModel>>,
     /// Optional separate policy prior model (used ONLY for 1-ply linear prior `P(u, a)` in `expand_node`;
@@ -136,6 +138,7 @@ impl Default for IsMctsConfig {
             g9_rerank_topk: 0,
             g9_rerank_worlds: 16,
             g9_rerank_sims: 20,
+            g9_rerank_mode: 0,
             spatial_model: None,
             policy_prior: None,
         }
@@ -377,6 +380,28 @@ impl IsMctsSearcher {
         b.rows = (old_rows + num) as u8;
         b.garbage_rows = (g + num) as u8;
         Some((num, key))
+    }
+
+    /// Exact uniform conditional hole sampler matching `CheeseCols::prev` semantics:
+    /// - When `prev_h = Some(ph)`: draws uniformly `1/9` over `{0..9} \ {ph}` via `(ph + 1 + offs[k]) % 10`.
+    /// - When `prev_h = None` (previous garbage row cleared and unobservable): draws uniformly `1/10`
+    ///   over `{0..9}` via `abss[k]`, then updates `prev_h = Some(hole)` for all subsequent rows.
+    #[inline]
+    pub fn sample_conditional_holes_from_offsets(
+        mut prev_h: Option<u16>,
+        ns: usize,
+        offs: &[u16],
+        abss: &[u16],
+        out: &mut [u16],
+    ) {
+        for k in 0..ns {
+            let hole = match prev_h {
+                Some(ph) => (ph + 1 + (offs[k] % 9)) % 10,
+                None => abss[k] % 10,
+            };
+            prev_h = Some(hole);
+            out[k] = hole;
+        }
     }
 
     /// Legal observable `avail_mask` derived strictly from this node's own `vis_q[..vis_len]` + `bag_mask`.
@@ -1503,18 +1528,32 @@ impl IsMctsSearcher {
             if any_g9_diff {
                 let w_cnt = cfg.g9_rerank_worlds;
                 let mini_sims = cfg.g9_rerank_sims;
-                // Generate shared CRN hole streams purely from observable root state
-                let mut crn_worlds = Vec::with_capacity(w_cnt);
+                // Generate shared CRN uniform offset streams (0..9) and unobservable-prev streams (0..10)
+                // strictly respecting CheeseCols::prev semantics without any (ph+1)%10 bias.
+                let mut crn_offsets: Vec<[u16; 12]> = Vec::with_capacity(w_cnt);
+                let mut crn_abs: Vec<[u16; 12]> = Vec::with_capacity(w_cnt);
                 for w in 0..w_cnt {
-                    crn_worlds.push(Self::sample_world(
-                        root_q,
-                        bag_mask,
-                        init_prev_hole,
-                        w,
-                        base_seed ^ 0xA5A5_5A5A_F0F0_0F0Fu64,
-                    ));
+                    let mut rng = (base_seed ^ 0xA5A5_5A5A_F0F0_0F0Fu64)
+                        ^ ((w as u64).wrapping_add(1)).wrapping_mul(0x9E3779B97F4A7C15);
+                    let mut offs = [0u16; 12];
+                    let mut abss = [0u16; 12];
+                    for kk in 0..12 {
+                        offs[kk] = if kk == 0 {
+                            (w % 9) as u16
+                        } else {
+                            ((Self::next_rng(&mut rng) >> 32) as u16) % 9
+                        };
+                        abss[kk] = if kk == 0 {
+                            (w % 10) as u16
+                        } else {
+                            ((Self::next_rng(&mut rng) >> 32) as u16) % 10
+                        };
+                    }
+                    crn_offsets.push(offs);
+                    crn_abs.push(abss);
                 }
 
+                // Note: mini_cfg uses steady_g4=true (G4 proposal + Step-1 G9 + G4 mini-search).
                 let mut mini_cfg = cfg.clone();
                 mini_cfg.simulations = mini_sims.max(1);
                 mini_cfg.max_depth = 6;
@@ -1538,29 +1577,24 @@ impl IsMctsSearcher {
                     m
                 };
 
-                let apply_n_spawn = |base: &FastBoard, ns: usize, holes: &[u16]| -> Option<FastBoard> {
+                let apply_n_spawn = |base: &FastBoard, ns: usize, offs: &[u16], abss: &[u16]| -> Option<FastBoard> {
                     if ns == 0 {
                         return Some(*base);
                     }
                     if (base.rows as usize) + ns >= 20 {
                         return None;
                     }
+                    let prev_h0 = Self::bottom_hole_col(base);
+                    let mut holes_buf = [0u16; 12];
+                    Self::sample_conditional_holes_from_offsets(prev_h0, ns, offs, abss, &mut holes_buf[..ns]);
                     let mut b = *base;
                     let old_r = b.rows as usize;
                     for rr in (0..old_r).rev() {
                         b.data[rr + ns] = b.data[rr];
                     }
-                    let mut prev_h = Self::bottom_hole_col(&b);
                     for kk in 0..ns {
-                        let mut hole = holes[kk];
-                        if let Some(ph) = prev_h {
-                            if hole == ph {
-                                hole = (hole + 1) % 10;
-                            }
-                        }
-                        prev_h = Some(hole);
                         let dst_r = ns - 1 - kk;
-                        b.data[dst_r] = 0xFC00 | (0x3FF & !(1u16 << hole));
+                        b.data[dst_r] = 0xFC00 | (0x3FF & !(1u16 << holes_buf[kk]));
                     }
                     b.rows = (old_r + ns) as u8;
                     b.garbage_rows = (b.garbage_rows as usize + ns) as u8;
@@ -1573,9 +1607,18 @@ impl IsMctsSearcher {
                         cfg.step_cost_cp + (info.b_placed.rows as f64) * 5.0
                     } else if info.is_topout {
                         root_ref + cfg.topout_penalty
+                    } else if cfg.g9_rerank_mode == 2 {
+                        // Targeted Fix #2 (G9ClearOrder_TieBreak, zero extra MLP evals):
+                        // Penalize immediate exact G9 topout; on DAG transposition ties (|dQ_G4| <= 2 cp),
+                        // prefer the move order with smaller exact n_spawn_g9 (clear first before stacking!).
+                        if (info.b_placed.rows as usize) + info.n_spawn_g9 >= 20 {
+                            root_ref + cfg.topout_penalty
+                        } else {
+                            info.q_g4 + (info.n_spawn_g9 as f64) * 0.4
+                        }
                     } else if mini_sims == 0 {
-                        // Control-Variate G9 Delta Rerank: preserves full 7-ply Q_g4 and adds
-                        // exact CRN 1-step discrepancy E_w[V_bc4(B_G9(w)) - V_bc4(B_G4(w))].
+                        // First-order G9-G4 model difference adjustment: Q_g4 + E_CRN[V_bc4(B_G9) - V_bc4(B_G4)]
+                        // Mode 1 (G9RiskGuard_NonNeg): clamp delta >= 0.0 so negative V_bc4 artifact never rewards combo breaks.
                         if info.n_spawn_g9 == info.n_spawn_g4 {
                             info.q_g4
                         } else {
@@ -1584,14 +1627,14 @@ impl IsMctsSearcher {
                             let av = Self::avail_mask_from_vis(info.nh, sub_vis_slice, bag_mask);
                             let mut delta_sum = 0.0f64;
                             for w in 0..w_cnt {
-                                let v_g9 = match apply_n_spawn(&info.b_placed, info.n_spawn_g9, &crn_worlds[w].holes) {
+                                let v_g9 = match apply_n_spawn(&info.b_placed, info.n_spawn_g9, &crn_offsets[w], &crn_abs[w]) {
                                     Some(bg9) => {
                                         mlp_evals += 1;
                                         Self::eval_leaf_full(sm, &bg9, info.rem2, ih, av, 1, cfg.step_cost_cp, root_ref, cfg.topout_penalty)
                                     }
                                     None => root_ref + cfg.topout_penalty,
                                 };
-                                let v_g4 = match apply_n_spawn(&info.b_placed, info.n_spawn_g4, &crn_worlds[w].holes) {
+                                let v_g4 = match apply_n_spawn(&info.b_placed, info.n_spawn_g4, &crn_offsets[w], &crn_abs[w]) {
                                     Some(bg4) => {
                                         mlp_evals += 1;
                                         Self::eval_leaf_full(sm, &bg4, info.rem2, ih, av, 1, cfg.step_cost_cp, root_ref, cfg.topout_penalty)
@@ -1600,7 +1643,9 @@ impl IsMctsSearcher {
                                 };
                                 delta_sum += v_g9 - v_g4;
                             }
-                            info.q_g4 + delta_sum / (w_cnt as f64)
+                            let d_mean = delta_sum / (w_cnt as f64);
+                            let d_adj = if cfg.g9_rerank_mode == 1 { d_mean.max(0.0) } else { d_mean };
+                            info.q_g4 + d_adj
                         }
                     } else {
                         let kept = q_len.saturating_sub(info.consumed);
@@ -1628,7 +1673,7 @@ impl IsMctsSearcher {
                         } else {
                             let mut q_sum_w = 0.0f64;
                             for w in 0..w_cnt {
-                                let bw_exact = match apply_n_spawn(&info.b_placed, info.n_spawn_g9, &crn_worlds[w].holes) {
+                                let bw_exact = match apply_n_spawn(&info.b_placed, info.n_spawn_g9, &crn_offsets[w], &crn_abs[w]) {
                                     Some(b) => b,
                                     None => {
                                         q_sum_w += root_ref + cfg.topout_penalty;
@@ -2494,8 +2539,9 @@ mod tests {
             if any { max_g } else { 0 }
         };
 
-        // Case 1: Live differential check driven by fast IsMctsSearcher (total_lines = 15)
-        // Covers: lines==0 with g=4..9, lines>0 with g<4 and g>=4, and insufficient rem_g depletion!
+        // Case 1: Live full-board bit-for-bit differential check driven by IsMctsSearcher (total_lines = 15)
+        // Compares placement, line clear, actual block-stacker hole sequence, full board rows/data,
+        // hold piece, remaining garbage, and topout!
         let mut bs_cfg = BSConfig::default();
         bs_cfg.garbage.total_lines = Some(15);
         bs_cfg.prng_seed = Some(30001);
@@ -2511,8 +2557,8 @@ mod tests {
         let mut ds_tot = 0usize;
         let mut saw_no_clear_refill = false;
         let mut saw_clear_keep4 = false;
-        let mut saw_insufficient_rem = false;
-        let dummy_holes = [0u16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5];
+        let mut saw_hold_move = false;
+        let mut checked_steps = 0usize;
 
         for _ in 0..80 {
             if ds_tot >= 15 || stacker.current_piece_type().is_none() {
@@ -2530,6 +2576,11 @@ mod tests {
             if mv.inputs.is_empty() {
                 break;
             }
+            // Capture chosen FastPlace for exact placement simulation
+            let chosen_fp = mv.root_candidates.iter().find(|c| {
+                searcher.fp_to_inputs(&snap0.matrix, c.0) == mv.inputs
+            }).map(|c| c.0);
+
             let mut ins = mv.inputs;
             ins.pop();
             stacker.run(ins);
@@ -2540,27 +2591,66 @@ mod tests {
             let g_after_clear = g0.saturating_sub(ds);
             let bs_n_spawn = g1.saturating_sub(g_after_clear);
 
-            // Simulate exact G9ExactDynamics (steady_g4 = false) on post-clear board
-            let mut fb_sim = FastBoard::from_basic_matrix(&snap0.matrix, g_after_clear as u16);
-            if fb_sim.rows > 10 {
-                fb_sim.rows = 10;
+            if let (Some(fp), Some(snap1)) = (chosen_fp, stacker.snapshot()) {
+                // 1. Exact placement + line clear
+                let mut fb_sim = FastBoard::from_basic_matrix(&snap0.matrix, g0 as u16);
+                let orient = &searcher.fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                let (sim_lines, sim_ds, _) = fb_sim.place_and_sift(orient, fp.norm_i, fp.norm_j);
+                assert_eq!(sim_lines as usize, lines, "lines cleared mismatch");
+                assert_eq!(sim_ds as usize, ds, "garbage lines cleared mismatch");
+                assert_eq!(rem0.saturating_sub(sim_ds as u16), rem1, "rem_g mismatch");
+
+                // 2. Exact hold transition check
+                let hold0 = snap0.hold.map(|c| color_to_idx(c) as u8);
+                let cur0 = Some(color_to_idx(snap0.queue[0]) as u8);
+                let sim_hold1 = if fp.did_hold {
+                    saw_hold_move = true;
+                    cur0
+                } else {
+                    hold0
+                };
+                let bs_hold1 = snap1.hold.map(|c| color_to_idx(c) as u8);
+                assert_eq!(sim_hold1, bs_hold1, "hold piece mismatch after move");
+
+                // 3. Extract the EXACT hole columns block-stacker spawned at rows 0..bs_n_spawn
+                //    (row bs_n_spawn-1 was spawned first, row 0 was spawned last!)
+                let bs_fb = FastBoard::from_basic_matrix(&snap1.matrix, g1 as u16);
+                let mut bs_holes = [0u16; 16];
+                for kk in 0..bs_n_spawn {
+                    let row_bits = bs_fb.data[bs_n_spawn - 1 - kk];
+                    let hole_col = (0..10u16)
+                        .find(|&c| (row_bits & (1u16 << c)) == 0)
+                        .expect("garbage row must have a hole");
+                    bs_holes[kk] = hole_col;
+                }
+
+                // 4. Apply G9ExactDynamics (steady_g4=false) with those exact holes & compare FULL BOARD!
+                let mut hc = 0usize;
+                let sim_res = IsMctsSearcher::spawn_cheese_from_stream(
+                    &mut fb_sim,
+                    rem1,
+                    sim_lines,
+                    false, // G9ExactDynamics
+                    &bs_holes,
+                    &mut hc,
+                );
+                let sim_n_spawn = sim_res.map(|(n, _)| n).unwrap_or(0);
+                assert_eq!(sim_n_spawn, bs_n_spawn, "G9ExactDynamics n_spawn mismatch");
+                assert_eq!(fb_sim.garbage_rows, bs_fb.garbage_rows, "garbage_rows mismatch");
+                assert_eq!(fb_sim.rows, bs_fb.rows, "board rows mismatch");
+                for rr in 0..(bs_fb.rows as usize) {
+                    assert_eq!(
+                        fb_sim.data[rr] & 0x3FF,
+                        bs_fb.data[rr] & 0x3FF,
+                        "FULL BOARD bit mismatch at row {} (g0={}, lines={}, bs_n_spawn={})",
+                        rr,
+                        g0,
+                        lines,
+                        bs_n_spawn
+                    );
+                }
+                checked_steps += 1;
             }
-            let mut hc = 0usize;
-            let sim_res = IsMctsSearcher::spawn_cheese_from_stream(
-                &mut fb_sim,
-                rem1,
-                lines as u8,
-                false, // G9ExactDynamics
-                &dummy_holes,
-                &mut hc,
-            );
-            let sim_n_spawn = sim_res.map(|(n, _)| n).unwrap_or(0);
-            assert_eq!(
-                sim_n_spawn, bs_n_spawn,
-                "G9ExactDynamics mismatch vs block-stacker: g0={}, lines={}, ds={}, rem0={}, rem1={} => bs={}, sim={}",
-                g0, lines, ds, rem0, rem1, bs_n_spawn, sim_n_spawn
-            );
-            assert_eq!(fb_sim.garbage_rows as usize, g1);
 
             if lines == 0 && g_after_clear < 9 && bs_n_spawn > 0 {
                 saw_no_clear_refill = true;
@@ -2568,16 +2658,16 @@ mod tests {
             if lines > 0 && g_after_clear >= 4 && bs_n_spawn == 0 {
                 saw_clear_keep4 = true;
             }
-            if lines == 0 && g_after_clear < 9 && (9 - g_after_clear) > (rem1 as usize).saturating_sub(g_after_clear) {
-                saw_insufficient_rem = true;
-            }
         }
+        assert!(checked_steps >= 10, "expected >= 10 full-board verified steps, got {}", checked_steps);
         assert!(
-            saw_no_clear_refill || saw_clear_keep4 || saw_insufficient_rem,
+            saw_no_clear_refill || saw_clear_keep4,
             "expected to exercise live G9 transitions"
         );
+        let _ = saw_hold_move;
 
         // Case 2: Explicit matrix of (g_after, lines, rem2) covering g=4..9, clear/no-clear, insufficient rem_g
+        let dummy_holes = [0u16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5];
         for &(g_after, lines, rem2, expected_g9, expected_g4) in &[
             (4usize, 0u8, 50u16, 5usize, 0usize), // no-clear at g=4: G9 refills +5 -> 9, G4Approx spawns 0!
             (6, 0, 50, 3, 0),                     // no-clear at g=6: G9 refills +3 -> 9
@@ -2616,5 +2706,100 @@ mod tests {
             &mut b_top, 50, 0, false, &dummy_holes, &mut hc_top,
         );
         assert!(top_res.is_none(), "expected G9ExactDynamics topout when rows=16 + n_spawn=5 >= 20");
+    }
+
+    #[test]
+    fn test_hole_conditional_sampling_uniformity_and_old_bug_counterexample() {
+        // Part 1: Counterexample proving old `if hole == ph { hole = (hole + 1) % 10 }` is non-uniform!
+        // When raw hole is drawn uniformly from {0..9} \ {root_ph=0}, and board now has ph=3,
+        // old rule maps hole==3 -> col 4, giving col 4 probability 2/9 (~0.222) vs 1/9 (~0.111)!
+        let n_draws = 90_000usize;
+        let mut rng = 0x517cc1b727220a95u64;
+        let mut old_counts = [0usize; 10];
+        let ph = 3u16;
+        for _ in 0..n_draws {
+            let mut h = (((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 9) + 1; // uniform over 1..=9 (root_ph=0)
+            if h == ph {
+                h = (h + 1) % 10;
+            }
+            old_counts[h as usize] += 1;
+        }
+        let p_col4_old = old_counts[4] as f64 / n_draws as f64;
+        assert!(
+            p_col4_old > 0.20,
+            "expected old collision shift to double-weight col 4 (~0.222), got {:.4}",
+            p_col4_old
+        );
+
+        // Part 2: New offset-based sampler `sample_conditional_holes_from_offsets`:
+        // (a) With prev_h = Some(ph) for ph=3: MUST be strictly uniform 1/9 on {0..9}\{3}, 0 on col 3.
+        let mut new_counts = [0usize; 10];
+        let mut prev_ok = true;
+        for _ in 0..n_draws {
+            let off0 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 9;
+            let off1 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 9;
+            let abs0 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 10;
+            let abs1 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 10;
+            let mut out = [0u16; 2];
+            IsMctsSearcher::sample_conditional_holes_from_offsets(
+                Some(ph),
+                2,
+                &[off0, off1],
+                &[abs0, abs1],
+                &mut out,
+            );
+            if out[0] == ph || out[1] == out[0] {
+                prev_ok = false;
+            }
+            new_counts[out[0] as usize] += 1;
+        }
+        assert!(prev_ok, "consecutive holes must never repeat");
+        assert_eq!(new_counts[ph as usize], 0);
+        let exp_p9 = 1.0 / 9.0;
+        let se9 = (exp_p9 * (1.0 - exp_p9) / n_draws as f64).sqrt();
+        for c in 0..10 {
+            if c == ph as usize {
+                continue;
+            }
+            let emp_p = new_counts[c] as f64 / n_draws as f64;
+            assert!(
+                (emp_p - exp_p9).abs() <= 4.0 * se9,
+                "non-uniform conditional hole freq at col {}: emp={:.5} vs 1/9={:.5}",
+                c,
+                emp_p,
+                exp_p9
+            );
+        }
+
+        // (b) With prev_h = None (previous garbage row cleared & unobservable):
+        //     first hole MUST be uniform 1/10 on {0..9}, second hole != first hole.
+        let mut none_counts = [0usize; 10];
+        for _ in 0..n_draws {
+            let off0 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 9;
+            let off1 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 9;
+            let abs0 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 10;
+            let abs1 = ((IsMctsSearcher::next_rng(&mut rng) >> 32) as u16) % 10;
+            let mut out = [0u16; 2];
+            IsMctsSearcher::sample_conditional_holes_from_offsets(
+                None,
+                2,
+                &[off0, off1],
+                &[abs0, abs1],
+                &mut out,
+            );
+            assert_ne!(out[0], out[1], "second hole must differ from first when prev_h=None");
+            none_counts[out[0] as usize] += 1;
+        }
+        let exp_p10 = 0.1;
+        let se10 = (exp_p10 * (1.0 - exp_p10) / n_draws as f64).sqrt();
+        for c in 0..10 {
+            let emp_p = none_counts[c] as f64 / n_draws as f64;
+            assert!(
+                (emp_p - exp_p10).abs() <= 4.0 * se10,
+                "non-uniform unobservable-prev hole freq at col {}: emp={:.5} vs 0.10",
+                c,
+                emp_p
+            );
+        }
     }
 }

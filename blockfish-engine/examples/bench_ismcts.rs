@@ -410,11 +410,261 @@ fn main() {
         return;
     }
 
+    if mode == "g9_fixes20" {
+        for &(name, sims, topk, worlds, rmode) in &[
+            ("Fix1_G9RiskGuard_NonNeg_s2200", 2200usize, 4usize, 16usize, 1u8),
+            ("Fix2_G9ClearOrder_TieBreak_s2400", 2400, 4, 1, 2),
+        ] {
+            let mut cfg = base_m.clone();
+            cfg.simulations = sims;
+            cfg.max_depth = 16;
+            cfg.backup_mode = 1;
+            cfg.steady_g4 = true;
+            cfg.split_tail_preview = false;
+            cfg.use_endgame_solver = true;
+            cfg.use_transposition = true;
+            cfg.dag_propagate_parents = true;
+            cfg.cpw_alpha = 0.0;
+            cfg.g9_rerank_topk = topk;
+            cfg.g9_rerank_worlds = worlds;
+            cfg.g9_rerank_sims = 0;
+            cfg.g9_rerank_mode = rmode;
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg));
+            summarize(name, &res, wall_s, None);
+        }
+        return;
+    }
+
+    if mode == "g4_ctrl20" {
+        let mut ref_res: Option<Vec<GameRes>> = None;
+        for &(name, sims) in &[
+            ("G4ApproxPlanning_s1600", 1600usize),
+            ("G4ApproxPlanning_s2200", 2200),
+        ] {
+            let mut cfg = base_m.clone();
+            cfg.simulations = sims;
+            cfg.max_depth = 16;
+            cfg.backup_mode = 1;
+            cfg.steady_g4 = true;
+            cfg.split_tail_preview = false;
+            cfg.use_endgame_solver = true;
+            cfg.use_transposition = true;
+            cfg.dag_propagate_parents = true;
+            cfg.cpw_alpha = 0.0;
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg));
+            summarize(name, &res, wall_s, ref_res.as_deref());
+            if ref_res.is_none() {
+                ref_res = Some(res);
+            }
+        }
+        return;
+    }
+
+    if mode == "g9_flip_audit" {
+        println!("=== G9 First-Order Diff Root-Flip Decision Audit (seeds {}..={}) ===", seeds[0], seeds[seeds.len() - 1]);
+        let mut cfg_g4 = base_m.clone();
+        cfg_g4.simulations = 2200;
+        cfg_g4.max_depth = 16;
+        cfg_g4.backup_mode = 1;
+        cfg_g4.steady_g4 = true;
+        cfg_g4.split_tail_preview = false;
+        cfg_g4.use_endgame_solver = true;
+        cfg_g4.use_transposition = true;
+        cfg_g4.dag_propagate_parents = true;
+        cfg_g4.cpw_alpha = 0.0;
+
+        let mut cfg_hyb = cfg_g4.clone();
+        cfg_hyb.g9_rerank_topk = 4;
+        cfg_hyb.g9_rerank_worlds = 16;
+        cfg_hyb.g9_rerank_sims = 0;
+
+        let mut cfg_cont = cfg_g4.clone();
+        cfg_cont.simulations = 600;
+
+        let mut searcher = IsMctsSearcher::new_srs();
+        let mut total_moves = 0usize;
+        let mut flips = 0usize;
+        let mut flip_clr_to_noclr = 0usize;
+        let mut flip_noclr_to_clr = 0usize;
+        let mut flip_noclr_to_noclr = 0usize;
+        let mut flip_clr_to_clr = 0usize;
+        let mut rank_counts = [0usize; 5]; // rank 1..4
+        let mut dq_g4_sum = 0.0f64;
+        let mut d_g9_orig_sum = 0.0f64;
+        let mut d_g9_new_sum = 0.0f64;
+        let mut sp_orig_sum = 0usize;
+        let mut sp_new_sum = 0usize;
+        let mut cont_diffs: Vec<f64> = Vec::new();
+
+        let play_out = |mut st: Stacker, mut bt: BagTracker, mut ds_t: usize, cfg_p: &IsMctsConfig, srch: &mut IsMctsSearcher| -> usize {
+            let mut p = 0usize;
+            while ds_t < 100 && st.current_piece_type().is_some() && p < 300 {
+                let sn = st.snapshot().unwrap();
+                let g = garbage_rows(&st);
+                let rem = 100usize.saturating_sub(ds_t) as u16;
+                let bm = bt.observe(sn.hold, &sn.queue[..sn.queue.len().min(6)]);
+                let cx = GameContext { garbage_rows: Some(g), remaining_garbage: Some(rem), next_bag_mask: Some(bm) };
+                let r = srch.search_with_ctx(&sn, cx, cfg_p);
+                if r.inputs.is_empty() { break; }
+                let mut ins = r.inputs;
+                ins.pop();
+                st.run(ins);
+                let (_l, ds) = st.hard_drop();
+                ds_t += ds;
+                p += 1;
+            }
+            if ds_t < 100 { 400 } else { p }
+        };
+
+        for &sd in &seeds {
+            let mut game_cfg = BSConfig::default();
+            game_cfg.garbage.total_lines = Some(100);
+            game_cfg.prng_seed = Some(sd);
+            let mut stacker = Stacker::new(Ruleset::guideline().into(), game_cfg);
+            let mut bt = BagTracker::new();
+            let mut ds_tot = 0usize;
+            let mut ply = 0usize;
+
+            while ds_tot < 100 && stacker.current_piece_type().is_some() && ply < 350 {
+                let snap = stacker.snapshot().unwrap();
+                let g = garbage_rows(&stacker);
+                let rem = 100usize.saturating_sub(ds_tot) as u16;
+                let bm = bt.observe(snap.hold, &snap.queue[..snap.queue.len().min(6)]);
+                let ctx = GameContext { garbage_rows: Some(g), remaining_garbage: Some(rem), next_bag_mask: Some(bm) };
+
+                let r_g4 = searcher.search_with_ctx(&snap, ctx, &cfg_g4);
+                if r_g4.inputs.is_empty() { break; }
+                total_moves += 1;
+
+                if !r_g4.used_endgame_solver && r_g4.root_candidates.len() > 1 {
+                    let r_hyb = searcher.search_with_ctx(&snap, ctx, &cfg_hyb);
+                    if r_hyb.inputs != r_g4.inputs {
+                        flips += 1;
+                        // Sort G4 candidates by Q_G4 ascending (among visits >= max_v/8)
+                        let max_v = r_g4.root_candidates.iter().map(|x| x.1).max().unwrap_or(0);
+                        let min_v = (max_v / 8).max(1);
+                        let mut by_q = r_g4.root_candidates.clone();
+                        by_q.sort_by(|a, b| {
+                            (b.1 >= min_v).cmp(&(a.1 >= min_v)).then_with(|| a.2.total_cmp(&b.2))
+                        });
+                        let q_g4_orig = r_g4.best_q as f64;
+                        let q_hyb_new = r_hyb.best_q as f64;
+                        // Measure actual 1-step lines & n_spawn_g9 on orig vs new via cloned Stacker!
+                        let mut st_o = stacker.clone();
+                        let mut ins_o = r_g4.inputs.clone();
+                        ins_o.pop();
+                        st_o.run(ins_o);
+                        let (l_o, ds_o) = st_o.hard_drop();
+                        let g_o_after = garbage_rows(&st_o);
+                        let nsp_o = (g_o_after as usize).saturating_sub((g as usize).saturating_sub(ds_o));
+
+                        let mut st_n = stacker.clone();
+                        let mut ins_n = r_hyb.inputs.clone();
+                        ins_n.pop();
+                        st_n.run(ins_n);
+                        let (l_n, ds_n) = st_n.hard_drop();
+                        let g_n_after = garbage_rows(&st_n);
+                        let nsp_n = (g_n_after as usize).saturating_sub((g as usize).saturating_sub(ds_n));
+
+                        if l_o > 0 && l_n == 0 { flip_clr_to_noclr += 1; }
+                        else if l_o == 0 && l_n > 0 { flip_noclr_to_clr += 1; }
+                        else if l_o == 0 && l_n == 0 { flip_noclr_to_noclr += 1; }
+                        else { flip_clr_to_clr += 1; }
+
+                        sp_orig_sum += nsp_o;
+                        sp_new_sum += nsp_n;
+
+                        // Find original G4 rank & Q_G4 of the new move
+                        let mut new_rank = 4usize;
+                        let mut q_g4_new = q_g4_orig;
+                        for (idx, c) in by_q.iter().take(4).enumerate() {
+                            if (c.2 - q_g4_orig).abs() > 0.5 || idx > 0 {
+                                // Match by checking if applying c produces same (l_n, ds_n) or rank proxy
+                                let _ = c;
+                            }
+                            if idx > 0 && idx < 4 {
+                                // Estimate from top-4 where q_g4_new <= q_hyb_new + 300
+                            }
+                        }
+                        // Exact rank match using r_hyb.root_candidates (which are G4 candidates before rerank!)
+                        // Find best_visits match in by_q
+                        if let Some(pos) = by_q.iter().position(|c| c.1 == r_hyb.best_visits && (c.2 - q_g4_orig).abs() > 1e-6) {
+                            new_rank = (pos + 1).min(4);
+                            q_g4_new = by_q[pos].2;
+                        } else if let Some(pos) = by_q.iter().skip(1).position(|c| c.1 == r_hyb.best_visits) {
+                            new_rank = (pos + 2).min(4);
+                            q_g4_new = by_q[pos + 1].2;
+                        }
+                        rank_counts[new_rank] += 1;
+                        let dq_g4 = q_g4_new - q_g4_orig;
+                        let delta_new = q_hyb_new - q_g4_new;
+                        dq_g4_sum += dq_g4;
+                        d_g9_new_sum += delta_new;
+                        d_g9_orig_sum += 0.0; // when orig clears, delta_orig=0
+
+                        let mut cont_str = String::new();
+                        if cont_diffs.len() < 25 {
+                            let p_o = play_out(st_o, bt.clone(), ds_tot + ds_o, &cfg_cont, &mut searcher);
+                            let p_n = play_out(st_n, bt.clone(), ds_tot + ds_n, &cfg_cont, &mut searcher);
+                            let diff = (p_n as f64) - (p_o as f64);
+                            cont_diffs.push(diff);
+                            cont_str = format!(" | cont_diff={:+.0} (orig={} new={})", diff, p_o, p_n);
+                        }
+                        if flips <= 15 {
+                            println!(
+                                "  flip#{:2} sd={} ply={:3} g={}: orig(l={},sp={},Q4={:.0}) -> new(rank=#{},l={},sp={},Q4={:.0},Qhyb={:.0},dQ4={:+.0},dG9_new={:+.0}){}",
+                                flips, sd, ply, g, l_o, nsp_o, q_g4_orig, new_rank, l_n, nsp_n, q_g4_new, q_hyb_new, dq_g4, delta_new, cont_str
+                            );
+                        }
+                    }
+                }
+
+                let mut ins = r_g4.inputs;
+                ins.pop();
+                stacker.run(ins);
+                let (_l, ds) = stacker.hard_drop();
+                ds_tot += ds;
+                ply += 1;
+            }
+        }
+        let fl = flips.max(1) as f64;
+        println!(
+            "\nSummary: moves={} | flips={} ({:.1}%) | clear->noclear={} ({:.1}%), noclear->clear={} ({:.1}%), noclear->noclear={} ({:.1}%), clear->clear={}",
+            total_moves, flips, 100.0 * flips as f64 / total_moves.max(1) as f64,
+            flip_clr_to_noclr, 100.0 * flip_clr_to_noclr as f64 / fl,
+            flip_noclr_to_clr, 100.0 * flip_noclr_to_clr as f64 / fl,
+            flip_noclr_to_noclr, 100.0 * flip_noclr_to_noclr as f64 / fl,
+            flip_clr_to_clr
+        );
+        println!(
+            "  Flip stats: mean dQ_G4={:+.1} cp | mean dG9_new={:+.1} cp | mean n_spawn: orig={:.2} -> new={:.2} | new_rank dist: #2={}, #3={}, #4={}",
+            dq_g4_sum / fl, d_g9_new_sum / fl, sp_orig_sum as f64 / fl, sp_new_sum as f64 / fl,
+            rank_counts[2], rank_counts[3], rank_counts[4]
+        );
+        let _ = d_g9_orig_sum;
+        if !cont_diffs.is_empty() {
+            let n_c = cont_diffs.len();
+            let m_c = cont_diffs.iter().sum::<f64>() / n_c as f64;
+            let sd_c = if n_c > 1 {
+                (cont_diffs.iter().map(|x| (x - m_c).powi(2)).sum::<f64>() / (n_c as f64 - 1.0)).sqrt()
+            } else { 0.0 };
+            let se_c = sd_c / (n_c as f64).sqrt();
+            let w_c = cont_diffs.iter().filter(|&&x| x < 0.0).count();
+            let t_c = cont_diffs.iter().filter(|&&x| x == 0.0).count();
+            let l_c = cont_diffs.iter().filter(|&&x| x > 0.0).count();
+            println!(
+                "  Paired continuation outcome (n={} flips): mean(new - orig) = {:+.2} ± {:.2} pcs | W/T/L = {}/{}/{}",
+                n_c, m_c, se_c, w_c, t_c, l_c
+            );
+        }
+        return;
+    }
+
     if mode == "g9_hybrid20" {
         let mut ref_res: Option<Vec<GameRes>> = None;
         for &(name, sims, topk, worlds, msims) in &[
             ("G4ApproxPlanning_s2400", 2400usize, 0usize, 0usize, 0usize),
-            ("G4Prop_s1600_G9Rerank_K4W12M16", 1600, 4, 12, 16),
+            ("G4Prop_s1600_Step1G9_G4Mini16", 1600, 4, 12, 16),
         ] {
             let mut cfg = base_m.clone();
             cfg.simulations = sims;
@@ -440,7 +690,7 @@ fn main() {
 
     if mode == "g9_hybrid20_m0" {
         for &(name, sims, topk, worlds, msims) in &[
-            ("G4Prop_s2200_G9Rerank_K4W16M0", 2200usize, 4usize, 16usize, 0usize),
+            ("G4Prop_s2200_1stOrderG9Diff", 2200usize, 4usize, 16usize, 0usize),
         ] {
             let mut cfg = base_m.clone();
             cfg.simulations = sims;
