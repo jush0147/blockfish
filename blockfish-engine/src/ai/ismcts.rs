@@ -149,6 +149,7 @@ impl Default for IsMctsConfig {
 #[derive(Clone, Debug)]
 pub struct IsMctsResult {
     pub inputs: Vec<Input>,
+    pub best_place: Option<FastPlace>,
     pub best_q: i64,
     pub best_visits: u32,
     pub total_simulations: usize,
@@ -969,6 +970,7 @@ impl IsMctsSearcher {
                 let inputs = self.fp_to_inputs(&snapshot.matrix, eg_fp);
                 return IsMctsResult {
                     inputs,
+                    best_place: Some(eg_fp),
                     best_q: eg_sc,
                     best_visits: 1,
                     total_simulations: 0,
@@ -1042,6 +1044,7 @@ impl IsMctsSearcher {
         if self.nodes[0].actions.is_empty() {
             return IsMctsResult {
                 inputs: Vec::new(),
+                best_place: None,
                 best_q: (root_ref + cfg.topout_penalty) as i64,
                 best_visits: 0,
                 total_simulations: 0,
@@ -1712,6 +1715,7 @@ impl IsMctsSearcher {
 
         IsMctsResult {
             inputs,
+            best_place: Some(best_fp),
             best_q,
             best_visits,
             total_simulations: total_sims_done,

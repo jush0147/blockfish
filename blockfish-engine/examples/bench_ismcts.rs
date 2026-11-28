@@ -574,33 +574,33 @@ fn main() {
                         sp_orig_sum += nsp_o;
                         sp_new_sum += nsp_n;
 
-                        // Find original G4 rank & Q_G4 of the new move
-                        let mut new_rank = 4usize;
-                        let mut q_g4_new = q_g4_orig;
-                        for (idx, c) in by_q.iter().take(4).enumerate() {
-                            if (c.2 - q_g4_orig).abs() > 0.5 || idx > 0 {
-                                // Match by checking if applying c produces same (l_n, ds_n) or rank proxy
-                                let _ = c;
-                            }
-                            if idx > 0 && idx < 4 {
-                                // Estimate from top-4 where q_g4_new <= q_hyb_new + 300
-                            }
-                        }
-                        // Exact rank match using r_hyb.root_candidates (which are G4 candidates before rerank!)
-                        // Find best_visits match in by_q
-                        if let Some(pos) = by_q.iter().position(|c| c.1 == r_hyb.best_visits && (c.2 - q_g4_orig).abs() > 1e-6) {
-                            new_rank = (pos + 1).min(4);
-                            q_g4_new = by_q[pos].2;
-                        } else if let Some(pos) = by_q.iter().skip(1).position(|c| c.1 == r_hyb.best_visits) {
-                            new_rank = (pos + 2).min(4);
-                            q_g4_new = by_q[pos + 1].2;
-                        }
+                        // Exact FastPlace match for both orig and new in G4's ranked candidates
+                        let fp_eq = |a: blockfish::ai::fast::FastPlace, b: blockfish::ai::fast::FastPlace| -> bool {
+                            a.did_hold == b.did_hold
+                                && a.color_idx == b.color_idx
+                                && a.tf == b.tf
+                                && a.norm_i == b.norm_i
+                                && a.norm_j == b.norm_j
+                        };
+                        let fp_orig = r_g4.best_place.expect("orig best_place");
+                        let fp_new = r_hyb.best_place.expect("new best_place");
+                        let pos_new = by_q
+                            .iter()
+                            .position(|c| fp_eq(c.0, fp_new))
+                            .expect("new best_place must exist in G4 root_candidates");
+                        let pos_orig = by_q
+                            .iter()
+                            .position(|c| fp_eq(c.0, fp_orig))
+                            .expect("orig best_place must exist in G4 root_candidates");
+                        let new_rank = (pos_new + 1).min(4);
+                        let q_g4_orig_exact = by_q[pos_orig].2;
+                        let q_g4_new = by_q[pos_new].2;
                         rank_counts[new_rank] += 1;
-                        let dq_g4 = q_g4_new - q_g4_orig;
+                        let dq_g4 = q_g4_new - q_g4_orig_exact;
                         let delta_new = q_hyb_new - q_g4_new;
                         dq_g4_sum += dq_g4;
                         d_g9_new_sum += delta_new;
-                        d_g9_orig_sum += 0.0; // when orig clears, delta_orig=0
+                        d_g9_orig_sum += 0.0;
 
                         let mut cont_str = String::new();
                         if cont_diffs.len() < 25 {
@@ -637,9 +637,9 @@ fn main() {
             flip_clr_to_clr
         );
         println!(
-            "  Flip stats: mean dQ_G4={:+.1} cp | mean dG9_new={:+.1} cp | mean n_spawn: orig={:.2} -> new={:.2} | new_rank dist: #2={}, #3={}, #4={}",
+            "  Flip stats: mean dQ_G4={:+.1} cp | mean dG9_new={:+.1} cp | mean n_spawn: orig={:.2} -> new={:.2} | new_rank dist: #1={}, #2={}, #3={}, #4={}",
             dq_g4_sum / fl, d_g9_new_sum / fl, sp_orig_sum as f64 / fl, sp_new_sum as f64 / fl,
-            rank_counts[2], rank_counts[3], rank_counts[4]
+            rank_counts[1], rank_counts[2], rank_counts[3], rank_counts[4]
         );
         let _ = d_g9_orig_sum;
         if !cont_diffs.is_empty() {
