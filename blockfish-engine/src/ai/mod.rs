@@ -9,6 +9,7 @@ mod b_star;
 pub mod beam;
 pub mod cheese_val;
 mod eval;
+pub mod expecti_beam;
 pub mod fast;
 pub mod fast_eval;
 pub mod ismcts;
@@ -19,6 +20,7 @@ mod state;
 
 pub use beam::{BagTracker, BeamConfig, BeamResult, BeamSearcher, GameContext};
 pub use cheese_val::LearnedValueModel;
+pub use expecti_beam::{ExpectiBeamConfig, ExpectiBeamResult, ExpectiBeamSearcher};
 pub use fast_eval::EvalWeights;
 pub use ismcts::{IsMctsConfig, IsMctsResult, IsMctsSearcher};
 pub use nc_rollout::{NcRolloutConfig, NcRolloutResult, NcRolloutSearcher};

@@ -5,9 +5,9 @@
 use block_stacker::{Config as BSConfig, Ruleset, Stacker};
 use blockfish::{
     ai::{
-        fast::{color_to_idx, FastBoard},
-        BagTracker, BeamConfig, FastAI, GameContext, IsMctsConfig, IsMctsSearcher,
-        SpatialValueModel,
+        fast::{color_to_idx, FastBoard, FastPlace, FastPlaceGen, FastShapeTable},
+        BagTracker, BeamConfig, ExpectiBeamConfig, ExpectiBeamSearcher, FastAI, GameContext,
+        IsMctsConfig, IsMctsSearcher, SpatialValueModel,
     },
     Input, StackerExt as _,
 };
@@ -190,6 +190,71 @@ fn play_ismcts_seed(seed: u64, cfg: &IsMctsConfig) -> GameRes {
     };
     res.avg_trans_hits = if depth_cnt > 0 {
         trans_sum as f64 / depth_cnt as f64
+    } else {
+        0.0
+    };
+    res.elapsed_s = t0.elapsed().as_secs_f64();
+    res
+}
+
+fn play_expecti_seed(seed: u64, cfg: &ExpectiBeamConfig) -> GameRes {
+    let t0 = Instant::now();
+    let mut game_cfg = BSConfig::default();
+    game_cfg.garbage.total_lines = Some(100);
+    game_cfg.prng_seed = Some(seed);
+    let mut stacker = Stacker::new(Ruleset::guideline().into(), game_cfg);
+    let mut searcher = ExpectiBeamSearcher::new_srs();
+    let mut bag_tracker = BagTracker::new();
+
+    let mut res = GameRes {
+        seed,
+        ..Default::default()
+    };
+    let mut eval_sum = 0usize;
+    let mut depth_sum = 0.0f64;
+    let mut depth_cnt = 0usize;
+
+    while res.ds_total < 100 && stacker.current_piece_type().is_some() {
+        let snap = stacker.snapshot().unwrap();
+        assert!(snap.queue.len() <= 6, "illegal preview length");
+        let g_rows = garbage_rows(&stacker);
+        let rem_g = 100usize.saturating_sub(res.ds_total) as u16;
+        let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+        let ctx = GameContext {
+            garbage_rows: Some(g_rows),
+            remaining_garbage: Some(rem_g),
+            next_bag_mask: Some(bag_mask),
+        };
+        let r = searcher.search_with_ctx(&snap, ctx, cfg);
+        if r.inputs.is_empty() {
+            break;
+        }
+        eval_sum += r.mlp_evals;
+        if r.used_endgame_solver {
+            res.eg_moves += 1;
+        } else {
+            depth_sum += r.avg_boundary_depth;
+            depth_cnt += 1;
+        }
+
+        let mut inputs = r.inputs;
+        assert_eq!(inputs.pop(), Some(Input::HD));
+        stacker.run(inputs);
+        let (lines, ds) = stacker.hard_drop();
+        res.pieces += 1;
+        res.ds_total += ds;
+        res.nds += lines.saturating_sub(ds);
+        if ds > 0 && h1_blocks_over(&stacker) > 0 {
+            res.cov_nxt += 1;
+        }
+        if res.pieces >= 400 {
+            break;
+        }
+    }
+    res.topout = res.ds_total < 100;
+    res.avg_evals = eval_sum as f64 / res.pieces.max(1) as f64;
+    res.avg_depth = if depth_cnt > 0 {
+        depth_sum / depth_cnt as f64
     } else {
         0.0
     };
@@ -1647,6 +1712,515 @@ fn main() {
                 ref_res = Some(res);
             }
         }
+        return;
+    }
+
+    if mode == "expecti_cal" {
+        let mut ref_cfg = base_m.clone();
+        ref_cfg.simulations = 2400;
+        ref_cfg.steady_g4 = true;
+        ref_cfg.use_endgame_solver = true;
+        ref_cfg.use_transposition = true;
+        ref_cfg.dag_propagate_parents = true;
+        ref_cfg.cpw_alpha = 0.0;
+        let (ref_res, ref_wall) = run_parallel(&seeds, |s| play_ismcts_seed(s, &ref_cfg));
+        summarize("G4Approx_ISMCTS_s2400", &ref_res, ref_wall, None);
+
+        for &(name, steady_g4, bw, mpr, det_d, mbpr, root_a, post_w, fixed_h) in &[
+            ("EB_G4_d6_H6_b48_m3", true, 48usize, 8usize, 6usize, 3usize, 16usize, 4usize, Some(6usize)),
+            ("EB_G4_d6_H7_b48_m3", true, 48, 8, 6, 3, 16, 4, Some(7usize)),
+            ("EB_G4_d6_H7_b64_m4", true, 64, 10, 6, 4, 16, 4, Some(7usize)),
+            ("EB_G4_d6_H7_b96_m4", true, 96, 12, 6, 4, 16, 4, Some(7usize)),
+        ] {
+            let cfg = ExpectiBeamConfig {
+                beam_width: bw,
+                max_per_root: mpr,
+                max_det_depth: det_d,
+                max_boundaries_per_root: mbpr,
+                root_max_actions: root_a,
+                post_plies: 1,
+                post_width: post_w,
+                crn_worlds: 9,
+                steady_g4,
+                use_endgame_solver: true,
+                full_mlp_prefix: true,
+                fixed_horizon: fixed_h,
+                spatial_model: Some(sm.clone()),
+                ..Default::default()
+            };
+            let (res, wall_s) = run_parallel(&seeds, |s| play_expecti_seed(s, &cfg));
+            summarize(name, &res, wall_s, Some(&ref_res));
+        }
+        return;
+    }
+
+    if mode == "expecti20" {
+        let mut ref_cfg = base_m.clone();
+        ref_cfg.simulations = 2400;
+        ref_cfg.steady_g4 = true;
+        ref_cfg.use_endgame_solver = true;
+        ref_cfg.use_transposition = true;
+        ref_cfg.dag_propagate_parents = true;
+        ref_cfg.cpw_alpha = 0.0;
+        let (ref_res, ref_wall) = run_parallel(&seeds, |s| play_ismcts_seed(s, &ref_cfg));
+        summarize("G4Approx_ISMCTS_s2400", &ref_res, ref_wall, None);
+
+        for &(name, bw, mpr, mbpr) in &[
+            ("EB_G4_d6_H7_b64_m4", 64usize, 10usize, 4usize),
+            ("EB_G4_d6_H7_b64_m6", 64, 10, 6),
+        ] {
+            let cfg = ExpectiBeamConfig {
+                beam_width: bw,
+                max_per_root: mpr,
+                max_det_depth: 6,
+                max_boundaries_per_root: mbpr,
+                root_max_actions: 16,
+                post_plies: 1,
+                post_width: 4,
+                crn_worlds: 9,
+                steady_g4: true,
+                use_endgame_solver: true,
+                full_mlp_prefix: true,
+                fixed_horizon: Some(7),
+                spatial_model: Some(sm.clone()),
+                ..Default::default()
+            };
+            let (res, wall_s) = run_parallel(&seeds, |s| play_expecti_seed(s, &cfg));
+            summarize(name, &res, wall_s, Some(&ref_res));
+        }
+        return;
+    }
+
+    if mode == "fullmlp_anchor" {
+        let mut b_cfg = BeamConfig::default();
+        b_cfg.spatial_model = Some(sm.clone());
+        b_cfg.rollout_top_k = 0;
+        b_cfg.beam_width = 80;
+        b_cfg.max_per_root = 16;
+        b_cfg.bag_det_extend = true;
+        b_cfg.endgame_solver = true;
+        b_cfg.simulate_cheese_spawn = true;
+        b_cfg.spatial_rerank_only = false;
+        b_cfg.spatial_no_pe_internal = false;
+        b_cfg.root_pimc_prescreen_worlds = 0;
+        b_cfg.root_pimc_roots = 32;
+        b_cfg.root_pimc_fine_roots = 10;
+        b_cfg.root_pimc_worlds = 16;
+        b_cfg.root_pimc_horizon = 8;
+        b_cfg.root_pimc_width = 28;
+        b_cfg.root_pimc_margin = 500;
+        b_cfg.root_pimc_weight_pct = 100;
+        b_cfg.root_pimc_steady_g4 = false;
+        b_cfg.root_pimc_cvar_pct = 25;
+        let (f_res, f_wall) = run_parallel(&seeds, |s| {
+            let r = play_beam_seed(s, &b_cfg);
+            eprintln!("  [fullmlp_w16] seed={} pieces={} top={} nds={} cov={} t={:.1}s",
+                r.seed, r.pieces, r.topout, r.nds, r.cov_nxt, r.elapsed_s);
+            r
+        });
+        summarize("fullmlp_w16_h8_b28_cvar25", &f_res, f_wall, None);
+        return;
+    }
+
+    if mode == "clean_chain_diag" {
+        // Direction C diagnostic (Legal p=5 ONLY, zero future peeking):
+        // On midgame states (rem_g > 15, g_rows >= 2) along G4Approx_s2400 games,
+        // detect reachable 1..3-ply clean downstack chains (ds >= 2 / ds >= 3, cov_nxt == 0,
+        // using ONLY already-visible garbage rows and snap.hold + snap.queue[..<=6]).
+        // Measure miss rate and run paired Stacker continuation forks (G4_s600) to quantify
+        // the real downstream piece-count cost of missed clean chains.
+        let mut main_cfg = base_m.clone();
+        main_cfg.simulations = 2400;
+        main_cfg.steady_g4 = true;
+        main_cfg.use_endgame_solver = true;
+        main_cfg.use_transposition = true;
+        main_cfg.dag_propagate_parents = true;
+        main_cfg.cpw_alpha = 0.0;
+
+        let mut fork_cfg = main_cfg.clone();
+        fork_cfg.simulations = 600;
+
+        fn fb_cov_nxt(b: &FastBoard) -> usize {
+            if b.garbage_rows == 0 || b.rows == 0 {
+                return 0;
+            }
+            let top_g = (b.garbage_rows as usize) - 1;
+            if top_g >= b.rows as usize {
+                return 0;
+            }
+            let row = b.data[top_g];
+            let hole = match (0..10u16).find(|&c| (row & (1u16 << c)) == 0) {
+                Some(h) => h,
+                None => return 0,
+            };
+            let mut bo = 0usize;
+            for r in (top_g + 1)..(b.rows as usize) {
+                if (b.data[r] & (1u16 << hole)) != 0 {
+                    bo += 1;
+                }
+            }
+            bo
+        }
+
+        fn shift_vis6(vq: &[u8; 6], vl: usize, consumed: usize) -> ([u8; 6], usize) {
+            let kept = vl.saturating_sub(consumed);
+            let mut out = [0u8; 6];
+            for i in 0..kept {
+                out[i] = vq[consumed + i];
+            }
+            (out, kept)
+        }
+
+        fn detect_clean_chains(
+            fst: &FastShapeTable,
+            pgen: &mut FastPlaceGen,
+            sm: &SpatialValueModel,
+            board0: &FastBoard,
+            hold0: Option<u8>,
+            rem_g0: u16,
+            vis_q0: &[u8; 6],
+            vis_len0: usize,
+            bag_mask: u8,
+        ) -> Vec<(FastPlace, usize, f64)> {
+            // Returns for each root move: (fp0, max_clean_ds_in_1_to_3_plies, best_end_v)
+            let max_vis_g = board0.garbage_rows as usize;
+            if max_vis_g < 2 || vis_len0 == 0 {
+                return Vec::new();
+            }
+            let cur0 = Some(vis_q0[0]);
+            let (c_nh0, c_h0) = if hold0.is_some() {
+                (cur0, hold0)
+            } else {
+                (cur0, if vis_len0 > 1 { Some(vis_q0[1]) } else { None })
+            };
+            let mut root_places = Vec::with_capacity(128);
+            pgen.generate_for_state(fst, board0, c_nh0, c_h0, &mut root_places);
+
+            let mut best_for_root: Vec<(FastPlace, usize, f64)> = Vec::new();
+            let mut tmp1 = Vec::with_capacity(128);
+            let mut tmp2 = Vec::with_capacity(128);
+
+            for &fp0 in &root_places {
+                let mut b1 = *board0;
+                let o0 = &fst.shapes[fp0.color_idx as usize].orients[fp0.tf.2 as usize];
+                let (_l1, ds1, _) = b1.place_and_sift(o0, fp0.norm_i, fp0.norm_j);
+                if b1.rows >= 18 {
+                    continue;
+                }
+                let ds1_c = (ds1 as usize).min(max_vis_g);
+                let rem1 = rem_g0.saturating_sub(ds1_c as u16);
+                let (h1, cons1) = if hold0.is_some() {
+                    if fp0.did_hold { (cur0, 1) } else { (hold0, 1) }
+                } else if fp0.did_hold {
+                    (cur0, 2)
+                } else {
+                    (None, 1)
+                };
+                let (vq1, vl1) = shift_vis6(vis_q0, vis_len0, cons1);
+
+                let mut max_cds = 0usize;
+                let mut best_v = f64::INFINITY;
+                if ds1_c >= 2 && fb_cov_nxt(&b1) == 0 && b1.rows <= 15 {
+                    let v = IsMctsSearcher::eval_board_v_bc4(sm, &b1, rem1, h1, &vq1[..vl1], bag_mask) + 100.0;
+                    max_cds = ds1_c;
+                    best_v = v;
+                }
+
+                // Ply 2 (strictly using visible pieces only!)
+                let mn1 = if h1.is_some() { 1 } else { 2 };
+                if vl1 >= mn1 && ds1_c < max_vis_g {
+                    let cur1 = Some(vq1[0]);
+                    let (c_nh1, c_h1) = if h1.is_some() { (cur1, h1) } else { (cur1, Some(vq1[1])) };
+                    pgen.generate_for_state(fst, &b1, c_nh1, c_h1, &mut tmp1);
+                    // Keep top-8 ply-2 states (preferring ds>0 or low cov_nxt / rows) to keep fast
+                    let mut p2_states: Vec<(i32, FastBoard, Option<u8>, u16, [u8; 6], usize, usize)> = Vec::new();
+                    for &fp1 in &tmp1 {
+                        let mut b2 = b1;
+                        let o1 = &fst.shapes[fp1.color_idx as usize].orients[fp1.tf.2 as usize];
+                        let (_l2, ds2, _) = b2.place_and_sift(o1, fp1.norm_i, fp1.norm_j);
+                        if b2.rows >= 18 {
+                            continue;
+                        }
+                        let tot_ds2 = (ds1_c + (ds2 as usize)).min(max_vis_g);
+                        let rem2 = rem_g0.saturating_sub(tot_ds2 as u16);
+                        let (h2, cons2) = if h1.is_some() {
+                            if fp1.did_hold { (cur1, 1) } else { (h1, 1) }
+                        } else if fp1.did_hold {
+                            (cur1, 2)
+                        } else {
+                            (None, 1)
+                        };
+                        let (vq2, vl2) = shift_vis6(&vq1, vl1, cons2);
+                        let cov2 = fb_cov_nxt(&b2);
+                        if tot_ds2 >= 2 && cov2 == 0 && b2.rows <= 15 {
+                            let v = IsMctsSearcher::eval_board_v_bc4(sm, &b2, rem2, h2, &vq2[..vl2], bag_mask) + 200.0;
+                            if tot_ds2 > max_cds || (tot_ds2 == max_cds && v < best_v) {
+                                max_cds = tot_ds2;
+                                best_v = v;
+                            }
+                        }
+                        let pri = -(tot_ds2 as i32) * 20 + (cov2 as i32) * 8 + (b2.rows as i32) * 2;
+                        p2_states.push((pri, b2, h2, rem2, vq2, vl2, tot_ds2));
+                    }
+                    p2_states.sort_by_key(|x| x.0);
+                    p2_states.truncate(8);
+
+                    // Ply 3 (strictly using visible pieces only!)
+                    for &(_, b2, h2, _rem2, vq2, vl2, tot_ds2) in &p2_states {
+                        let mn2 = if h2.is_some() { 1 } else { 2 };
+                        if vl2 < mn2 || tot_ds2 >= max_vis_g {
+                            continue;
+                        }
+                        let cur2 = Some(vq2[0]);
+                        let (c_nh2, c_h2) = if h2.is_some() { (cur2, h2) } else { (cur2, Some(vq2[1])) };
+                        pgen.generate_for_state(fst, &b2, c_nh2, c_h2, &mut tmp2);
+                        for &fp2 in &tmp2 {
+                            let mut b3 = b2;
+                            let o2 = &fst.shapes[fp2.color_idx as usize].orients[fp2.tf.2 as usize];
+                            let (_l3, ds3, _) = b3.place_and_sift(o2, fp2.norm_i, fp2.norm_j);
+                            if b3.rows >= 16 {
+                                continue;
+                            }
+                            let tot_ds3 = (tot_ds2 + (ds3 as usize)).min(max_vis_g);
+                            if tot_ds3 >= 2 && fb_cov_nxt(&b3) == 0 {
+                                let rem3 = rem_g0.saturating_sub(tot_ds3 as u16);
+                                let (h3, cons3) = if h2.is_some() {
+                                    if fp2.did_hold { (cur2, 1) } else { (h2, 1) }
+                                } else if fp2.did_hold {
+                                    (cur2, 2)
+                                } else {
+                                    (None, 1)
+                                };
+                                let (vq3, vl3) = shift_vis6(&vq2, vl2, cons3);
+                                let v = IsMctsSearcher::eval_board_v_bc4(sm, &b3, rem3, h3, &vq3[..vl3], bag_mask) + 300.0;
+                                if tot_ds3 > max_cds || (tot_ds3 == max_cds && v < best_v) {
+                                    max_cds = tot_ds3;
+                                    best_v = v;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if max_cds >= 2 {
+                    best_for_root.push((fp0, max_cds, best_v));
+                }
+            }
+            best_for_root
+        }
+
+        fn finish_fork(
+            mut stacker: Stacker,
+            mut bag_tracker: BagTracker,
+            mut ds_total: usize,
+            first_inputs: Vec<Input>,
+            cfg: &IsMctsConfig,
+        ) -> (usize, bool) {
+            let mut searcher = IsMctsSearcher::new_srs();
+            let mut pieces = 0usize;
+            let mut in0 = first_inputs;
+            assert_eq!(in0.pop(), Some(Input::HD));
+            stacker.run(in0);
+            let (_l, ds0) = stacker.hard_drop();
+            pieces += 1;
+            ds_total += ds0;
+
+            while ds_total < 100 && stacker.current_piece_type().is_some() && pieces < 350 {
+                let snap = stacker.snapshot().unwrap();
+                let g_rows = garbage_rows(&stacker);
+                let rem_g = 100usize.saturating_sub(ds_total) as u16;
+                let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+                let ctx = GameContext {
+                    garbage_rows: Some(g_rows),
+                    remaining_garbage: Some(rem_g),
+                    next_bag_mask: Some(bag_mask),
+                };
+                let r = searcher.search_with_ctx(&snap, ctx, cfg);
+                if r.inputs.is_empty() {
+                    break;
+                }
+                let mut inp = r.inputs;
+                assert_eq!(inp.pop(), Some(Input::HD));
+                stacker.run(inp);
+                let (_l, ds) = stacker.hard_drop();
+                pieces += 1;
+                ds_total += ds;
+            }
+            (pieces, ds_total < 100)
+        }
+
+        let t0 = Instant::now();
+        let fst = FastShapeTable::new_srs();
+        let mut pgen = FastPlaceGen::new();
+        let mut eb_fin = ExpectiBeamSearcher::new_srs();
+
+        let mut mid_states = 0usize;
+        let mut avail_ds2 = 0usize;
+        let mut missed_ds2 = 0usize;
+        let mut avail_ds3 = 0usize;
+        let mut missed_ds3 = 0usize;
+
+        let mut fork_deltas_ds2: Vec<f64> = Vec::new();
+        let mut fork_deltas_ds3: Vec<f64> = Vec::new();
+        let mut fork_top_chain = 0usize;
+        let mut fork_top_ismcts = 0usize;
+
+        for &seed in &seeds {
+            let mut game_cfg = BSConfig::default();
+            game_cfg.garbage.total_lines = Some(100);
+            game_cfg.prng_seed = Some(seed);
+            let mut stacker = Stacker::new(Ruleset::guideline().into(), game_cfg);
+            let mut searcher = IsMctsSearcher::new_srs();
+            let mut bag_tracker = BagTracker::new();
+            let mut ds_total = 0usize;
+            let mut pieces = 0usize;
+            let mut forks_this_seed = 0usize;
+
+            while ds_total < 100 && stacker.current_piece_type().is_some() && pieces < 400 {
+                let snap = stacker.snapshot().unwrap();
+                let g_rows = garbage_rows(&stacker);
+                let rem_g = 100usize.saturating_sub(ds_total) as u16;
+                let bag_mask = bag_tracker.observe(snap.hold, &snap.queue);
+                let ctx = GameContext {
+                    garbage_rows: Some(g_rows),
+                    remaining_garbage: Some(rem_g),
+                    next_bag_mask: Some(bag_mask),
+                };
+                let r = searcher.search_with_ctx(&snap, ctx, &main_cfg);
+                if r.inputs.is_empty() {
+                    break;
+                }
+
+                if rem_g > 15 && g_rows >= 2 {
+                    mid_states += 1;
+                    let fb = FastBoard::from_basic_matrix(&snap.matrix, g_rows);
+                    let hold0 = snap.hold.map(|c| color_to_idx(c) as u8);
+                    let mut vq0 = [0u8; 6];
+                    let vl0 = snap.queue.len().min(6);
+                    for i in 0..vl0 {
+                        vq0[i] = color_to_idx(snap.queue[i]) as u8;
+                    }
+                    let chains = detect_clean_chains(&fst, &mut pgen, &sm, &fb, hold0, rem_g, &vq0, vl0, bag_mask);
+                    if !chains.is_empty() {
+                        avail_ds2 += 1;
+                        let max_avail_ds = chains.iter().map(|c| c.1).max().unwrap_or(0);
+                        if max_avail_ds >= 3 {
+                            avail_ds3 += 1;
+                        }
+                        let chosen_fp = r.best_place;
+                        let chosen_ds = chosen_fp
+                            .and_then(|cfp| {
+                                chains
+                                    .iter()
+                                    .find(|c| {
+                                        c.0.color_idx == cfp.color_idx
+                                            && c.0.did_hold == cfp.did_hold
+                                            && c.0.tf == cfp.tf
+                                    })
+                                    .map(|c| c.1)
+                            })
+                            .unwrap_or(0);
+                        let missed2 = chosen_ds < 2;
+                        let missed3 = max_avail_ds >= 3 && chosen_ds < 3;
+                        if missed2 {
+                            missed_ds2 += 1;
+                        }
+                        if missed3 {
+                            missed_ds3 += 1;
+                        }
+                        // Run paired continuation fork on up to 6 missed states per seed
+                        if (missed2 || missed3) && forks_this_seed < 6 {
+                            forks_this_seed += 1;
+                            let best_c = chains
+                                .iter()
+                                .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.total_cmp(&a.2)))
+                                .unwrap();
+                            let c_inp = eb_fin.fp_to_inputs(&snap.matrix, best_c.0);
+                            let (p_chain, top_c) = finish_fork(
+                                stacker.clone(),
+                                bag_tracker.clone(),
+                                ds_total,
+                                c_inp,
+                                &fork_cfg,
+                            );
+                            let (p_mcts, top_m) = finish_fork(
+                                stacker.clone(),
+                                bag_tracker.clone(),
+                                ds_total,
+                                r.inputs.clone(),
+                                &fork_cfg,
+                            );
+                            if top_c {
+                                fork_top_chain += 1;
+                            }
+                            if top_m {
+                                fork_top_ismcts += 1;
+                            }
+                            if !top_c && !top_m {
+                                let d = (p_chain as f64) - (p_mcts as f64);
+                                if missed2 {
+                                    fork_deltas_ds2.push(d);
+                                }
+                                if missed3 {
+                                    fork_deltas_ds3.push(d);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                let mut inp = r.inputs;
+                assert_eq!(inp.pop(), Some(Input::HD));
+                stacker.run(inp);
+                let (_l, ds) = stacker.hard_drop();
+                pieces += 1;
+                ds_total += ds;
+            }
+        }
+
+        let mean_se = |xs: &[f64]| -> (f64, f64) {
+            if xs.is_empty() {
+                return (f64::NAN, f64::NAN);
+            }
+            let m = xs.iter().sum::<f64>() / xs.len() as f64;
+            let var = if xs.len() > 1 {
+                xs.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (xs.len() - 1) as f64
+            } else {
+                0.0
+            };
+            (m, (var / xs.len() as f64).sqrt())
+        };
+        let (m2, se2) = mean_se(&fork_deltas_ds2);
+        let (m3, se3) = mean_se(&fork_deltas_ds3);
+        println!(
+            "CLEAN_CHAIN_DIAG (seeds={}, wall={:.1}s, mid_states={}):\n  \
+             ds>=2 avail={}/{} ({:.1}%) | missed={}/{} ({:.1}%) | paired_fork(n={}) delta(chain-ismcts)={:+.2}±{:.2} pc\n  \
+             ds>=3 avail={}/{} ({:.1}%) | missed={}/{} ({:.1}%) | paired_fork(n={}) delta(chain-ismcts)={:+.2}±{:.2} pc\n  \
+             fork_topouts: chain={} ismcts={}",
+            seeds.len(),
+            t0.elapsed().as_secs_f64(),
+            mid_states,
+            avail_ds2,
+            mid_states,
+            100.0 * avail_ds2 as f64 / mid_states.max(1) as f64,
+            missed_ds2,
+            avail_ds2,
+            100.0 * missed_ds2 as f64 / avail_ds2.max(1) as f64,
+            fork_deltas_ds2.len(),
+            m2,
+            se2,
+            avail_ds3,
+            mid_states,
+            100.0 * avail_ds3 as f64 / mid_states.max(1) as f64,
+            missed_ds3,
+            avail_ds3,
+            100.0 * missed_ds3 as f64 / avail_ds3.max(1) as f64,
+            fork_deltas_ds3.len(),
+            m3,
+            se3,
+            fork_top_chain,
+            fork_top_ismcts,
+        );
         return;
     }
 

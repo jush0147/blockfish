@@ -438,7 +438,26 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **4. Two Targeted Fixes on `dev20` (Matched Wall-Time, all `top=0.0%`) — G9 RERANK FORMALLY CLOSED**:
                 - `Fix1_G9RiskGuard_NonNeg_s2200` (clamps `delta >= 0.0`): `193.70 [183..208]` (`wall=175.7s, nds=66.35, cov=18.0%`, `-7.25±1.84, W/T/L=16/1/3` vs `1stOrderG9Diff`, still `+3.35±2.00, W/T/L=7/0/13` vs `G4_s2200`).
                 - `Fix2_G9ClearOrder_TieBreak_s2400`: `195.20 [174..218]` (`wall=185.0s, nds=67.00, cov=20.2%`, `+4.60±2.51, W/T/L=7/0/13` vs `G4_s2400`).
-                - **Formal Closeout**: G9 root reranking hypothesis is falsified and permanently closed (`g9_rerank_topk = 0` default). Pivoting to architectural breakthroughs capable of surpassing the `184–186` Full-MLP PIMC ceiling toward `<= 161` pieces.
+                - **Formal Closeout**: G9 root reranking hypothesis is falsified and permanently closed (`g9_rerank_topk = 0` default).
+            - **v3.0 Direction B (Event-Driven ExpectiBeam), Direction C (Clean-Chain Miss Audit) & Shared-Seed Anchor (`expecti_beam.rs`, `bench_ismcts.rs`, `83/83` unit tests PASS; `test20` SEALED)**:
+              - **Correction on Frozen BC-4 (`spatial_val.rs`)**: BC-4 is **NOT** 2D-blind — it already encodes `8×10` spatial cells, local hole contours, `1,591` sparse features, and `90` dense features. What it explicitly lacks at the leaf is **ordered `next5` piece-sequence input** (it only receives unordered 7-bit `avail_mask` + `in_hand`).
+              - **1. Direction B — Event-Driven ExpectiBeam (`expecti_beam.rs`, `3/3` synthetic unit tests PASS)**:
+                - Verified exact 9-way hole enumeration + conditional post-event policy (`test_expecti_beam_synthetic_chance_tree_exact_value_and_conditional_policy`), Hold (`hold==None` consuming 2 queue pieces) & `G9` early event trigger (`test_expecti_beam_hold_extra_queue_and_g9_event_trigger`), and `n_spawn=2` CRN unbiasedness for both stratified (`w=9000`) and non-multiple-of-9 (`w=10000`) worlds (`test_expecti_beam_nspawn2_crn_unbiased_and_convergent`).
+                - *Calibration on `30001..=30005` (`n=5`, all `top=0.0%`)*: Initial `no_pe` linear prefix + unmatched boundary depth (`d=2 vs d=5` with `+12.5 cp/ply` drift) scored `EB_G4 = 203.60..212.20` (`6.5..9.4s`) and `EB_G9 = 240.40` (`13.0s`). Adding `full_mlp_prefix=true` + `fixed_horizon=Some(5)` improved `EB_G9` by **`-23.80` pcs** (`240.40 -> 216.60`) and `EB_G4` to `200.20` (`12.0s`). Extending to `max_det_depth=6, fixed_horizon=Some(7)` (using full visible `Next 5` + exact `|bag_mask|` / 9-way hole boundary) improved `EB_G4_d6_H7_b64_m4` to **`193.60 [189..199]`** (`27.2s`, `661 g/hr`), while widening to `b96` (`195.80`, `36.3s`) did not improve further.
+                - *Full `dev20` A/B (`30001..=30020`, `n=20`, all `top=0.0%`)*:
+                  - `BASE_5ply_b32`: `197.70` (`wall=103.1s`)
+                  - `EB_G4_d6_H7_b64_m4`: **`194.20 [181..205]`** (`wall=95.7s, 752.6 g/hr, nds=66.50, cov=17.6%, avg_d=5.84`, beats `BASE_5ply_b32` by `-3.50` pcs in less wall-time, but **`+3.95±1.62, 95%CI=[+0.77,+7.13], W/T/L=4/1/15`** vs `G4Approx_ISMCTS_s2400`)
+                  - `EB_G4_d6_H7_b64_m6`: `195.25 [181..208]` (`wall=110.0s, 654.8 g/hr, nds=66.85, cov=17.9%`, **`+5.00±1.59, W/T/L=4/1/15`** vs MCTS)
+                  - `G4Approx_ISMCTS_s2400`: **`190.25 [183..203]`** (`wall=166.3s, 433.0 g/hr, nds=64.95, cov=19.1%, avg_d=7.07, ps_d=0.82, tr=261.8`).
+                - *Conclusion*: Exact single-event `H=7` ExpectiBeam is fast (`753 g/hr`) and beats `BASE_5ply_b32`, but cannot beat `G4Approx_ISMCTS_s2400` (`190.25`) because MCTS allocates budget asymmetrically to `d=7..12` via its Transposition DAG.
+              - **2. Shared-Seed Anchor vs `fullmlp_w16` (`101..=105`, `n=5`, all `top=0.0%`)**:
+                - On `30001..=30002`, `fullmlp_w16_h8_b28_cvar25` exceeded `600s` (>10 min/game on 2 vCPUs, **>35× slower** than `G4Approx_ISMCTS_s2400`'s `~16s`/game).
+                - Evaluated `G4Approx_ISMCTS_s2400` and `ExpectiBeam` directly on the historical `101..=105` seeds: `G4Approx_ISMCTS_s2400 = 190.00 [180..197]` (`wall=46.5s, 387.4 g/hr`) vs historical `fullmlp_w16 = 184.20` (`+5.80` pc gap at >35× lower compute); `EB_G4_d6_H7_b64_m6 = 197.00` (`33.9s`).
+              - **3. Direction C — Visible `Next 5` Midgame Clean-Chain Miss Diagnostic (`clean_chain_diag`, `30001..=30005`, `813` midgame states, `rem_g > 15`, zero peeking)**:
+                - `ds >= 2, cov_nxt == 0`: available `512/813 (63.0%)`, missed only **`38/512 (7.4%)`** (`92.6%` already captured by `SO-ISMCTS`); paired fork (`n=23`, `0` topouts): `delta(chain - ismcts) = -2.57±1.35 pc`.
+                - `ds >= 3, cov_nxt == 0`: available `129/813 (15.9%)`, missed `12/129 (9.3%)`; paired fork (`n=7`, `0` topouts): **`delta(chain - ismcts) = +6.29±3.14 pc`** (forcing missed 3-line chains actually hurts!).
+                - *Conclusion*: Midgame missed clean downstack chains are **NOT** the primary bottleneck; falsified Direction C tactical heuristic.
+              - **4. Next Priority — Direction A (Controlled Leaf Value Ablation)**: Compare `BC-4 baseline` vs `BC-4 + Ordered Next 5` vs `CNN-only` vs `CNN + Ordered Next 5` on matched dataset/targets (`test20` strictly sealed).
 
 
 
