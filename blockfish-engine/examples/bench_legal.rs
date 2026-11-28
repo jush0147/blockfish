@@ -693,7 +693,11 @@ fn main() {
             .nth(4)
             .and_then(|s| s.parse().ok())
             .unwrap_or(5);
-        let seeds: Vec<u64> = (101..(101 + n_seeds as u64)).collect();
+        let start_seed: u64 = std::env::args()
+            .nth(5)
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(101);
+        let seeds: Vec<u64> = (start_seed..(start_seed + n_seeds as u64)).collect();
         let mut sm_full_val = SpatialValueModel::load_from_file(&model_path).expect("load spatial model");
         sm_full_val.prepare_fast();
         let sm_full = Arc::new(sm_full_val.clone());
@@ -1088,6 +1092,68 @@ fn main() {
             c_m3.root_pimc_margin = 400;
             c_m3.root_pimc_cvar_pct = 25;
             eval_seeds("fullmlp_w16_h8_b28_cvar25", &seeds, &c_m3);
+        }
+        if which == "hunt161_pimc" {
+            let mut c_fast = c_base.clone();
+            c_fast.spatial_model = Some(sm.clone());
+            c_fast.spatial_rerank_only = false;
+            c_fast.beam_width = 64;
+            c_fast.max_per_root = 12;
+            c_fast.root_pimc_prescreen_worlds = 0;
+            c_fast.root_pimc_roots = 10;
+            c_fast.root_pimc_worlds = 12;
+            c_fast.root_pimc_horizon = 8;
+            c_fast.root_pimc_width = 24;
+            c_fast.root_pimc_margin = 400;
+            c_fast.root_pimc_cvar_pct = 25;
+            eval_seeds("linpimc_w12_h8_b24_cvar+25", &seeds, &c_fast);
+
+            let mut c0 = c_fast.clone();
+            c0.root_pimc_cvar_pct = 0;
+            eval_seeds("linpimc_w12_h8_b24_cvar0", &seeds, &c0);
+
+            let mut cm50 = c_fast.clone();
+            cm50.root_pimc_cvar_pct = -50;
+            eval_seeds("linpimc_w12_h8_b24_cvar-50", &seeds, &cm50);
+
+            let mut cm100 = c_fast.clone();
+            cm100.root_pimc_cvar_pct = -100;
+            eval_seeds("linpimc_w12_h8_b24_cvar-100", &seeds, &cm100);
+
+            let mut cm101 = c_fast.clone();
+            cm101.root_pimc_cvar_pct = -101;
+            eval_seeds("linpimc_w12_h8_b24_minworld", &seeds, &cm101);
+
+            let mut c_nds = cm50.clone();
+            c_nds.nds_pen = 100;
+            eval_seeds("linpimc_w12_h8_b24_c-50_nds100", &seeds, &c_nds);
+
+            let mut c_h10 = cm50.clone();
+            c_h10.root_pimc_horizon = 10;
+            eval_seeds("linpimc_w12_h10_b24_cvar-50", &seeds, &c_h10);
+        }
+        if which == "hunt161_pimc_full" {
+            let mut c_m3 = c_base.clone();
+            c_m3.spatial_model = Some(sm_full.clone());
+            c_m3.spatial_rerank_only = false;
+            c_m3.beam_width = 80;
+            c_m3.max_per_root = 16;
+            c_m3.root_pimc_prescreen_worlds = 0;
+            c_m3.root_pimc_roots = 12;
+            c_m3.root_pimc_worlds = 16;
+            c_m3.root_pimc_horizon = 8;
+            c_m3.root_pimc_width = 28;
+            c_m3.root_pimc_margin = 400;
+            c_m3.root_pimc_cvar_pct = 25;
+            eval_seeds("fullmlp_w16_cvar+25", &seeds, &c_m3);
+
+            let mut c_m50 = c_m3.clone();
+            c_m50.root_pimc_cvar_pct = -50;
+            eval_seeds("fullmlp_w16_cvar-50", &seeds, &c_m50);
+
+            let mut c_m100 = c_m3.clone();
+            c_m100.root_pimc_cvar_pct = -100;
+            eval_seeds("fullmlp_w16_cvar-100", &seeds, &c_m100);
         }
         if which == "fullmlp_scale" {
             let mut c_m1 = c_base.clone();

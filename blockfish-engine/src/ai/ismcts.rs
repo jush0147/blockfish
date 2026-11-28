@@ -103,6 +103,14 @@ pub struct IsMctsConfig {
     /// Targeted G9 rerank mode (`0` = signed 1st-order diff, `1` = non-negative G9RiskGuard `max(0, delta)`,
     /// `2` = zero-cost G9ClearOrder_TieBreak preferring smaller exact `n_spawn_g9` on `|dQ_G4| <= 2 cp` ties).
     pub g9_rerank_mode: u8,
+    /// Entropic risk sensitivity over chance outcomes (`0.0` = risk-neutral E[V];
+    /// `> 0.0` = optimistic / risk-seeking lower-tail hunting; `< 0.0` = risk-averse CVaR-like).
+    pub risk_beta: f64,
+    /// Extra centipiece penalty per non-downstack line clear (`lines - ds`) along a simulation path.
+    pub nds_penalty_cp: f64,
+    /// When `> 0` and `rem_g <= endgame_tunnel_rem_g`, use height-agnostic endgame tunneling eval
+    /// (allowing high `R_final` stack up to row 18 to tunnel straight to line 100).
+    pub endgame_tunnel_rem_g: u16,
     /// Optional external base seed for paired CRN diagnostics (overrides internal hash of `root_q`).
     pub external_base_seed: Option<u64>,
     /// Frozen or iterated spatial value model (used for full-MLP leaf evaluation).
@@ -143,6 +151,9 @@ impl Default for IsMctsConfig {
             g9_rerank_worlds: 16,
             g9_rerank_sims: 20,
             g9_rerank_mode: 0,
+            risk_beta: 0.0,
+            nds_penalty_cp: 0.0,
+            endgame_tunnel_rem_g: 0,
             external_base_seed: None,
             spatial_model: None,
             ordered_val: None,
@@ -1133,6 +1144,7 @@ impl IsMctsSearcher {
             let mut unexp_on_last_edge = false;
             let mut first_spawn_depth: Option<usize> = None;
             let mut reached_depth = 0usize;
+            let mut nds_path = 0usize;
             path.clear();
 
             let backed_val: f64 = loop {
@@ -1182,10 +1194,13 @@ impl IsMctsSearcher {
                 let rem2 = rem_g.saturating_sub(ds as u16);
                 let next_depth = depth + 1;
                 reached_depth = next_depth;
+                nds_path += lines.saturating_sub(ds) as usize;
 
                 if rem2 == 0 && b2.rows < 20 {
                     terminal_on_last_edge = true;
-                    break (next_depth as f64) * cfg.step_cost_cp + (b2.rows as f64) * 5.0;
+                    break (next_depth as f64) * cfg.step_cost_cp
+                        + (nds_path as f64) * cfg.nds_penalty_cp
+                        + (b2.rows as f64) * 5.0;
                 }
                 if b2.rows >= 20 {
                     terminal_on_last_edge = true;
@@ -1371,17 +1386,51 @@ impl IsMctsSearcher {
                     let vis_slice = &vis_q_next[..vis_len_next];
                     let in_hand_next = nh.or_else(|| vis_slice.first().copied());
                     let avail_next = Self::avail_mask_from_vis(nh, vis_slice, bag_next);
-                    let mut leaf_v = Self::eval_leaf_full(
-                        sm,
-                        &b2,
-                        rem2,
-                        in_hand_next,
-                        avail_next,
-                        next_depth,
-                        cfg.step_cost_cp,
-                        root_ref,
-                        cfg.topout_penalty,
-                    );
+                    let mut leaf_v = if cfg.endgame_tunnel_rem_g > 0
+                        && rem2 > 0
+                        && rem2 <= cfg.endgame_tunnel_rem_g
+                        && b2.rows < 19
+                    {
+                        // Height-agnostic endgame tunneling evaluator: ignores stack height up to row 18
+                        // so the engine can abandon cleanliness and tunnel straight to line 100!
+                        let mut cover0 = 0usize;
+                        let mut cover1 = 0usize;
+                        if b2.garbage_rows > 0 && b2.rows > 0 {
+                            let r0 = (b2.garbage_rows as usize).min(b2.rows as usize) - 1;
+                            if let Some(h0) = (0..10u16).find(|&c| (b2.data[r0] & (1u16 << c)) == 0) {
+                                for r in (r0 + 1)..(b2.rows as usize) {
+                                    if (b2.data[r] & (1u16 << h0)) != 0 { cover0 += 1; }
+                                }
+                            }
+                            if r0 > 0 {
+                                let r1 = r0 - 1;
+                                if let Some(h1) = (0..10u16).find(|&c| (b2.data[r1] & (1u16 << c)) == 0) {
+                                    for r in (r1 + 1)..(b2.rows as usize) {
+                                        if (b2.data[r] & (1u16 << h1)) != 0 { cover1 += 1; }
+                                    }
+                                }
+                            }
+                        }
+                        (next_depth as f64) * cfg.step_cost_cp
+                            + (rem2 as f64) * 145.0
+                            + (cover0 as f64) * 45.0
+                            + (cover1 as f64) * 20.0
+                    } else {
+                        Self::eval_leaf_full(
+                            sm,
+                            &b2,
+                            rem2,
+                            in_hand_next,
+                            avail_next,
+                            next_depth,
+                            cfg.step_cost_cp,
+                            root_ref,
+                            cfg.topout_penalty,
+                        )
+                    };
+                    if cfg.nds_penalty_cp != 0.0 {
+                        leaf_v += (nds_path as f64) * cfg.nds_penalty_cp;
+                    }
                     if let Some(ov) = cfg.ordered_val.as_deref() {
                         leaf_v += ov.evaluate_cp(&b2, rem2, nh, vis_slice);
                     }
@@ -1460,7 +1509,13 @@ impl IsMctsSearcher {
                     e.q_sum += backed_val;
                 }
                 if cfg.backup_mode > 0 {
-                    self.recompute_edge_and_node_bellman(n_id, a_id, cfg.backup_mode, backed_val);
+                    self.recompute_edge_and_node_bellman(
+                        n_id,
+                        a_id,
+                        cfg.backup_mode,
+                        cfg.risk_beta,
+                        backed_val,
+                    );
                     if cfg.dag_propagate_parents
                         && cfg.use_transposition
                         && self.nodes[n_id].parents.len() > 1
@@ -1471,7 +1526,11 @@ impl IsMctsSearcher {
                 }
             }
             if !changed_nodes.is_empty() {
-                self.propagate_bellman_to_all_parents(&changed_nodes, cfg.backup_mode);
+                self.propagate_bellman_to_all_parents(
+                    &changed_nodes,
+                    cfg.backup_mode,
+                    cfg.risk_beta,
+                );
             }
         }
 
@@ -1806,6 +1865,7 @@ impl IsMctsSearcher {
         n_id: usize,
         a_id: usize,
         backup_mode: u8,
+        risk_beta: f64,
         fallback_val: f64,
     ) {
         let mut sum_w = self.nodes[n_id].actions[a_id].term_q_sum
@@ -1813,12 +1873,39 @@ impl IsMctsSearcher {
         let mut cnt_w = (self.nodes[n_id].actions[a_id].term_visits
             + self.nodes[n_id].actions[a_id].unexp_visits) as f64;
         let n_ch = self.nodes[n_id].actions[a_id].children.len();
-        for ci in 0..n_ch {
-            let (_, cid, edge_n) = self.nodes[n_id].actions[a_id].children[ci];
-            let cn = &self.nodes[cid as usize];
-            let w = edge_n as f64;
-            sum_w += w * cn.v_bellman;
-            cnt_w += w;
+        if risk_beta != 0.0 && n_ch >= 2 {
+            let mut v_ref = if risk_beta > 0.0 {
+                f64::INFINITY
+            } else {
+                f64::NEG_INFINITY
+            };
+            for ci in 0..n_ch {
+                let (_, cid, _) = self.nodes[n_id].actions[a_id].children[ci];
+                let vc = self.nodes[cid as usize].v_bellman;
+                if risk_beta > 0.0 {
+                    if vc < v_ref {
+                        v_ref = vc;
+                    }
+                } else if vc > v_ref {
+                    v_ref = vc;
+                }
+            }
+            for ci in 0..n_ch {
+                let (_, cid, edge_n) = self.nodes[n_id].actions[a_id].children[ci];
+                let vc = self.nodes[cid as usize].v_bellman;
+                let mult = (-risk_beta * (vc - v_ref)).clamp(-12.0, 0.0).exp();
+                let w = (edge_n as f64) * mult;
+                sum_w += w * vc;
+                cnt_w += w;
+            }
+        } else {
+            for ci in 0..n_ch {
+                let (_, cid, edge_n) = self.nodes[n_id].actions[a_id].children[ci];
+                let cn = &self.nodes[cid as usize];
+                let w = edge_n as f64;
+                sum_w += w * cn.v_bellman;
+                cnt_w += w;
+            }
         }
         let q_b = if cnt_w > 0.0 {
             sum_w / cnt_w
@@ -1862,7 +1949,7 @@ impl IsMctsSearcher {
 
     /// Propagate shared-child `v_bellman` updates to ALL ancestors in exact reverse-depth
     /// topological order (acyclic because `TransKey` includes `depth`). Prevents stale parent caches.
-    fn propagate_bellman_to_all_parents(&mut self, seeds: &[usize], backup_mode: u8) {
+    fn propagate_bellman_to_all_parents(&mut self, seeds: &[usize], backup_mode: u8, risk_beta: f64) {
         let mut buckets: [Vec<usize>; 32] = Default::default();
         let mut max_d = 0usize;
         for &cid in seeds {
@@ -1884,7 +1971,13 @@ impl IsMctsSearcher {
                     let p_a = p_a_u16 as usize;
                     let old_v = self.nodes[p_id].v_bellman;
                     let fallback = self.nodes[p_id].leaf_val;
-                    self.recompute_edge_and_node_bellman(p_id, p_a, backup_mode, fallback);
+                    self.recompute_edge_and_node_bellman(
+                        p_id,
+                        p_a,
+                        backup_mode,
+                        risk_beta,
+                        fallback,
+                    );
                     if (self.nodes[p_id].v_bellman - old_v).abs() > 1e-9 && d > 1 {
                         let pd = (self.nodes[p_id].depth as usize).min(31);
                         if !buckets[pd].contains(&p_id) {
@@ -2216,7 +2309,7 @@ mod tests {
         // node 3: child_B (parent: u1; total visits = 1)
         s.nodes.push(make_node(2000.0, 1, 1, Vec::new(), vec![(0, 0)]));
 
-        s.recompute_edge_and_node_bellman(0, 0, 1, 0.0);
+        s.recompute_edge_and_node_bellman(0, 0, 1, 0.0, 0.0);
         let q_u1 = s.nodes[0].actions[0].q_bellman;
         assert!(
             (q_u1 - 1500.0).abs() < 1e-9,
@@ -2227,10 +2320,10 @@ mod tests {
 
         // Counterexample test for stale parent cache:
         // Update shared child_A via u2's search ONLY (never calling backup directly on u1),
-        // then call propagate_bellman_to_all_parents(&[2], 1).
+        // then call propagate_bellman_to_all_parents(&[2], 1, 0.0).
         // u1's cached q_bellman and v_bellman MUST immediately update to 0.5*1200 + 0.5*2000 = 1600.0!
         s.nodes[2].v_bellman = 1200.0;
-        s.propagate_bellman_to_all_parents(&[2], 1);
+        s.propagate_bellman_to_all_parents(&[2], 1, 0.0);
         assert!(
             (s.nodes[0].actions[0].q_bellman - 1600.0).abs() < 1e-9,
             "stale parent u1 cache not refreshed: got {}",

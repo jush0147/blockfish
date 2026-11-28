@@ -1754,6 +1754,177 @@ fn main() {
         return;
     }
 
+    if mode == "hunt161" {
+        // Bold exploration toward <=161 pieces (Legal p=5, zero peeking):
+        // Tests 7 genuinely different search/objective levers on dev20 (s=800 fast sweep):
+        // 1. Baseline, 2. Risk-Seeking Optimistic (+beta), 3. Risk-Averse CVaR-like (-beta),
+        // 4. Conservation-of-Minos NDS Penalty, 5. Height-Agnostic Endgame Tunneling,
+        // 6. Deep-Laser Narrow Search (a=5, d=18, c=0.8), 7. Aggressive Step-Cost (130 cp).
+        let mut base = base_m.clone();
+        base.simulations = 800;
+        base.steady_g4 = true;
+        base.use_endgame_solver = true;
+        base.use_transposition = true;
+        base.dag_propagate_parents = true;
+        base.cpw_alpha = 0.0;
+
+        let mut c_opt = base.clone();
+        c_opt.risk_beta = 0.015;
+
+        let mut c_cvar = base.clone();
+        c_cvar.risk_beta = -0.010;
+
+        let mut c_nds = base.clone();
+        c_nds.nds_penalty_cp = 45.0;
+
+        let mut c_tun = base.clone();
+        c_tun.endgame_tunnel_rem_g = 18;
+
+        let mut c_laser = base.clone();
+        c_laser.max_actions = 5;
+        c_laser.max_depth = 18;
+        c_laser.c_puct = 0.8;
+
+        let mut c_step = base.clone();
+        c_step.step_cost_cp = 130.0;
+
+        let configs: Vec<(&str, IsMctsConfig)> = vec![
+            ("1_Base_s800", base),
+            ("2_RiskSeek_b+0.015", c_opt),
+            ("3_RiskAverse_b-0.010", c_cvar),
+            ("4_NDS_Pen+45cp", c_nds),
+            ("5_EndgameTunnel_r18", c_tun),
+            ("6_DeepLaser_a5_d18_c0.8", c_laser),
+            ("7_FastStep_130cp", c_step),
+        ];
+
+        let mut ref_res: Option<Vec<GameRes>> = None;
+        for (name, cfg) in &configs {
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, cfg));
+            summarize(name, &res, wall_s, ref_res.as_deref());
+            let mut ok: Vec<usize> = res.iter().filter(|r| !r.topout).map(|r| r.pieces).collect();
+            ok.sort_unstable();
+            if !ok.is_empty() {
+                let p10 = ok[(ok.len() / 10).min(ok.len() - 1)];
+                let p25 = ok[(ok.len() / 4).min(ok.len() - 1)];
+                let p50 = ok[ok.len() / 2];
+                let sd = {
+                    let m = ok.iter().sum::<usize>() as f64 / ok.len() as f64;
+                    (ok.iter().map(|&x| (x as f64 - m).powi(2)).sum::<f64>() / ok.len().max(1) as f64).sqrt()
+                };
+                println!("  tail: min={} P10={} P25={} P50={} SD={:.2}", ok[0], p10, p25, p50, sd);
+            }
+            if ref_res.is_none() {
+                ref_res = Some(res);
+            }
+        }
+        return;
+    }
+
+    if mode == "hunt161_step" {
+        let mut base = base_m.clone();
+        base.simulations = 1200;
+        base.steady_g4 = true;
+        base.use_endgame_solver = true;
+        base.use_transposition = true;
+        base.dag_propagate_parents = true;
+        base.cpw_alpha = 0.0;
+
+        let mut c140 = base.clone();
+        c140.step_cost_cp = 140.0;
+
+        let mut c170 = base.clone();
+        c170.step_cost_cp = 170.0;
+
+        let mut c200 = base.clone();
+        c200.step_cost_cp = 200.0;
+
+        let mut c140_opt = c140.clone();
+        c140_opt.risk_beta = 0.020;
+
+        let configs: Vec<(&str, IsMctsConfig)> = vec![
+            ("1_Base_s1200_step100", base),
+            ("2_Step140_s1200", c140),
+            ("3_Step170_s1200", c170),
+            ("4_Step200_s1200", c200),
+            ("5_Step140_Opt+0.02_s1200", c140_opt),
+        ];
+
+        let mut ref_res: Option<Vec<GameRes>> = None;
+        for (name, cfg) in &configs {
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, cfg));
+            summarize(name, &res, wall_s, ref_res.as_deref());
+            let mut ok: Vec<usize> = res.iter().filter(|r| !r.topout).map(|r| r.pieces).collect();
+            ok.sort_unstable();
+            if !ok.is_empty() {
+                let p10 = ok[(ok.len() / 10).min(ok.len() - 1)];
+                let p25 = ok[(ok.len() / 4).min(ok.len() - 1)];
+                let p50 = ok[ok.len() / 2];
+                let sd = {
+                    let m = ok.iter().sum::<usize>() as f64 / ok.len() as f64;
+                    (ok.iter().map(|&x| (x as f64 - m).powi(2)).sum::<f64>() / ok.len().max(1) as f64).sqrt()
+                };
+                println!("  tail: min={} P10={} P25={} P50={} SD={:.2}", ok[0], p10, p25, p50, sd);
+            }
+            if ref_res.is_none() {
+                ref_res = Some(res);
+            }
+        }
+        return;
+    }
+
+    if mode == "hunt161_lowstep" {
+        let mut base = base_m.clone();
+        base.simulations = 1200;
+        base.steady_g4 = true;
+        base.use_endgame_solver = true;
+        base.use_transposition = true;
+        base.dag_propagate_parents = true;
+        base.cpw_alpha = 0.0;
+
+        let mut c85 = base.clone();
+        c85.step_cost_cp = 85.0;
+
+        let mut c75 = base.clone();
+        c75.step_cost_cp = 75.0;
+
+        let mut c85_r025 = c85.clone();
+        c85_r025.risk_beta = 0.025;
+
+        let mut c85_r060 = c85.clone();
+        c85_r060.risk_beta = 0.060;
+
+        let configs: Vec<(&str, IsMctsConfig)> = vec![
+            ("1_Base_s1200_step100", base),
+            ("2_Step85_s1200", c85),
+            ("3_Step75_s1200", c75),
+            ("4_Step85_Opt+0.025", c85_r025),
+            ("5_Step85_Opt+0.060", c85_r060),
+        ];
+
+        let mut ref_res: Option<Vec<GameRes>> = None;
+        for (name, cfg) in &configs {
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, cfg));
+            summarize(name, &res, wall_s, ref_res.as_deref());
+            let mut ok: Vec<usize> = res.iter().filter(|r| !r.topout).map(|r| r.pieces).collect();
+            ok.sort_unstable();
+            if !ok.is_empty() {
+                let p10 = ok[(ok.len() / 10).min(ok.len() - 1)];
+                let p25 = ok[(ok.len() / 4).min(ok.len() - 1)];
+                let p50 = ok[ok.len() / 2];
+                let sd = {
+                    let m = ok.iter().sum::<usize>() as f64 / ok.len() as f64;
+                    (ok.iter().map(|&x| (x as f64 - m).powi(2)).sum::<f64>() / ok.len().max(1) as f64).sqrt()
+                };
+                println!("  tail: min={} P10={} P25={} P50={} SD={:.2}", ok[0], p10, p25, p50, sd);
+            }
+            if ref_res.is_none() {
+                ref_res = Some(res);
+            }
+        }
+        return;
+    }
+
     if mode == "expecti_diag" {
         let mut ref_cfg = base_m.clone();
         ref_cfg.simulations = 2400;

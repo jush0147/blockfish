@@ -17,8 +17,8 @@ mod stacker_util;
 #[cfg(feature = "block-stacker")]
 pub use stacker_util::StackerExt;
 
-#[cfg(feature = "gen-shtb")]
-pub use shape::ShapeTable;
+pub use finesse::FinesseFinder;
+pub use shape::{srs as srs_shapes, ShapeTable};
 
 #[cfg(feature = "protos")]
 mod protos_generated {

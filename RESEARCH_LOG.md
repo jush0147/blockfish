@@ -505,19 +505,19 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
                 - `ListCE_QueueBlind_s2400`: `191.50 [181..198]` (`wall=76.5s, 46,351 sims/s, 48.5 us/leaf, +2.25±1.51, 2/0/6`).
                 - `ListCE_Ordered_s2400` / `ListCE_Ord+7BagCF_s2400` (`ep=0`, zero residual): `189.25` (`wall=77.4s/76.9s, 45,356 sims/s, 48.0 us/leaf` -> `+5.6 us/leaf` pure feature/eval overhead).
               - **5. Gate Verdict**: Ordered leaf value residual failed to outperform Queue-Blind Placebo; **STOP** Ordered-Next-5 leaf residual & do NOT invest in CNN+Ordered leaf models until addressing the real `vis_len==1, post_spawn=37.5%` MCTS leaf distribution.
-
-
-
-
-
-
-
-
-
-
-
-
-
+          - **Autonomous `<= 161` Breakthrough Exploration v4.0 (`hunt161`, `evolve_161`, `turbo_161`, `test20` STRICTLY SEALED)**:
+            - **Exact Conservation-of-Minos Law**: $P = 25 + 2.5 \cdot \text{NDS} + R_{\text{final}}/4$. Breaking `<= 161` requires **`NDS <= 53`** (down from `BC-4`'s `62..66`; `bc4-mass-legal-m5005` PB `168` on `seed 102015` had `NDS=56`).
+            - **1. SO-ISMCTS Search-Knob Sweep (`dev20` `30001..=30020`, `s=800` & `s=1200`)**:
+              - `step_cost_cp` U-curve at `s=1200`: `75 -> 193.40 (+2.10, min=187)`, `85 -> 192.45 (+1.15, min=184)`, **`100 -> 191.30 (min=174, P10=184, SD=6.53, avg_d=6.54)`** (exact physical optimum), `140 -> 194.45 (+3.15, min=185, avg_d=5.88)`. (Earlier `s=800` `step130` `192.45, min=178` did not hold at `s=1200`.)
+              - Entropic chance optimism (`risk_beta=+0.025` at `step85, s=1200`): regressed to **`196.45 (+5.15±1.55)`** — hallucinating lucky spawns inside MCTS hurts. Risk-aversion (`risk_beta=-0.010` at `s=800`) also hurt (`196.45, +2.80`). Naive height-agnostic endgame tunneling (`r18`): `45.0%` topout (`211.18`).
+            - **2. Direct Lower-Tail Antithetic ES (`examples/evolve_161.rs` -> `models/spatial_evolve161.txt`)**:
+              - Evolved `64` strategic parameters (`32` dense + `32` `w3`) directly on Legal `p=5` `SO-ISMCTS` (`s=250`, train `50001..=59999`, objective `0.40*mean + 0.60*best_quartile`, relaxed topout penalty `215`).
+              - `dev20@s400`: `Gen 0 BASE = 196.20 (min=187, P25=194, SD=5.49, loss=192.00)` → `Gen 2 = 197.45 (min=186, P25=191, SD=7.60, loss=191.90)` → `Gen 4 = 197.05 (min=183 [-4], SD=7.16, loss=191.14, top=0%)`.
+              - Transfer to `dev20@s2400`: **`191.70 [176..201]`** (`min=176` vs `BC-4` `190.25 [183..203]`, `nds=65.50`, `top=0%`) — small `0.16x` perturbations around frozen `BC-4` hidden layers do not break the `NDS ≈ 65` floor.
+            - **3. Zero-`BC-4` 30ns Pure-Bitboard ES & Hybrid `TurboPIMC H=8` (`examples/turbo_161.rs`, `beam.rs` negative-CVaR)**:
+              - `evolve_bb` (16 pure `u16` bitboard features, ZERO `BC-4`, `h=6, b=24`): runs at **`13,234 games/hr`** (`dev20` in `5.4s`, `0%` topout); improved `215.85 -> 210.90 (-4.95 pcs)` in 5 gens, automatically increasing `h1_covered` (`60 -> 76.5`) and `row_g_near_full` (`-25 -> -31.0`).
+              - `TurboPIMC H=8` (`w=8, r=8, b=10`, 30ns bitboard internal + `BC-4` MLP leaf, `30001..=30005`): runs at **`360 games/hr`** (**23× faster** than `beam.rs`'s `236s/game`!), with `cvar=0 (203.80)` & `cvar=-100 (205.80)` beating `cvar=+25 (219.20)` by `-13..-15` pcs, while `minworld` (`-101`) degraded to `222.80`. However, the 210-piece bitboard internal pruner still loses ~14 pcs vs `SO-ISMCTS` (`189.60` on `30001..=30005`).
+            - **Key Strategic Takeaway for `<= 161`**: Neither search hyperparameters nor small perturbations around `BC-4` break the `NDS = 62..66` wall, while `beam.rs` `fullmlp` (`184–187`) is bottlenecked by `extract_spatial_features` (`227s/game` on 2 vCPUs). Breaking `<= 161` requires either (a) a **learned ultra-fast compact value/policy network (e.g. quantized/distilled 2D CNN or 32-feature MLP trained via self-play RL / Policy Gradient directly minimizing `NDS` on GPU/multi-core)**, or (b) **multi-core/GPU batched PIMC with negative-CVaR + pace-aware risk control** at `100×` higher throughput.
 
 ---
 
