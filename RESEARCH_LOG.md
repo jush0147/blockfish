@@ -488,6 +488,23 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
                 - *Fixed-Budget Legal `p=5` `dev20` (`30001..=30020`, `s=2400`, `top=0.0%`) A/B*:
                   - `Frozen_BC4_s2400`: `190.25 [183..203]` (`nds=64.95, cov=19.1%, wall=168.2s, 428.0 g/hr`)
                   - `BC4_plus_OrdNext5_s2400` (`ep=12`): **`189.90 [183..202]`** (`nds=64.90, cov=16.9%, wall=198.9s, 362.0 g/hr`, **`-0.35±1.64, 95%CI=[-3.57,+2.87], W/T/L=10/2/8`** — neutral within noise, confirms `pair_MAE` reduction alone does not translate to strong gameplay gains without improving `pair_acc`/`top1` and adding counterfactual permutation supervision).
+            - **v3.3 Direction A Controlled Study: Train–Inference Distribution Mismatch Audit, `Queue-Blind` Placebo vs `Ordered` × 3 Losses + 7-Bag CF & Independent `Val8` Fixed-Budget / Matched Wall-Time A/B (`ismcts.rs`, `ordered_val.rs`, `train_ordered_val.rs`, `84/84` unit tests PASS; `test20` SEALED)**:
+              - **1. `chosen_idx: Option<usize>` Fix**: `missing_chosen = 0/1336 (0.0%)` with full 5-field `FastPlace` match (`visits >= 20`).
+              - **2. Train–Inference Distribution Mismatch Audit (`n = 3,953,457` real MCTS leaf evals vs `4,570` `d=1` training siblings)**:
+                - `Train_Siblings`: `g_rows=7.30, rows=10.37, rem_g=51.9, hold=99.3%, post_spawn=0.0%`, `vis_len: [4: 0.7%, 5: 99.3%]`.
+                - `Real_MCTS_Leaves`: `g_rows=4.93, rows=7.99, rem_g=49.0, hold=100.0%, post_spawn=37.5%`, **`vis_len: [1: 83.1%, 2: 7.1%, 3: 5.2%, 4: 3.2%, 5: 1.5%]`**.
+                - *Key Mechanistic Finding*: Because `G4Approx_ISMCTS` searches to `avg_d = 7.07`, the search tree itself already consumes `Next 5` during plies `1..5` — **`83.1%` of real MCTS leaves only have `vis_len == 1`**, so an Ordered-Next-5 leaf value residual has almost no ordered preview left at inference time and operates out-of-distribution (`37.5%` post-spawn, `vis_len=1`).
+              - **3. Queue-Blind Placebo vs Ordered Residual (identical `96 -> 48 -> 1` capacity, `visits >= 20`, `val` `20001..=20008`, `568` groups + `32` verified 7-bag CF groups)**:
+                - `Frozen_BC4`: `acc=54.70%, top1=64.08%, regret=28.9cp, mae=106.8cp, cf_acc=0.0%`.
+                - `PairLog_QueueBlind` (`ep=2`): `acc=55.42% (+0.73%), top1=64.08%, regret=28.3cp (-0.6cp), mae=105.3cp`.
+                - `PairLog_Ordered` (`ep=2`): `acc=55.49% (+0.79%), top1=64.08%, regret=27.9cp (-1.0cp), mae=105.3cp, cf_acc=50.5%` (chance = `50%`; almost all `+0.73%` acc came from Queue-Blind capacity, not ordering!).
+                - `ListCE_QueueBlind` (`ep=1`): `acc=55.09% (+0.40%), top1=64.44% (+0.35%), regret=28.7cp (-0.1cp)`; `ListCE_Ordered` & `ListCE_Ordered+7BagCF` peaked at `ep=0` (`|res|=0.0cp`).
+              - **4. Independent `Val8` (`20001..=20008`, `n=8`, `top=0.0%`) Fixed-Budget & Matched Wall-Time + Per-Leaf Latency**:
+                - `Frozen_BC4_s2400`: **`189.25 [180..199]`** (`wall=68.0s, 51,626 sims/s, 42.4 us/leaf`).
+                - `Frozen_BC4_s2850_eqW`: `191.00 [184..197]` (`wall=80.5s, 52,271 sims/s, 42.0 us/leaf, +1.75±1.84`).
+                - `ListCE_QueueBlind_s2400`: `191.50 [181..198]` (`wall=76.5s, 46,351 sims/s, 48.5 us/leaf, +2.25±1.51, 2/0/6`).
+                - `ListCE_Ordered_s2400` / `ListCE_Ord+7BagCF_s2400` (`ep=0`, zero residual): `189.25` (`wall=77.4s/76.9s, 45,356 sims/s, 48.0 us/leaf` -> `+5.6 us/leaf` pure feature/eval overhead).
+              - **5. Gate Verdict**: Ordered leaf value residual failed to outperform Queue-Blind Placebo; **STOP** Ordered-Next-5 leaf residual & do NOT invest in CNN+Ordered leaf models until addressing the real `vis_len==1, post_spawn=37.5%` MCTS leaf distribution.
 
 
 

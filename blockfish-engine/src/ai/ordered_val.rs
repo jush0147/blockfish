@@ -28,6 +28,11 @@ pub struct OrderedValueResidual {
     pub b2: f32,
     /// Clamp bound on residual magnitude in centipieces (default `300.0`).
     pub max_abs_cp: f32,
+    /// If true, encodes `vis_q` as strictly unordered piece counts (Queue-Blind Placebo control
+    /// with identical `96 -> 48 -> 1` parameter count and board/hold/vis_len features).
+    pub queue_blind: bool,
+    /// Minimum `vis_q.len()` required to apply residual (`0` = always apply; e.g. `2` = skip `vis_len < 2`).
+    pub min_vis_len: usize,
 }
 
 impl OrderedValueResidual {
@@ -52,6 +57,8 @@ impl OrderedValueResidual {
             w2: vec![0.0f32; ORD_HIDDEN_DIM],
             b2: 0.0,
             max_abs_cp: 300.0,
+            queue_blind: false,
+            min_vis_len: 0,
         }
     }
 
@@ -62,6 +69,19 @@ impl OrderedValueResidual {
         rem_g: u16,
         hold: Option<u8>,
         vis_q: &[u8],
+        out: &mut [f32; ORD_INPUT_DIM],
+    ) {
+        Self::extract_features_ex(board, rem_g, hold, vis_q, false, out);
+    }
+
+    /// Extract features with explicit `queue_blind` flag (unordered piece counts when true).
+    #[inline]
+    pub fn extract_features_ex(
+        board: &FastBoard,
+        rem_g: u16,
+        hold: Option<u8>,
+        vis_q: &[u8],
+        queue_blind: bool,
         out: &mut [f32; ORD_INPUT_DIM],
     ) {
         *out = [0.0f32; ORD_INPUT_DIM];
@@ -138,30 +158,43 @@ impl OrderedValueResidual {
         };
         out[36 + h_slot] = 1.0;
 
-        // 44..92: ordered vis_q[0..6] slot-indexed one-hot (each slot 8 dims: 0..6 piece, 7 missing)
+        // 44..92: ordered vis_q[0..6] slot-indexed one-hot OR unordered counts when queue_blind
         let vlen = vis_q.len().min(6);
         let mut has_i_2 = 0.0f32;
         let mut has_i_4 = 0.0f32;
-        for slot in 0..6 {
-            let base = 44 + slot * 8;
-            if slot < vlen {
-                let p = (vis_q[slot] as usize).min(6);
-                out[base + p] = 1.0;
-                // Color::I -> idx 0 in fast.rs (verify: I=0, O=1, T=2, S=3, Z=4, J=5, L=6)
-                if p == 0 {
-                    if slot < 2 {
-                        has_i_2 = 1.0;
+        if queue_blind {
+            let mut cnts = [0u8; 7];
+            for &pc in &vis_q[..vlen] {
+                cnts[(pc as usize).min(6)] += 1;
+            }
+            for p in 0..7 {
+                out[44 + p] = (cnts[p] as f32) / 2.0;
+            }
+            let has_i = if cnts[0] > 0 { 1.0 } else { 0.0 };
+            has_i_2 = has_i;
+            has_i_4 = has_i;
+        } else {
+            for slot in 0..6 {
+                let base = 44 + slot * 8;
+                if slot < vlen {
+                    let p = (vis_q[slot] as usize).min(6);
+                    out[base + p] = 1.0;
+                    // Color::I -> idx 0 in fast.rs (I=0, O=1, T=2, S=3, Z=4, J=5, L=6)
+                    if p == 0 {
+                        if slot < 2 {
+                            has_i_2 = 1.0;
+                        }
+                        if slot < 4 {
+                            has_i_4 = 1.0;
+                        }
                     }
-                    if slot < 4 {
-                        has_i_4 = 1.0;
-                    }
+                } else {
+                    out[base + 7] = 1.0;
                 }
-            } else {
-                out[base + 7] = 1.0;
             }
         }
 
-        // 92..96: order-aware summary flags
+        // 92..96: order-aware (or unordered when queue_blind) summary flags
         out[92] = (vlen as f32) / 6.0;
         out[93] = has_i_2;
         out[94] = has_i_4;
@@ -200,11 +233,11 @@ impl OrderedValueResidual {
         hold: Option<u8>,
         vis_q: &[u8],
     ) -> f64 {
-        if rem_g == 0 || board.rows >= 20 {
+        if rem_g == 0 || board.rows >= 20 || vis_q.len() < self.min_vis_len {
             return 0.0;
         }
         let mut x = [0.0f32; ORD_INPUT_DIM];
-        Self::extract_features(board, rem_g, hold, vis_q, &mut x);
+        Self::extract_features_ex(board, rem_g, hold, vis_q, self.queue_blind, &mut x);
         let (raw, _) = self.forward_raw(&x);
         let mut v = raw.clamp(-self.max_abs_cp, self.max_abs_cp);
         if board.rows >= 18 && v < 0.0 {
@@ -246,7 +279,15 @@ impl OrderedValueResidual {
     pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
         let f = File::create(path)?;
         let mut w = BufWriter::new(f);
-        writeln!(w, "ORD_VAL_V1 {} {} {}", ORD_INPUT_DIM, ORD_HIDDEN_DIM, self.max_abs_cp)?;
+        writeln!(
+            w,
+            "ORD_VAL_V1 {} {} {} {} {}",
+            ORD_INPUT_DIM,
+            ORD_HIDDEN_DIM,
+            self.max_abs_cp,
+            if self.queue_blind { 1 } else { 0 },
+            self.min_vis_len
+        )?;
         writeln!(w, "{}", self.b2)?;
         for (i, &v) in self.b1.iter().enumerate() {
             if i > 0 { write!(w, " ")?; }
@@ -285,6 +326,8 @@ impl OrderedValueResidual {
         let max_abs_cp: f32 = parts[3].parse().map_err(|_| {
             std::io::Error::new(std::io::ErrorKind::InvalidData, "bad max_abs_cp")
         })?;
+        let queue_blind = parts.get(4).map_or(false, |s| *s == "1");
+        let min_vis_len = parts.get(5).and_then(|s| s.parse().ok()).unwrap_or(0);
         let b2: f32 = lines.next().unwrap()?.trim().parse().unwrap();
         let b1: Vec<f32> = lines
             .next()
@@ -314,6 +357,8 @@ impl OrderedValueResidual {
             w2,
             b2,
             max_abs_cp,
+            queue_blind,
+            min_vis_len,
         })
     }
 }
@@ -342,7 +387,7 @@ mod tests {
         assert_eq!(m.evaluate_cp(&fb, 50, Some(6), &q1), 0.0);
         assert_eq!(m.evaluate_cp(&fb, 50, Some(6), &q2), 0.0);
 
-        // 2. Nonzero head is strictly sensitive to Next-5 ordering
+        // 2. Nonzero head is strictly sensitive to Next-5 ordering when queue_blind == false
         for (j, w) in m.w2.iter_mut().enumerate() {
             *w = if j % 2 == 0 { 15.0 } else { -12.0 };
         }
@@ -353,6 +398,18 @@ mod tests {
             "OrderedValueResidual must distinguish Next-5 permutations: v1={} v2={}",
             v1,
             v2
+        );
+
+        // 2b. Queue-Blind Placebo is 100% invariant to any permutation of vis_q
+        let mut m_qb = m.clone();
+        m_qb.queue_blind = true;
+        let vb1 = m_qb.evaluate_cp(&fb, 50, Some(6), &q1);
+        let vb2 = m_qb.evaluate_cp(&fb, 50, Some(6), &q2);
+        assert!(
+            (vb1 - vb2).abs() < 1e-9,
+            "Queue-Blind Placebo must be invariant to vis_q permutations: vb1={} vb2={}",
+            vb1,
+            vb2
         );
 
         // 3. Zero peeking beyond vis_q[..6]

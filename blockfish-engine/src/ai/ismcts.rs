@@ -151,6 +151,47 @@ impl Default for IsMctsConfig {
     }
 }
 
+/// Distribution summary of real MCTS leaf states evaluated during a search.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LeafDistStats {
+    pub count: usize,
+    pub vis_len_hist: [usize; 7],
+    pub g_rows_sum: usize,
+    pub rows_sum: usize,
+    pub hold_some_cnt: usize,
+    pub rem_g_sum: usize,
+    pub post_spawn_cnt: usize,
+}
+
+impl LeafDistStats {
+    #[inline]
+    pub fn record(&mut self, b: &FastBoard, rem_g: u16, hold: Option<u8>, vis_len: usize, post_spawn: bool) {
+        self.count += 1;
+        self.vis_len_hist[vis_len.min(6)] += 1;
+        self.g_rows_sum += b.garbage_rows as usize;
+        self.rows_sum += b.rows as usize;
+        if hold.is_some() {
+            self.hold_some_cnt += 1;
+        }
+        self.rem_g_sum += rem_g as usize;
+        if post_spawn {
+            self.post_spawn_cnt += 1;
+        }
+    }
+
+    pub fn merge(&mut self, other: &Self) {
+        self.count += other.count;
+        for i in 0..7 {
+            self.vis_len_hist[i] += other.vis_len_hist[i];
+        }
+        self.g_rows_sum += other.g_rows_sum;
+        self.rows_sum += other.rows_sum;
+        self.hold_some_cnt += other.hold_some_cnt;
+        self.rem_g_sum += other.rem_g_sum;
+        self.post_spawn_cnt += other.post_spawn_cnt;
+    }
+}
+
 /// Output of an `IsMctsSearcher::search_with_ctx` call.
 #[derive(Clone, Debug)]
 pub struct IsMctsResult {
@@ -175,6 +216,7 @@ pub struct IsMctsResult {
     /// Whether the move was chosen by the deterministic endgame clear solver.
     pub used_endgame_solver: bool,
     pub root_candidates: Vec<(FastPlace, u32, f64, f64)>, // (place, visits, q, prior)
+    pub leaf_dist: LeafDistStats,
 }
 
 #[derive(Clone, Debug)]
@@ -989,6 +1031,7 @@ impl IsMctsSearcher {
                     trans_hits: 0,
                     used_endgame_solver: true,
                     root_candidates: vec![(eg_fp, 1, eg_sc as f64, 1.0)],
+                    leaf_dist: LeafDistStats::default(),
                 };
             }
         }
@@ -1068,6 +1111,7 @@ impl IsMctsSearcher {
                 trans_hits: 0,
                 used_endgame_solver: false,
                 root_candidates: Vec::new(),
+                leaf_dist: LeafDistStats::default(),
             };
         }
 
@@ -1079,6 +1123,7 @@ impl IsMctsSearcher {
         let mut post_spawn_depth_sum = 0usize;
         let mut spawn_sims = 0usize;
         let mut trans_hits = 0usize;
+        let mut leaf_dist = LeafDistStats::default();
 
         for sim in 0..sims {
             let world = Self::sample_world(root_q, bag_mask, init_prev_hole, sim, base_seed);
@@ -1282,6 +1327,7 @@ impl IsMctsSearcher {
                         if let Some(ov) = cfg.ordered_val.as_deref() {
                             leaf_v += ov.evaluate_cp(&b2, rem2, nh, vis_slice);
                         }
+                        leaf_dist.record(&b2, rem2, nh, vis_len_next, first_spawn_depth.is_some());
                         mlp_evals += 1;
                         unexp_on_last_edge = true;
                         break leaf_v;
@@ -1339,6 +1385,7 @@ impl IsMctsSearcher {
                     if let Some(ov) = cfg.ordered_val.as_deref() {
                         leaf_v += ov.evaluate_cp(&b2, rem2, nh, vis_slice);
                     }
+                    leaf_dist.record(&b2, rem2, nh, vis_len_next, first_spawn_depth.is_some());
                     mlp_evals += 1;
 
                     let new_id = self.nodes.len();
@@ -1749,6 +1796,7 @@ impl IsMctsSearcher {
             trans_hits,
             used_endgame_solver: false,
             root_candidates,
+            leaf_dist,
         }
     }
 
