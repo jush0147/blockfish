@@ -1,4 +1,4 @@
-RUNNING commit=14c44bc9 heartbeat=2026-11-29T08:08:14Z cores=8
+RUNNING commit=14c44bc9 heartbeat=2026-11-29T08:10:16Z cores=8
 --- tail /tmp/colab_run.log ---
    |
    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
