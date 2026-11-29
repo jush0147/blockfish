@@ -1,4 +1,4 @@
-RUNNING commit=14c44bc9 heartbeat=2026-11-29T08:44:42Z cores=8
+RUNNING commit=14c44bc9 heartbeat=2026-11-29T08:46:44Z cores=8
 --- tail /tmp/colab_run.log ---
   [INIT val16] mean_ok=189.56 top=0 dt=464.1s
   [ES gen  1/10] tr_pen=192.48 | dt=2300.3s
