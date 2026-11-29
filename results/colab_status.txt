@@ -1,9 +1,5 @@
-RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:10:05Z cores=8
+RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:12:07Z cores=8
 --- tail /tmp/colab_run.log ---
-584 |     assert!(!groups.is_empty(), "{}", "no Jstris placements.json found in {jstris_dir}");
-    |                                 +++++
-
-warning: `blockfish` (example "train_jstris_elite") generated 1 warning (run `cargo fix --example "train_jstris_elite" -p blockfish` to apply 1 suggestion)
     Finished `release` profile [optimized] target(s) in 28.54s
 --- [3/4] Fewer than 20 Jstris replays harvested (2); running fallback formal fullmlp_2stage_w16 A/B ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
@@ -15,3 +11,7 @@ warning: `blockfish` (example "train_jstris_elite") generated 1 warning (run `ca
 fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.60 0ds=84.20 (cov=25.4 O=19.8 nar=7.4 wide=27.2 g0=0.0 end=4.4) cov_nxt=15.4% avg_c=12.4 | 577.7s
   seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
 === Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=185 nds=63 0ds=85 (cov=37 O=14 nar= 6 wide=24 end= 4) cov_nxt=20.0% | 507.0s
+  [seed 102] pcs=187 nds=64 0ds=87 (cov=39 O=17 nar=12 wide=15 end= 4) cov_nxt=21.0% | 539.0s
+  [seed 104] pcs=189 nds=64 0ds=89 (cov=36 O=19 nar= 7 wide=22 end= 5) cov_nxt=20.0% | 587.3s
+  [seed 101] pcs=188 nds=65 0ds=88 (cov=28 O=20 nar=11 wide=23 end= 6) cov_nxt=20.0% | 591.2s
