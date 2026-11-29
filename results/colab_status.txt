@@ -1,4 +1,4 @@
-RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:38:42Z cores=8
+RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:40:43Z cores=8
 --- tail /tmp/colab_run.log ---
 --- [2/4] BC-4 formal fullmlp_2stage_w16 (101..=105 & 102015) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
