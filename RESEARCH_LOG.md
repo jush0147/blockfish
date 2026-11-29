@@ -588,9 +588,14 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - Merged & deduplicated by replay code + canonical `(init_9_holes, first_20_pieces)` fingerprint (`0` seed duplicates, `2` incomplete `ds=1,2` filtered) → **195 unique complete 100L Polaris games (`34,317` moves)**: `min=162, P10=172, med=176, mean=175.98, P90=181, max=185` (`NDS=59.28, pure_nds=21.67, mixed=32.98, R_fin=11.17`).
               - `195/195` passed completion checks (`125/195` full `VERIFIED`); `FastPlaceGen` exact board match rate **`99.71%`** (`32,110` matched / `92` skipped).
             - **3. 195-Game Polaris Distillation (`train_jstris_elite.rs`, strict `175`-game train `28,824` states / `20`-game val `3,286` states)**:
-              - **`models/spatial_polaris195_bc.txt`** (`tau=0.30, val_pres=0.50, lr=1.5e-4, mc_w=0.0, 5 epochs`): monotonic `val_ce: 1.1039 -> 1.0057 (-0.0982)`, `top1: 69.78% -> 71.91% (+2.13%)`, `v_drift=0.208`, **`dev20@s400: 196.20 [min=187] -> 195.55 [min=184, nds=67.05, top=0]`** (beating `m5005_elite` `195.95` at `s=400`, still improving at Ep 5!).
-              - `spatial_polaris195_bcmc` (`val_pres=0.25, mc_w=0.05`): `v_drift` inflated to `0.595`, `dev20@s400` regressed `196.20 -> 197.50..199.20` (cleanly rejected).
-              - **Dispatched Colab Run #33** for full 33-seed `SO-ISMCTS s=2400` + `dev20@s4800` + formal `fullmlp_2stage_w16` (`101..=105`, `102015`, standalone + `BC-4` Ensemble).
+              - **`models/spatial_polaris195_bc.txt`** (`tau=0.30, val_pres=0.50, lr=1.5e-4, mc_w=0.0, 5 epochs`): monotonic `val_ce: 1.1039 -> 1.0057 (-0.0982)`, `top1: 69.78% -> 71.91% (+2.13%)`, `v_drift=0.208`, `dev20@s400: 196.20 -> 195.55 [min=184]`.
+              - **`models/spatial_polaris195_bc10.txt`** (`10 epochs, val_pres=0.75`): Ep 9 `dev20@s400 = 193.75 [min=185, v_drift=0.194]`, but 33-seed `SO-ISMCTS s=2400` pooled **`190.15`** (`101..=105: 189.20`, `Val8: 188.38`, `dev20: 191.10`) — virtually tied with `BC-4 (189.97)`.
+              - `spatial_polaris195_bcmc` (`val_pres=0.25, mc_w=0.05`): `v_drift` inflated to `0.595`, `dev20@s400` regressed `196.20 -> 197.50..199.20` (rejected).
+              - **Colab Run #33 Complete Held-Out Results (`spatial_polaris195_bc.txt`)**:
+                - `SO-ISMCTS s=2400`: `dev20 = 191.25`, `101..=105 = 191.40`, `Val8 = 189.25` (pooled `190.79`); `dev20@s4800 = 188.90 [172..199]` (`30020:172` new `dev20` single-game PB).
+                - `fullmlp_2stage_w16`: `101..=105 = 187.20 [183..193]` (`cov=30.2`, better than `m5005_elite 188.00`, `+3.00` behind `BC-4 184.20`), `102015 = 178`.
+                - `Ensemble(BC-4 + spatial_polaris195_bc.txt)`: `101..=105 = 186.00 [181..190]` (`102:181, 105:190, cov=31.8`), `102015 = 171 (nds=57)`.
+              - **Decisive Structural Conclusion**: Even with **195 superhuman Polaris games (`32,110` moves, `mean=175.98`)**, 1-ply BC into `SpatialValueModel` saturates at `71.9%` val top1 (`+2.1%` over `BC-4`) and cannot beat `BC-4 (184.20 / 168)` in 8-ply PIMC — proving the gap is NOT data volume for 1-ply `SpatialValueModel`, but either **(A) 2D + Ordered Next-5 representation** or **(B) search algorithm**.
 
 ---
 

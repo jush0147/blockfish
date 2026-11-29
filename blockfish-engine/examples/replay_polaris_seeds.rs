@@ -343,8 +343,93 @@ fn play_pimc(seed: &ExtractedSeed, bcfg: &BeamConfig) -> PlayStats {
     PlayStats { pcs, nds, pure_nds, mixed, r_fin: 0, topout: rem_g > 0, elapsed_s: t0.elapsed().as_secs_f64() }
 }
 
+#[derive(Deserialize)]
+struct CompactSeed {
+    name: String,
+    polaris_pcs: usize,
+    init_holes: Vec<u8>,
+    spawn_holes: Vec<u8>,
+    pieces: String,
+}
+
+fn load_compact_seeds(path: &str) -> Vec<ExtractedSeed> {
+    let raw = fs::read_to_string(path).expect("read compact seeds json");
+    let items: Vec<CompactSeed> = serde_json::from_str(&raw).expect("parse compact seeds json");
+    items
+        .into_iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let mut q: Vec<u8> = c
+                .pieces
+                .chars()
+                .map(|ch| color_to_idx(Color::try_from(ch).expect("valid piece char")) as u8)
+                .collect();
+            extend_7bag(&mut q, 320, (i as u64 + 1) * 0x517CC1B727220A95);
+            ExtractedSeed {
+                name: c.name,
+                polaris_pcs: c.polaris_pcs,
+                init_holes_bottom_up: c.init_holes,
+                spawn_holes: c.spawn_holes,
+                full_q: q,
+            }
+        })
+        .collect()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--pimc-json") {
+        let json_path = args.get(pos + 1).expect("missing path after --pimc-json");
+        let model_path = args.get(pos + 2).map(|s| s.as_str()).unwrap_or("models/spatial_bc4.txt");
+        let seeds = load_compact_seeds(json_path);
+        let mut sm = SpatialValueModel::load_from_file(model_path).expect("load model");
+        sm.prepare_fast();
+        let sm = Arc::new(sm);
+        let mut bcfg = BeamConfig::default();
+        bcfg.spatial_model = Some(sm);
+        bcfg.root_pimc_worlds = 16;
+        bcfg.root_pimc_horizon = 8;
+        bcfg.root_pimc_width = 28;
+        bcfg.root_pimc_mlp_rerank_k = 56;
+        bcfg.root_pimc_roots = 12;
+        bcfg.root_pimc_cvar_pct = 25;
+        bcfg.endgame_solver = true;
+        bcfg.spatial_rerank_only = false;
+        println!("=== EXACT {} POLARIS SEEDS: fullmlp_2stage_w16 ({}) ===", seeds.len(), model_path);
+        let results: Vec<PlayStats> = std::thread::scope(|sc| {
+            let handles: Vec<_> = seeds
+                .iter()
+                .map(|s| {
+                    let cfg_ref = &bcfg;
+                    sc.spawn(move || play_pimc(s, cfg_ref))
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let mut sum_pol = 0usize;
+        let mut sum_pcs = 0usize;
+        let mut sum_pnds = 0usize;
+        for (s, st) in seeds.iter().zip(results.iter()) {
+            sum_pol += s.polaris_pcs;
+            sum_pcs += st.pcs;
+            sum_pnds += st.pure_nds;
+            println!(
+                "  {:7} | Pol={:3} | fullmlp_2stage_w16={:3} (d={:+3}, nds={:2}, pnds={:2}, mix={:2}, R={:2}, top={}, {:.1}s)",
+                s.name, s.polaris_pcs, st.pcs, st.pcs as i64 - s.polaris_pcs as i64,
+                st.nds, st.pure_nds, st.mixed, st.r_fin, st.topout, st.elapsed_s
+            );
+        }
+        let n = seeds.len() as f64;
+        println!(
+            "  MEAN    | Pol={:.2} | fullmlp_2stage_w16={:.2} ({:+.2}, avg_pnds={:.1})",
+            sum_pol as f64 / n,
+            sum_pcs as f64 / n,
+            (sum_pcs as f64 - sum_pol as f64) / n,
+            sum_pnds as f64 / n
+        );
+        return;
+    }
+
     let run_pimc_only_g1 = args.iter().any(|a| a == "--pimc-g1");
     let run_wide_beam = args.iter().any(|a| a == "--wide-beam");
     let dir = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/5b8bc3a0-1602-4bc4-854f-7876246961f1/scratch/jrr/all7";
