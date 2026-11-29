@@ -1,9 +1,5 @@
-RUNNING commit=e05c8351 heartbeat=2026-11-29T09:09:41Z cores=8
+RUNNING commit=e05c8351 heartbeat=2026-11-29T09:11:43Z cores=8
 --- tail /tmp/colab_run.log ---
-
-SO_ISMCTS_s2400          n= 5/ 5 top= 0.0% mean=191.40 [176..205] nds=65.40 cov=16.6% | wall= 23.1s g/hr= 778.4 st/hr=  148980 | avg_d=6.97 ps_d=0.81 eg= 7.0 tr=260.0
-  seeds: [101:205, 102:195, 103:176, 104:185, 105:196]
-=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
 Model: models/spatial_polaris195_bc.txt | Seeds: 20001..=20008 (n=8) | CPU threads: 8
 
 SO_ISMCTS_s2400          n= 8/ 8 top= 0.0% mean=189.25 [178..198] nds=64.62 cov=19.1% | wall= 28.8s g/hr=1001.3 st/hr=  189495 | avg_d=6.99 ps_d=0.76 eg= 6.9 tr=264.5
@@ -15,3 +11,7 @@ SO_ISMCTS_s4800          n=20/20 top= 0.0% mean=188.90 [172..199] nds=64.35 cov=
   seeds: [30001:184, 30002:198, 30003:184, 30004:199, 30005:185, 30006:184, 30007:189, 30008:192, 30009:184, 30010:189, 30011:196, 30012:187, 30013:189, 30014:193, 30015:193, 30016:199, 30017:190, 30018:186, 30019:185, 30020:172]
 --- [2/3] Formal fullmlp_2stage_w16 Held-Out Evaluation: spatial_polaris195_bc.txt ---
 === Legal wg5_lin_sweep (models/spatial_polaris195_bc.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 105] pcs=193 nds=66 0ds=93 (cov=25 O=20 nar= 9 wide=33 end= 6) cov_nxt=13.0% | 468.3s
+  [seed 102] pcs=184 nds=62 0ds=84 (cov=31 O=19 nar= 9 wide=22 end= 3) cov_nxt=17.0% | 482.6s
+  [seed 104] pcs=193 nds=66 0ds=93 (cov=34 O=19 nar= 6 wide=31 end= 3) cov_nxt=15.0% | 549.0s
+  [seed 101] pcs=183 nds=62 0ds=83 (cov=32 O=20 nar= 5 wide=22 end= 4) cov_nxt=19.0% | 550.6s
