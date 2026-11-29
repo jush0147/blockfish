@@ -1,234 +1,12 @@
 ================================================================
- Colab Run #31-CPU: Formal 2-Stage FULL-MLP w=16 A/B
-                    BC-4 vs spatial_m5005_elite vs Ensemble(BC-4+Elite)
-                    Strict Held-Out 101..=105 & PB Anchor 102015
+ Colab Run #32-CPU: Direct End-to-End 2-Stage FULL-MLP PIMC ES
+                    (opt_pimc v2: 17 dense incl. rem_garbage + 32 w3,
+                     2-Stage k=28 speedup, 10 gens -> models/spatial_pimc_es3.txt)
+                    + Strict Held-Out fullmlp_2stage_w16 (101..=105 & 102015)
                     (test20 40001..=40020 STRICTLY SEALED)
  Cores: 8 | RAM: 50Gi
 ================================================================
---- [0/4] Running library unit tests ---
-warning: unused build dependency `fontconfig`
-  --> blockfish-client/Cargo.toml:29:1
-   |
-29 | fontconfig = "0.2"
-   | ^^^^^^^^^^^^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `fontconfig`
-warning: `blockfish-client` (manifest) generated 1 warning
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
-   Compiling syn v1.0.48
-   Compiling getrandom v0.1.15
-   Compiling autocfg v1.0.1
-   Compiling cfg-if v0.1.10
-   Compiling serde_derive v1.0.118
-   Compiling ryu v1.0.5
-   Compiling serde v1.0.118
-   Compiling serde_json v1.0.60
-   Compiling ppv-lite86 v0.2.10
-   Compiling log v0.4.11
-   Compiling itoa v0.4.6
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
-warning: unused import: `Input`
- --> blockfish-engine/src/ai/fast.rs:4:25
-  |
-4 |     BasicMatrix, Color, Input, Orientation,
-  |                         ^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
-warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/matrix.rs:41:15
-   |
-41 |     std::u16::MAX.overflowing_shl(cols.into()).0
-   |               ^^^
-   |
-   = note: `#[warn(deprecated)]` on by default
-
-warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/matrix.rs:46:15
-   |
-46 |     std::u16::MAX
-   |               ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/place.rs:27:30
-   |
-27 |             idx: std::usize::MAX,
-   |                              ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:169:36
-    |
-169 |     let mut global_min = std::i64::MAX;
-    |                                    ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:361:57
-    |
-361 |             handle.suggestion(MoveId::n(6), std::usize::MAX),
-    |                                                         ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:368:57
-    |
-368 |             handle.suggestion(MoveId::n(7), std::usize::MAX),
-    |                                                         ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/b_star.rs:195:67
-    |
-195 |             .min_by_key(|&i| self.lvls[i].peek().map_or(std::i64::MAX, |n| n.f))
-    |                                                                   ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/b_star.rs:206:75
-    |
-206 |                 let best = self.move_best.entry(m_id).or_insert(std::i64::MAX);
-    |                                                                           ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/eval.rs:118:32
-    |
-118 |     let mut idx0 = std::usize::MAX;
-    |                                ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/eval.rs:121:31
-    |
-121 |         if idx0 < std::usize::MAX {
-    |                               ^^^
-
-warning: variable does not need to be mutable
-   --> blockfish-engine/src/ai/fast.rs:342:13
-    |
-342 |         let mut shapes_opt: [Option<FastShape>; 7] = [None, None, None, None, None, None, None];
-    |             ----^^^^^^^^^^
-    |             |
-    |             help: remove this `mut`
-    |
-    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
-
-warning: hiding a lifetime that's elided elsewhere is confusing
-  --> blockfish-engine/src/shape.rs:16:18
-   |
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef> {
-   |                  ^^^^^                          ^^^^^^^^ the same lifetime is hidden here
-   |                  |
-   |                  the lifetime is elided here
-   |
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
-   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
-help: use `'_` for type paths
-   |
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
-   |                                                         ++++
-
-warning: `blockfish` (lib test) generated 13 warnings (run `cargo fix --lib -p blockfish --tests` to apply 3 suggestions)
-    Finished `test` profile [optimized + debuginfo] target(s) in 27.32s
-     Running unittests src/lib.rs (target/debug/build/blockfish/6beeacfc8df29d61/out/blockfish-6beeacfc8df29d61)
-
-running 84 tests
-test ai::analysis::test::test_analysis_cmp ... ok
-test ai::analysis::test::test_analysis_poll ... ok
-test ai::analysis::test::test_analysis_statistics ... ok
-test ai::analysis::test::test_analysis_all_suggestions ... ok
-test ai::analysis::test::test_analysis_suggestion ... ok
-test ai::analysis::test::test_analysis_is_send ... ok
-test ai::analysis::test::test_analysis_wait ... ok
-test ai::eval::test::test_covered_hole_0 ... ok
-test ai::beam::test::test_bag_tracker_matches_7bag_invariants ... ok
-test ai::eval::test::test_covered_hole_2 ... ok
-test ai::eval::test::test_covered_holes ... ok
-test ai::eval::test::test_i_deps_1 ... ok
-test ai::eval::test::test_intersecting_ranges ... ok
-test ai::eval::test::test_negative_spaces_2 ... ok
-test ai::eval::test::test_negative_spaces_all_clear ... ok
-test ai::eval::test::test_covered_hole_1 ... ok
-test ai::eval::test::test_negative_spaces_3 ... ok
-test ai::eval::test::test_negative_spaces_1 ... ok
-test ai::expecti_beam::tests::test_expecti_beam_nspawn2_crn_unbiased_and_convergent ... ok
-test ai::beam::test::test_eval_core_ex_ensemble2_uses_both_models ... ok
-test ai::fast_eval::test::test_fast_piece_estimate_matches_legacy ... ok
-test ai::expecti_beam::tests::test_expecti_beam_hold_extra_queue_and_g9_event_trigger ... ok
-test ai::expecti_beam::tests::test_expecti_beam_synthetic_chance_tree_exact_value_and_conditional_policy ... ok
-test ai::ismcts::tests::test_hole_conditional_sampling_uniformity_and_old_bug_counterexample ... ok
-test ai::ismcts::tests::test_eval_board_v_bc4_matches_searcher_avail_mask_encoding ... ok
-test ai::ismcts::tests::test_ismcts_endgame_solver_and_transposition_dag ... ok
-test ai::ismcts::tests::test_ismcts_dag_edge_local_chance_weights_and_backup ... ok
-test ai::ismcts::tests::test_ismcts_zero_future_peeking_beyond_p5 ... ok
-test ai::ismcts::tests::test_ismcts_uses_full_next5_preview_information ... ok
-test ai::ismcts::tests::test_ismcts_zero_strategy_fusion_branches_only_after_spawn ... ok
-test ai::nc_rollout::tests::test_nc_rollout_policy_is_strictly_non_clairvoyant ... ok
-test ai::ordered_policy::tests::test_all_seven_pieces_compat_features_match_fast_color_idx ... ok
-test ai::ordered_policy::tests::test_ordered_policy_sequence_sensitivity_and_queue_blind_invariance ... ok
-test ai::ordered_policy::tests::test_ordered_policy_analytical_gradient_matches_finite_diff ... ok
-test ai::ordered_policy::tests::test_ordered_policy_zero_future_peeking_beyond_p5 ... ok
-test ai::ordered_val::tests::test_ordered_val_zero_init_sequence_sensitivity_and_grad ... ok
-test ai::state::test::test_state_nearly_empty_queue ... ok
-test ai::state::test::test_state_operations ... ok
-test ai::state::test::test_state_use_hold ... ok
-test common::test::test_all_orientations ... ok
-test common::test::test_parse_color ... ok
-test common::test::test_sizeof ... ok
-test config::test::test_display_config ... ok
-test config::test::test_parse_config ... ok
-test config::test::test_parse_params ... ok
-test finesse::test::test_o_finesse ... ok
-test finesse::test::test_ord_kpp ... ok
-test ai::ismcts::tests::test_g9_exact_dynamics_differential_vs_block_stacker ... ok
-test matrix::test::test_bm_blit ... ok
-test matrix::test::test_bm_gaps ... ok
-test matrix::test::test_bm_get ... ok
-test matrix::test::test_bm_macro ... ok
-test matrix::test::test_bm_overlaps ... ok
-test matrix::test::test_bm_overlaps_oob ... ok
-test matrix::test::test_bm_set ... ok
-test matrix::test::test_bm_sift ... ok
-test matrix::test::test_insert_empty_bottom_row ... ok
-test matrix::test::test_remove_rows ... ok
-test place::test::test_lspeen ... ok
-test place::test::test_overlapping_placements ... ok
-test place::test::test_pierce ... ok
-test place::test::test_place_input ... ok
-test place::test::test_placements_idx ... ok
-test finesse::test::test_s_finesse ... ok
-test place::test::test_placements_w_hold ... ok
-test place::test::test_s_spin_triple ... ok
-test place::test::test_s_spin_triple_overhangless ... ok
-test place::test::test_tuck_ambiguous ... ok
-test place::test::test_tspeen ... ok
-test place::test::test_tuck_easy ... ok
-test shape::test::test_normalize ... ok
-test shape::test::test_normalize_coords ... ok
-test shape::test::test_parse_kick ... ok
-test shape::test::test_srs_col_range ... ok
-test shape::test::test_srs_peak ... ok
-test place::test::test_tuck_double_sd ... ok
-test shape::test::test_srs_peak_cheese ... ok
-test shape::test::test_srs_peak_o ... ok
-test ai::fast::test::test_fast_places_match_place_finder ... ok
-test ai::ismcts::tests::test_cpw_nonuniform_and_board_dependent_unbiased_and_convergent ... ok
-test ai::nc_rollout::tests::test_nc_rollout_zero_future_peeking_beyond_p5 ... ok
-test ai::spatial_val::tests::test_spatial_feature_invariants_and_fast_folding ... ok
-test ai::beam::test::test_beam_search_outputs_valid_inputs ... ok
-test ai::beam::test::test_fog_spawn_bag_det_and_endgame_solver ... ok
-
-test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
-
---- [1/4] Building bench_legal (release) ---
+--- [0/3] Building opt_pimc & bench_legal (release) ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -326,44 +104,26 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 14.84s
---- [2/4] BC-4 formal fullmlp_2stage_w16 (101..=105 & 102015) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 102] pcs=184 nds=62 0ds=84 (cov=24 O=20 nar= 7 wide=30 end= 3) cov_nxt=15.0% | 484.5s
-  [seed 104] pcs=184 nds=63 0ds=84 (cov=21 O=20 nar= 7 wide=30 end= 6) cov_nxt=16.0% | 494.2s
-  [seed 103] pcs=176 nds=59 0ds=76 (cov=25 O=19 nar= 7 wide=19 end= 6) cov_nxt=12.0% | 532.0s
-  [seed 101] pcs=184 nds=63 0ds=84 (cov=30 O=19 nar= 7 wide=23 end= 5) cov_nxt=21.0% | 541.2s
-  [seed 105] pcs=193 nds=66 0ds=93 (cov=27 O=21 nar= 9 wide=34 end= 2) cov_nxt=13.0% | 554.7s
-fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.60 0ds=84.20 (cov=25.4 O=19.8 nar=7.4 wide=27.2 g0=0.0 end=4.4) cov_nxt=15.4% avg_c=12.4 | 554.7s
+    Finished `release` profile [optimized] target(s) in 14.71s
+--- [1/3] Running Direct End-to-End 2-Stage FULL-MLP ES (opt_pimc v2) ---
+=== Direct Legal REAL-MLP root_pimc ES (opt_pimc) ===
+  init=models/spatial_bc4.txt out=models/spatial_pimc_es3.txt dim=49 (16 dense + 32 w3) gens=10 pairs=4 batch_seeds=8 val_seeds=16 w=6 b=14 r=8 lr=0.015 max_secs=2700s
+  [INIT val16] mean_ok=189.56 top=0 dt=464.1s
+  [ES gen  1/10] tr_pen=192.48 | dt=2300.3s
+  [ES gen  2/10] tr_pen=192.80 | val16=190.31 (best=189.56, top=0) | dt=4540.8s
+  [TIME GUARD] Reached 4540s >= 2700s, stopping ES cleanly.
+Finished opt_pimc: init_val16=189.56 (top=0) -> best_val16=189.56 (top=0) (saved to models/spatial_pimc_es3.txt) in 4540.8s
+--- [2/3] Formal fullmlp_2stage_w16 Held-Out Evaluation (101..=105 & 102015) ---
+=== Legal wg5_lin_sweep (models/spatial_pimc_es3.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=176 nds=59 0ds=76 (cov=25 O=19 nar= 7 wide=19 end= 6) cov_nxt=12.0% | 476.3s
+  [seed 102] pcs=184 nds=62 0ds=84 (cov=24 O=20 nar= 7 wide=30 end= 3) cov_nxt=15.0% | 505.3s
+  [seed 104] pcs=184 nds=63 0ds=84 (cov=21 O=20 nar= 7 wide=30 end= 6) cov_nxt=16.0% | 513.2s
+  [seed 101] pcs=184 nds=63 0ds=84 (cov=30 O=19 nar= 7 wide=23 end= 5) cov_nxt=21.0% | 540.9s
+  [seed 105] pcs=193 nds=66 0ds=93 (cov=27 O=21 nar= 9 wide=34 end= 2) cov_nxt=13.0% | 556.9s
+fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.60 0ds=84.20 (cov=25.4 O=19.8 nar=7.4 wide=27.2 g0=0.0 end=4.4) cov_nxt=15.4% avg_c=12.4 | 556.9s
   seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=168 nds=56 0ds=68 (cov=24 O=16 nar= 2 wide=20 end= 6) cov_nxt=14.0% | 368.5s
-fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=168.00 min=168 max=168 <=166: 0 top= 0 | nds=56.00 0ds=68.00 (cov=24.0 O=16.0 nar=2.0 wide=20.0 g0=0.0 end=6.0) cov_nxt=14.0% avg_c=11.4 | 368.5s
+=== Legal wg5_lin_sweep (models/spatial_pimc_es3.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+  [seed 102015] pcs=168 nds=56 0ds=68 (cov=24 O=16 nar= 2 wide=20 end= 6) cov_nxt=14.0% | 368.4s
+fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=168.00 min=168 max=168 <=166: 0 top= 0 | nds=56.00 0ds=68.00 (cov=24.0 O=16.0 nar=2.0 wide=20.0 g0=0.0 end=6.0) cov_nxt=14.0% avg_c=11.4 | 368.4s
   seeds: [102015:168]
---- [3/4] spatial_m5005_elite formal fullmlp_2stage_w16 (101..=105 & 102015) ---
-=== Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 102] pcs=187 nds=64 0ds=87 (cov=39 O=17 nar=12 wide=15 end= 4) cov_nxt=21.0% | 496.1s
-  [seed 103] pcs=185 nds=63 0ds=85 (cov=37 O=14 nar= 6 wide=24 end= 4) cov_nxt=20.0% | 536.0s
-  [seed 105] pcs=191 nds=65 0ds=91 (cov=31 O=18 nar= 5 wide=32 end= 5) cov_nxt=18.0% | 537.8s
-  [seed 101] pcs=188 nds=65 0ds=88 (cov=28 O=20 nar=11 wide=23 end= 6) cov_nxt=20.0% | 616.6s
-  [seed 104] pcs=189 nds=64 0ds=89 (cov=36 O=19 nar= 7 wide=22 end= 5) cov_nxt=20.0% | 649.8s
-fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=188.00 min=185 max=191 <=166: 0 top= 0 | nds=64.20 0ds=88.00 (cov=34.2 O=17.6 nar=8.2 wide=23.2 g0=0.0 end=4.8) cov_nxt=19.8% avg_c=12.6 | 649.8s
-  seeds: [101:188, 102:187, 103:185, 104:189, 105:191]
-=== Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=170 nds=57 0ds=70 (cov=23 O=15 nar= 5 wide=23 end= 4) cov_nxt=16.0% | 356.0s
-fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=170.00 min=170 max=170 <=166: 0 top= 0 | nds=57.00 0ds=70.00 (cov=23.0 O=15.0 nar=5.0 wide=23.0 g0=0.0 end=4.0) cov_nxt=16.0% avg_c=11.0 | 356.0s
-  seeds: [102015:170]
---- [4/4] Ensemble(BC-4 + spatial_m5005_elite) formal fullmlp_2stage_w16 (101..=105 & 102015) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 103] pcs=182 nds=62 0ds=82 (cov=30 O=17 nar= 5 wide=22 end= 8) cov_nxt=23.0% | 432.7s
-  [seed 104] pcs=190 nds=65 0ds=90 (cov=42 O=15 nar= 7 wide=20 end= 6) cov_nxt=23.0% | 583.0s
-  [seed 105] pcs=186 nds=64 0ds=86 (cov=31 O=17 nar= 8 wide=26 end= 4) cov_nxt=16.0% | 602.9s
-  [seed 102] pcs=181 nds=61 0ds=81 (cov=20 O=20 nar= 7 wide=30 end= 4) cov_nxt=14.0% | 608.7s
-  [seed 101] pcs=187 nds=64 0ds=87 (cov=33 O=19 nar= 4 wide=26 end= 5) cov_nxt=21.0% | 651.8s
-fullmlp_2stage_w16_ens2_k56_c25 n= 5 mean=185.20 min=181 max=190 <=166: 0 top= 0 | nds=63.20 0ds=85.20 (cov=31.2 O=17.6 nar=6.2 wide=24.8 g0=0.0 end=5.4) cov_nxt=19.4% avg_c=12.2 | 651.8s
-  seeds: [101:187, 102:181, 103:182, 104:190, 105:186]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=170 nds=57 0ds=70 (cov=21 O=15 nar= 5 wide=25 end= 4) cov_nxt=16.0% | 399.1s
-fullmlp_2stage_w16_ens2_k56_c25 n= 1 mean=170.00 min=170 max=170 <=166: 0 top= 0 | nds=57.00 0ds=70.00 (cov=21.0 O=15.0 nar=5.0 wide=25.0 g0=0.0 end=4.0) cov_nxt=16.0% avg_c=11.0 | 399.1s
-  seeds: [102015:170]
-=== Colab Run #31-CPU COMPLETE ===
+=== Colab Run #32-CPU COMPLETE ===
