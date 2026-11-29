@@ -1,1 +1,17 @@
-RUNNING commit=e05c8351 started=2026-11-29T08:57:32Z cores=8
+RUNNING commit=e05c8351 heartbeat=2026-11-29T08:59:33Z cores=8
+--- tail /tmp/colab_run.log ---
+    Finished `release` profile [optimized] target(s) in 17.78s
+--- [1/3] 33-Seed Held-Out SO-ISMCTS s=2400 & dev20@s4800 (spatial_polaris195_bc.txt) ---
+=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
+Model: models/spatial_polaris195_bc.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
+
+SO_ISMCTS_s2400          n=20/20 top= 0.0% mean=191.25 [181..202] nds=65.35 cov=17.9% | wall= 73.6s g/hr= 978.4 st/hr=  187126 | avg_d=7.03 ps_d=0.74 eg= 6.8 tr=266.9
+  seeds: [30001:184, 30002:198, 30003:197, 30004:199, 30005:198, 30006:189, 30007:193, 30008:187, 30009:182, 30010:190, 30011:195, 30012:188, 30013:195, 30014:202, 30015:196, 30016:194, 30017:185, 30018:181, 30019:189, 30020:183]
+=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
+Model: models/spatial_polaris195_bc.txt | Seeds: 101..=105 (n=5) | CPU threads: 8
+
+SO_ISMCTS_s2400          n= 5/ 5 top= 0.0% mean=191.40 [176..205] nds=65.40 cov=16.6% | wall= 23.1s g/hr= 778.4 st/hr=  148980 | avg_d=6.97 ps_d=0.81 eg= 7.0 tr=260.0
+  seeds: [101:205, 102:195, 103:176, 104:185, 105:196]
+=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
+Model: models/spatial_polaris195_bc.txt | Seeds: 20001..=20008 (n=8) | CPU threads: 8
+
