@@ -537,6 +537,17 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **`2-Stage FULL-MLP PIMC` (`w=8, b=16, k=32`) Transfer**:
                 - `102015..=102016`: `cvar+25 = 187.00 [184..190]` (vs `BC-4` `186.00 [183..189]`); `cvar+45 = 183.00 [177..189]` (`102015: 177, nds=60`!).
                 - Held-out `101..=105` (`cvar+25`): `188.80 [183..193]` (`nds=64.20`, `0%` topout).
+          - **Autonomous `<= 161` Breakthrough Exploration v4.2 (Jstris `162`/`167` Replay X-Ray via `jstris-replay-reconstructor@35eb0f5` & `pure_nds_only` Test, `test20` STRICTLY SEALED)**:
+            - **1. Forensic X-Ray (`examples/audit_jstris_162.rs`) on Reconstructed Jstris `162` (`seed='zglrnd', NDS=54, pure_nds=12, mixed_ds_nds=38`) & `167` (`seed='cktcp', NDS=56, pure_nds=19, mixed_ds_nds=36`) Replays (`329` moves total)**:
+              - **`FastPlaceGen` Reachability**: **`328/329` (`99.70%`)** (only 1 `L`-piece kick in `out_2` step 160 unreachable) — move generation is NOT the bottleneck.
+              - **Policy Agreement**: `1-ply BC-4` `77.1%` top1 (`91.5%` top3) | `1-ply m5005_elite` `75.9%` top1 (**`92.7%` top3**) | **`SO-ISMCTS s=1200` (`BC-4`) `89.6%` top1 (`294/328`, `90.1%` on `162` game)**, **`99.1%` (`325/328`) inside root top-16**!
+              - **Exact Disagreement Mechanism (`n=75` states where `162/167 != BC-4 1-ply`, mean `dV_bc4 = +92.4 cp`)**:
+                - Immediate clears on disagreement: **Expert `NDS = 0.053/mv` vs `BC-4 NDS = 0.227/mv` (`4.3×` higher immediate NDS burn by `BC-4`!!)**.
+                - Top systematic feature shifts (`Expert - BC-4`, all `z > +3.2`): `col_transitions (+0.64, z=+4.36)`, `row_transitions (+1.87, z=+4.21)`, `stack_cells_above1 (+1.60, z=+3.94)`, `stack_h_sq (+7.40, z=+3.75)`, `covered_holes (+0.29, z=+3.69)`, `bumpiness (+1.04, z=+3.30)`.
+                - **Conclusion**: `162`-piece play accepts temporary 2D roughness to avoid `pure_nds` flat skims (`12` vs `BC-4`'s `18–23`), converting those stack rows into `mixed_ds_nds` Doubles (`38` times) within 2–3 moves.
+            - **2. `pure_nds_only` Scalar Penalty Test (`ismcts.rs`, `models/spatial_m5005_elite.txt`, `dev20@s1200`)**:
+              - `pureNDS=0`: `193.35 [182..202] (P10=188, SD=4.81, cov=18.1%)` | `40cp`: `193.90 (+0.55±1.64, P10=185, SD=7.50, cov=17.4%)` | `80cp`: `195.10 (+1.75±1.52, cov=12.4%)`.
+              - Proves a blunt 1-parameter scalar penalty cannot substitute for **learned 2D shape recognition** of which rough boards cleanly convert into `mixed_ds_nds` Doubles — directly motivating **distilling `Flawless_Polaris`'s `800+` Jstris `162..178`-piece replays** via `jstris-replay-reconstructor` + our proven scale-preserving `tau=0.30, val_pres=0.50` pipeline on Colab!
 
 ---
 

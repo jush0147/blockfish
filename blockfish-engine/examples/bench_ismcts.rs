@@ -1925,6 +1925,57 @@ fn main() {
         return;
     }
 
+    if mode == "hunt161_pure_nds" {
+        let mut base = base_m.clone();
+        base.simulations = 1200;
+        base.steady_g4 = true;
+        base.use_endgame_solver = true;
+        base.use_transposition = true;
+        base.dag_propagate_parents = true;
+        base.cpw_alpha = 0.0;
+
+        let mut c40 = base.clone();
+        c40.pure_nds_only = true;
+        c40.nds_penalty_cp = 40.0;
+
+        let mut c80 = base.clone();
+        c80.pure_nds_only = true;
+        c80.nds_penalty_cp = 80.0;
+
+        let mut c130 = base.clone();
+        c130.pure_nds_only = true;
+        c130.nds_penalty_cp = 130.0;
+
+        let configs: Vec<(&str, IsMctsConfig)> = vec![
+            ("1_Base_s1200_pureNDS0", base),
+            ("2_PureNDS_40cp_s1200", c40),
+            ("3_PureNDS_80cp_s1200", c80),
+            ("4_PureNDS_130cp_s1200", c130),
+        ];
+
+        let mut ref_res: Option<Vec<GameRes>> = None;
+        for (name, cfg) in &configs {
+            let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, cfg));
+            summarize(name, &res, wall_s, ref_res.as_deref());
+            let mut ok: Vec<usize> = res.iter().filter(|r| !r.topout).map(|r| r.pieces).collect();
+            ok.sort_unstable();
+            if !ok.is_empty() {
+                let p10 = ok[(ok.len() / 10).min(ok.len() - 1)];
+                let p25 = ok[(ok.len() / 4).min(ok.len() - 1)];
+                let p50 = ok[ok.len() / 2];
+                let sd = {
+                    let m = ok.iter().sum::<usize>() as f64 / ok.len() as f64;
+                    (ok.iter().map(|&x| (x as f64 - m).powi(2)).sum::<f64>() / ok.len().max(1) as f64).sqrt()
+                };
+                println!("  tail: min={} P10={} P25={} P50={} SD={:.2}", ok[0], p10, p25, p50, sd);
+            }
+            if ref_res.is_none() {
+                ref_res = Some(res);
+            }
+        }
+        return;
+    }
+
     if mode == "expecti_diag" {
         let mut ref_cfg = base_m.clone();
         ref_cfg.simulations = 2400;

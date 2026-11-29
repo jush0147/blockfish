@@ -108,6 +108,9 @@ pub struct IsMctsConfig {
     pub risk_beta: f64,
     /// Extra centipiece penalty per non-downstack line clear (`lines - ds`) along a simulation path.
     pub nds_penalty_cp: f64,
+    /// When true, `nds_penalty_cp` applies ONLY to pure non-downstack clears (`ds == 0 && lines > 0`),
+    /// leaving mixed DS+stack clears (`ds > 0 && lines > ds`, heavily used in 162-piece Jstris play) unpenalized.
+    pub pure_nds_only: bool,
     /// When `> 0` and `rem_g <= endgame_tunnel_rem_g`, use height-agnostic endgame tunneling eval
     /// (allowing high `R_final` stack up to row 18 to tunnel straight to line 100).
     pub endgame_tunnel_rem_g: u16,
@@ -153,6 +156,7 @@ impl Default for IsMctsConfig {
             g9_rerank_mode: 0,
             risk_beta: 0.0,
             nds_penalty_cp: 0.0,
+            pure_nds_only: false,
             endgame_tunnel_rem_g: 0,
             external_base_seed: None,
             spatial_model: None,
@@ -1194,7 +1198,13 @@ impl IsMctsSearcher {
                 let rem2 = rem_g.saturating_sub(ds as u16);
                 let next_depth = depth + 1;
                 reached_depth = next_depth;
-                nds_path += lines.saturating_sub(ds) as usize;
+                if cfg.pure_nds_only {
+                    if ds == 0 && lines > 0 {
+                        nds_path += lines as usize;
+                    }
+                } else {
+                    nds_path += lines.saturating_sub(ds) as usize;
+                }
 
                 if rem2 == 0 && b2.rows < 20 {
                     terminal_on_last_edge = true;
