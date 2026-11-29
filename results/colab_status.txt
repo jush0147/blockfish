@@ -1,4 +1,4 @@
-RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:08:04Z cores=8
+RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:10:05Z cores=8
 --- tail /tmp/colab_run.log ---
 584 |     assert!(!groups.is_empty(), "{}", "no Jstris placements.json found in {jstris_dir}");
     |                                 +++++
