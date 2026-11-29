@@ -1,4 +1,4 @@
-RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:46:48Z cores=8
+RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:48:49Z cores=8
 --- tail /tmp/colab_run.log ---
   seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
