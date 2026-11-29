@@ -1,10 +1,5 @@
-RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:50:51Z cores=8
+RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:52:52Z cores=8
 --- tail /tmp/colab_run.log ---
-  seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=168 nds=56 0ds=68 (cov=24 O=16 nar= 2 wide=20 end= 6) cov_nxt=14.0% | 368.5s
-fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=168.00 min=168 max=168 <=166: 0 top= 0 | nds=56.00 0ds=68.00 (cov=24.0 O=16.0 nar=2.0 wide=20.0 g0=0.0 end=6.0) cov_nxt=14.0% avg_c=11.4 | 368.5s
-  seeds: [102015:168]
 --- [3/4] spatial_m5005_elite formal fullmlp_2stage_w16 (101..=105 & 102015) ---
 === Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 102] pcs=187 nds=64 0ds=87 (cov=39 O=17 nar=12 wide=15 end= 4) cov_nxt=21.0% | 496.1s
@@ -15,3 +10,8 @@ fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=168.00 min=168 max=168 <=166: 0 top= 0 
 fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=188.00 min=185 max=191 <=166: 0 top= 0 | nds=64.20 0ds=88.00 (cov=34.2 O=17.6 nar=8.2 wide=23.2 g0=0.0 end=4.8) cov_nxt=19.8% avg_c=12.6 | 649.8s
   seeds: [101:188, 102:187, 103:185, 104:189, 105:191]
 === Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+  [seed 102015] pcs=170 nds=57 0ds=70 (cov=23 O=15 nar= 5 wide=23 end= 4) cov_nxt=16.0% | 356.0s
+fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=170.00 min=170 max=170 <=166: 0 top= 0 | nds=57.00 0ds=70.00 (cov=23.0 O=15.0 nar=5.0 wide=23.0 g0=0.0 end=4.0) cov_nxt=16.0% avg_c=11.0 | 356.0s
+  seeds: [102015:170]
+--- [4/4] Ensemble(BC-4 + spatial_m5005_elite) formal fullmlp_2stage_w16 (101..=105 & 102015) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=5, full_has_mlp=true, ah=64x32) ===
