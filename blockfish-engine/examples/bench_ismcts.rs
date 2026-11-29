@@ -3305,6 +3305,17 @@ fn main() {
         return;
     }
 
+    if mode == "dag20_s4800" {
+        let mut cfg = base_m.clone();
+        cfg.simulations = 4800;
+        cfg.split_tail_preview = false;
+        cfg.use_endgame_solver = true;
+        cfg.use_transposition = true;
+        let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg));
+        summarize("D_noSplit_EG_TransDAG_s4800", &res, wall_s, None);
+        return;
+    }
+
     if mode == "ablate" {
         let mut ref_res: Option<Vec<GameRes>> = None;
         for &(name, split_tail, eg, trans) in &[

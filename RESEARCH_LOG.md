@@ -548,6 +548,10 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
             - **2. `pure_nds_only` Scalar Penalty Test (`ismcts.rs`, `models/spatial_m5005_elite.txt`, `dev20@s1200`)**:
               - `pureNDS=0`: `193.35 [182..202] (P10=188, SD=4.81, cov=18.1%)` | `40cp`: `193.90 (+0.55±1.64, P10=185, SD=7.50, cov=17.4%)` | `80cp`: `195.10 (+1.75±1.52, cov=12.4%)`.
               - Proves a blunt 1-parameter scalar penalty cannot substitute for **learned 2D shape recognition** of which rough boards cleanly convert into `mixed_ds_nds` Doubles — directly motivating **distilling `Flawless_Polaris`'s `800+` Jstris `162..178`-piece replays** via `jstris-replay-reconstructor` + our proven scale-preserving `tau=0.30, val_pres=0.50` pipeline on Colab!
+            - **3. `models/spatial_m5005_elite.txt` `SO-ISMCTS` `s=4800` Scaling Record (`dev20` `30001..=30020`, `top=0.0%`)**:
+              - `s=400: 195.95` → `s=1200: 193.35` → `s=2400: 187.35 [177..199]` → **`s=4800: 186.85 [175..201]`** (`nds=63.65, avg_d=7.48, ps_d=0.99, wall=347.5s, 207 g/hr` — `30018:175, 30001:179, 30009:179`), beating `bc4-mass-legal-m5005` mean (`187.10`) at `40×` lower compute!
+            - **4. Colab Run #31 Pipeline (`scripts/fetch_polaris_replays.py` + `scripts/colab_cmd.sh` + `train_jstris_elite.rs` zero-overlap fix)**:
+              - Fixed `train_jstris_elite.rs` to enforce strict zero-overlap train/val split for any `games_ok >= 2`; prepared `scripts/colab_cmd.sh` for 8-core Colab worker (`notebooks/colab_worker.ipynb`) to politely harvest & verify `Flawless_Polaris` replays, distill `models/spatial_polaris_elite.txt`, and run held-out 33-seed `SO-ISMCTS` + `fullmlp_2stage_w16` (`k=56`) A/B.
 
 ---
 

@@ -585,15 +585,16 @@ fn main() {
 
     let mut train_idx: Vec<usize> = Vec::new();
     let mut val_idx: Vec<usize> = Vec::new();
+    let val_mod = if games_ok >= 10 { 10 } else { games_ok.max(2) };
     for (i, g) in groups.iter().enumerate() {
-        if games_ok >= 10 && g.game_id % 10 == 0 {
+        if games_ok >= 2 && g.game_id % val_mod == 0 {
             val_idx.push(i);
         } else {
             train_idx.push(i);
         }
     }
     if val_idx.is_empty() {
-        val_idx = train_idx.clone();
+        println!("[WARN] games_ok < 2: skipping holdout val_ce (strict zero-overlap enforced)");
     }
     let val_refs: Vec<&StateGroup> = val_idx.iter().map(|&i| &groups[i]).collect();
     println!("Split: train={} states | val={} states | epochs={} lr={} val_pres={} tau={}",
