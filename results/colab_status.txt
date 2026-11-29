@@ -1,17 +1,1 @@
-RUNNING commit=e05c8351 heartbeat=2026-11-29T09:36:00Z cores=8
---- tail /tmp/colab_run.log ---
-  seeds: [101:183, 102:184, 103:183, 104:193, 105:193]
-=== Legal wg5_lin_sweep (models/spatial_polaris195_bc.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=178 nds=60 0ds=78 (cov=34 O=16 nar= 2 wide=23 end= 3) cov_nxt=17.0% | 360.4s
-fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=178.00 min=178 max=178 <=166: 0 top= 0 | nds=60.00 0ds=78.00 (cov=34.0 O=16.0 nar=2.0 wide=23.0 g0=0.0 end=3.0) cov_nxt=17.0% avg_c=12.1 | 360.4s
-  seeds: [102015:178]
---- [3/3] Formal fullmlp_2stage_w16 Ensemble(BC-4 + spatial_polaris195_bc.txt) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 105] pcs=190 nds=65 0ds=90 (cov=25 O=22 nar=10 wide=29 end= 4) cov_nxt=11.0% | 558.9s
-  [seed 102] pcs=181 nds=62 0ds=81 (cov=29 O=17 nar= 9 wide=23 end= 3) cov_nxt=17.0% | 619.9s
-  [seed 103] pcs=185 nds=63 0ds=85 (cov=47 O=10 nar= 9 wide=15 end= 4) cov_nxt=25.0% | 626.1s
-  [seed 104] pcs=190 nds=65 0ds=90 (cov=26 O=19 nar=13 wide=26 end= 6) cov_nxt=16.0% | 638.8s
-  [seed 101] pcs=184 nds=63 0ds=84 (cov=32 O=19 nar= 6 wide=22 end= 5) cov_nxt=21.0% | 666.1s
-fullmlp_2stage_w16_ens2_k56_c25 n= 5 mean=186.00 min=181 max=190 <=166: 0 top= 0 | nds=63.60 0ds=86.00 (cov=31.8 O=17.4 nar=9.4 wide=23.0 g0=0.0 end=4.4) cov_nxt=18.0% avg_c=12.5 | 666.1s
-  seeds: [101:184, 102:181, 103:185, 104:190, 105:190]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+DONE commit=e05c8351 exit=0 finished=2026-11-29T09:37:19Z
