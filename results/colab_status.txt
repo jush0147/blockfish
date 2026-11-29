@@ -1,1 +1,17 @@
-RUNNING commit=69bbd6f8 started=2026-11-29T06:18:28Z cores=8
+RUNNING commit=69bbd6f8 heartbeat=2026-11-29T06:20:29Z cores=8
+--- tail /tmp/colab_run.log ---
+   |                  ^^^^^                          ^^^^^^^^ the same lifetime is hidden here
+   |                  |
+   |                  the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 14.84s
+--- [2/4] BC-4 formal fullmlp_2stage_w16 (101..=105 & 102015) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
