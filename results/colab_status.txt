@@ -1,1 +1,17 @@
-RUNNING commit=4fc5b192 started=2026-11-29T05:51:52Z cores=8
+RUNNING commit=4fc5b192 heartbeat=2026-11-29T05:53:53Z cores=8
+--- tail /tmp/colab_run.log ---
+    = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
+    = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: add the missing argument
+    |
+584 |     assert!(!groups.is_empty(), "no Jstris placements.json found in {jstris_dir}", ...);
+    |                                                                                  +++++
+help: or add a "{}" format string to use the message literally
+    |
+584 |     assert!(!groups.is_empty(), "{}", "no Jstris placements.json found in {jstris_dir}");
+    |                                 +++++
+
+warning: `blockfish` (example "train_jstris_elite") generated 1 warning (run `cargo fix --example "train_jstris_elite" -p blockfish` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 28.54s
+--- [3/4] Fewer than 20 Jstris replays harvested (2); running fallback formal fullmlp_2stage_w16 A/B ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
