@@ -1,4 +1,4 @@
-RUNNING commit=e05c8351 heartbeat=2026-11-29T09:13:44Z cores=8
+RUNNING commit=e05c8351 heartbeat=2026-11-29T09:15:46Z cores=8
 --- tail /tmp/colab_run.log ---
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
 Model: models/spatial_polaris195_bc.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
