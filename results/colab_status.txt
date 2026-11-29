@@ -1,6 +1,5 @@
-RUNNING commit=14c44bc9 heartbeat=2026-11-29T07:54:04Z cores=8
+RUNNING commit=14c44bc9 heartbeat=2026-11-29T07:56:05Z cores=8
 --- tail /tmp/colab_run.log ---
-   |                  the lifetime is elided here
    |
    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
@@ -15,3 +14,4 @@ warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockf
 === Direct Legal REAL-MLP root_pimc ES (opt_pimc) ===
   init=models/spatial_bc4.txt out=models/spatial_pimc_es3.txt dim=49 (16 dense + 32 w3) gens=10 pairs=4 batch_seeds=8 val_seeds=16 w=6 b=14 r=8 lr=0.015 max_secs=2700s
   [INIT val16] mean_ok=189.56 top=0 dt=464.1s
+  [ES gen  1/10] tr_pen=192.48 | dt=2300.3s
