@@ -579,6 +579,18 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - `g7_168 (Pol=168)`: `BC4_s2400 = 173 (+5, nds=58, pnds=23)` | `Elite_s2400 = 187 (+19, nds=64)`
               - **7-Seed Mean**: **Polaris `168.43` (`pnds=18.1, R=10.9`)** vs **`BC4_s2400 = 183.00 (+14.57, pnds=25.7, R=8.0)`** vs **`Elite_s2400 = 186.71 (+18.29)`**.
               - **Diagnostic Synthesis**: Separates seed favorability (`~7.2` pcs: `190.25 -> 183.00`) from true compounding multi-move policy advantage (**`+14.57` pcs, `7/7` losses**, 100% driven by `+7.6` extra `pure_nds` / `+6.0` NDS per game, NOT endgame `R_final`!).
+            - **4. Zero-PIMC Wide 6-Ply Deterministic Beam Falsification (`replay_polaris_seeds --wide-beam`)**:
+              - `BC4_DetBeam_b240_linRerank` on the 7 Polaris seeds: **`187.57` (`+19.14` vs Polaris, `avg_pnds=22.9`)**, worse than `SO-ISMCTS s=2400 (183.00)`; `b120_FULLMLP` first 2 games `190 / 185`. Confirms future-piece uncertainty modeling beyond ply 6 is essential.
+          - **Autonomous `<= 161` Breakthrough Exploration v4.7 (Colab Run #32 + 195-Game Superhuman Polaris Dataset `34,317` Moves, `test20` STRICTLY SEALED)**:
+            - **1. Colab Run #32 (`opt_pimc` v2, Direct 2-Stage FULL-MLP ES with `rem_garbage`)**:
+              - `INIT val16 = 189.56 (top=0, 464s)` → 2 gens (`val16 = 190.31`, `dt = 4541s`), did not beat init; retained `BC-4` (`101..=105: 184.20`, `102015: 168`). Confirms small-batch ES on `fullmlp` is too slow/noisy (`~2200s/gen`).
+            - **2. 197-Replay Polaris Integration & Verification (`scratch/jrr/polaris_197/`)**:
+              - Merged & deduplicated by replay code + canonical `(init_9_holes, first_20_pieces)` fingerprint (`0` seed duplicates, `2` incomplete `ds=1,2` filtered) → **195 unique complete 100L Polaris games (`34,317` moves)**: `min=162, P10=172, med=176, mean=175.98, P90=181, max=185` (`NDS=59.28, pure_nds=21.67, mixed=32.98, R_fin=11.17`).
+              - `195/195` passed completion checks (`125/195` full `VERIFIED`); `FastPlaceGen` exact board match rate **`99.71%`** (`32,110` matched / `92` skipped).
+            - **3. 195-Game Polaris Distillation (`train_jstris_elite.rs`, strict `175`-game train `28,824` states / `20`-game val `3,286` states)**:
+              - **`models/spatial_polaris195_bc.txt`** (`tau=0.30, val_pres=0.50, lr=1.5e-4, mc_w=0.0, 5 epochs`): monotonic `val_ce: 1.1039 -> 1.0057 (-0.0982)`, `top1: 69.78% -> 71.91% (+2.13%)`, `v_drift=0.208`, **`dev20@s400: 196.20 [min=187] -> 195.55 [min=184, nds=67.05, top=0]`** (beating `m5005_elite` `195.95` at `s=400`, still improving at Ep 5!).
+              - `spatial_polaris195_bcmc` (`val_pres=0.25, mc_w=0.05`): `v_drift` inflated to `0.595`, `dev20@s400` regressed `196.20 -> 197.50..199.20` (cleanly rejected).
+              - **Dispatched Colab Run #33** for full 33-seed `SO-ISMCTS s=2400` + `dev20@s4800` + formal `fullmlp_2stage_w16` (`101..=105`, `102015`, standalone + `BC-4` Ensemble).
 
 ---
 

@@ -116,6 +116,7 @@ struct StateGroup {
     game_id: usize,
     weight: f32,
     chosen_idx: usize,
+    mc_rem_pcs: f32,
     cands: Vec<CandFeat>,
 }
 
@@ -389,7 +390,7 @@ fn load_jstris_dataset(dir: &str, bc4: &SpatialValueModel) -> (Vec<StateGroup>, 
         let weight = ((182.0 - n_pcs as f32).max(1.0) / 7.0).clamp(0.5, 3.0);
         let mut bt = BagTracker::new();
 
-        for pl in &pls {
+        for (step_idx, pl) in pls.iter().enumerate() {
             let obs = &pl.observable_at_turn_start;
             let root_board = ascii_to_fast_board(&obs.board_ascii, pl.garbage_height_before_lock);
             let target_board = ascii_to_fast_board(&pl.board_after_clear_before_garbage_ascii, pl.garbage_height_after_clear);
@@ -453,7 +454,8 @@ fn load_jstris_dataset(dir: &str, bc4: &SpatialValueModel) -> (Vec<StateGroup>, 
                 });
             }
             if let Some(ci) = chosen_idx {
-                groups.push(StateGroup { game_id: gid, weight, chosen_idx: ci, cands });
+                let mc_rem_pcs = n_pcs.saturating_sub(step_idx + 1) as f32;
+                groups.push(StateGroup { game_id: gid, weight, chosen_idx: ci, mc_rem_pcs, cands });
             } else {
                 skipped += 1;
             }
@@ -567,6 +569,7 @@ fn main() {
     let lr: f32 = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(1.5e-4);
     let val_pres: f32 = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(0.50);
     let tau: f32 = args.get(7).and_then(|s| s.parse().ok()).unwrap_or(0.30);
+    let mc_weight: f32 = args.get(8).and_then(|s| s.parse().ok()).unwrap_or(0.0);
     let anchor = 1e-3f32;
 
     let mut init_mdl = SpatialValueModel::load_from_file(&base_model).expect("load base model");
@@ -597,8 +600,8 @@ fn main() {
         println!("[WARN] games_ok < 2: skipping holdout val_ce (strict zero-overlap enforced)");
     }
     let val_refs: Vec<&StateGroup> = val_idx.iter().map(|&i| &groups[i]).collect();
-    println!("Split: train={} states | val={} states | epochs={} lr={} val_pres={} tau={}",
-        train_idx.len(), val_refs.len(), epochs, lr, val_pres, tau);
+    println!("Split: train={} states | val={} states | epochs={} lr={} val_pres={} tau={} mc_w={}",
+        train_idx.len(), val_refs.len(), epochs, lr, val_pres, tau, mc_weight);
 
     let (ce0, t10, dr0) = eval_val_set(&mdl, &val_refs, tau);
     let tv0 = Instant::now();
@@ -660,7 +663,14 @@ fn main() {
                     let target_i = if i == g.chosen_idx { 1.0 } else { 0.0 };
                     let d_ce = (target_i - p_i) / tau;
                     let d_pres = 2.0 * val_pres * (vs[i] - g.cands[i].bc4_v) / (k_len as f32);
-                    let d_out = w_s * (d_ce + d_pres);
+                    let d_mc = if mc_weight > 0.0 && i == g.chosen_idx {
+                        let err = vs[i] - g.mc_rem_pcs;
+                        let huber_g = err.clamp(-5.0, 5.0);
+                        mc_weight * huber_g
+                    } else {
+                        0.0
+                    };
+                    let d_out = w_s * (d_ce + d_pres + d_mc);
                     backward_cand(&mdl, &g.cands[i], &zs[i], &a1s[i], &a2s[i], raw_mlps[i], d_out, &mut gbuf);
                 }
             }

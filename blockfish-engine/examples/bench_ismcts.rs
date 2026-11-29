@@ -491,6 +491,23 @@ fn main() {
         return;
     }
 
+    if mode == "single_s2400" {
+        let sims: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2400);
+        let mut cfg = base_m.clone();
+        cfg.simulations = sims;
+        cfg.max_depth = 12;
+        cfg.backup_mode = 1;
+        cfg.split_tail_preview = false;
+        cfg.use_endgame_solver = true;
+        cfg.use_transposition = true;
+        cfg.dag_propagate_parents = true;
+        cfg.cpw_alpha = 0.0;
+        cfg.cpw_tail_alpha = 0.0;
+        let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg));
+        summarize(&format!("SO_ISMCTS_s{}", sims), &res, wall_s, None);
+        return;
+    }
+
     if mode == "nocpw_scale_b1" || mode == "nocpw_scale_b4" {
         let bm: u8 = if mode == "nocpw_scale_b1" { 1 } else { 4 };
         let tag = if bm == 1 { "B1_BellMin" } else { "B4_VisitW" };

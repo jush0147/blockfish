@@ -1253,8 +1253,10 @@ fn main() {
             eval_seeds("fullmlp_2stage_w16_b28_k56_c25", &seeds, &c_m3);
         }
         if which == "fullmlp_2stage_w16_ens2" {
-            let mut sm2 = SpatialValueModel::load_from_file("models/spatial_m5005_elite.txt")
-                .expect("load models/spatial_m5005_elite.txt");
+            let ens2_path = std::env::var("ENS2_MODEL")
+                .unwrap_or_else(|_| "models/spatial_m5005_elite.txt".to_string());
+            let mut sm2 = SpatialValueModel::load_from_file(&ens2_path)
+                .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
             sm2.prepare_fast();
             let mut c_m3 = c_base.clone();
             c_m3.spatial_model = Some(sm_full.clone());
