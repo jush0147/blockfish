@@ -1,4 +1,4 @@
-RUNNING commit=e05c8351 heartbeat=2026-11-29T09:03:37Z cores=8
+RUNNING commit=e05c8351 heartbeat=2026-11-29T09:05:38Z cores=8
 --- tail /tmp/colab_run.log ---
 
 SO_ISMCTS_s2400          n= 5/ 5 top= 0.0% mean=191.40 [176..205] nds=65.40 cov=16.6% | wall= 23.1s g/hr= 778.4 st/hr=  148980 | avg_d=6.97 ps_d=0.81 eg= 7.0 tr=260.0
