@@ -221,6 +221,15 @@ fn main() {
     let mut ds_expert_disagree = 0i64;
     let mut ds_bc4_disagree = 0i64;
 
+    let mut m_diff_sum = [0.0f64; DENSE_DIM];
+    let mut m_diff_sq = [0.0f64; DENSE_DIM];
+    let mut m_disagree_n = 0usize;
+    let mut m_nds_exp = 0i64;
+    let mut m_nds_mcts = 0i64;
+    let mut m_ds_exp = 0i64;
+    let mut m_ds_mcts = 0i64;
+    let mut g_le3_cnt = 0usize;
+
     for path in &paths {
         let raw = fs::read_to_string(path).expect("read placements");
         let pls: Vec<Placement> = serde_json::from_str(&raw).expect("parse placements");
@@ -340,6 +349,9 @@ fn main() {
                 next_bag_mask: Some(bag_mask),
             };
             let target_fp = places[mi];
+            if pl.garbage_height_before_lock <= 3 && pl.lines_remaining_before > pl.garbage_height_before_lock {
+                g_le3_cnt += 1;
+            }
             let r_b = mcts.search_with_ctx(&snap, ctx, &cfg_bc4);
             if let Some(bfp) = r_b.best_place {
                 let mut bb = root_board;
@@ -352,6 +364,29 @@ fn main() {
                 {
                     bc4_mcts_top1 += 1;
                     g_bc4_mcts += 1;
+                } else {
+                    m_disagree_n += 1;
+                    m_nds_exp += (exp_l - exp_ds) as i64;
+                    m_nds_mcts += (bl - bds) as i64;
+                    m_ds_exp += exp_ds as i64;
+                    m_ds_mcts += bds as i64;
+                    let rem_m = pl.lines_remaining_before.saturating_sub(bds as u16);
+                    let (held_m, qs_m) = if hold0.is_some() {
+                        if bfp.did_hold { (cur0, 1usize) } else { (hold0, 1usize) }
+                    } else if bfp.did_hold {
+                        (cur0, 2usize)
+                    } else {
+                        (None, 1usize)
+                    };
+                    let rv_m = if qs_m < vis_q.len() { &vis_q[qs_m..] } else { &[] };
+                    let ih_m = held_m.or_else(|| rv_m.first().copied());
+                    let av_m = avail_mask_from_vis(held_m, rv_m, bag_mask);
+                    extract_spatial_features_ex(&bb, rem_m, ih_m, av_m, false, &mut active_buf, &mut dense_buf);
+                    for j in 0..DENSE_DIM {
+                        let d = (exp_dense[j] - dense_buf[j]) as f64;
+                        m_diff_sum[j] += d;
+                        m_diff_sq[j] += d * d;
+                    }
                 }
             }
             if r_b.root_candidates.iter().any(|c| {
@@ -429,6 +464,34 @@ fn main() {
         feats.sort_by(|a, b| b.2.abs().partial_cmp(&a.2.abs()).unwrap());
         println!("  Top 15 Systematic Feature Shifts (Expert_162_167 - BC4_1ply):");
         for &(j, m, z) in feats.iter().take(15) {
+            println!("    dense[{j:2}] {:<22}: diff={m:+8.3}  (z={z:+6.2})", feat_name(j));
+        }
+    }
+
+    if m_disagree_n > 0 {
+        let mn = m_disagree_n as f64;
+        println!(
+            "\n=== SO-ISMCTS s=1200 vs POLARIS DISAGREEMENT X-RAY (n={m_disagree_n} states, g<=3_unspawned_states={g_le3_cnt}/{reachable_moves}) ==="
+        );
+        println!(
+            "  Immediate clears on MCTS disagreement: Expert DS={:.3}/mv NDS={:.3}/mv | MCTS DS={:.3}/mv NDS={:.3}/mv",
+            m_ds_exp as f64 / mn,
+            m_nds_exp as f64 / mn,
+            m_ds_mcts as f64 / mn,
+            m_nds_mcts as f64 / mn,
+        );
+        let mut mfeats: Vec<(usize, f64, f64)> = Vec::new();
+        for j in 0..DENSE_DIM {
+            let m = m_diff_sum[j] / mn;
+            let var = (m_diff_sq[j] / mn - m * m).max(0.0);
+            let se = (var / mn).sqrt();
+            if se > 1e-6 {
+                mfeats.push((j, m, m / se));
+            }
+        }
+        mfeats.sort_by(|a, b| b.2.abs().partial_cmp(&a.2.abs()).unwrap());
+        println!("  Top 12 Systematic Feature Shifts (Polaris - SO_ISMCTS_s1200):");
+        for &(j, m, z) in mfeats.iter().take(12) {
             println!("    dense[{j:2}] {:<22}: diff={m:+8.3}  (z={z:+6.2})", feat_name(j));
         }
     }

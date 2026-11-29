@@ -550,8 +550,16 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - Proves a blunt 1-parameter scalar penalty cannot substitute for **learned 2D shape recognition** of which rough boards cleanly convert into `mixed_ds_nds` Doubles — directly motivating **distilling `Flawless_Polaris`'s `800+` Jstris `162..178`-piece replays** via `jstris-replay-reconstructor` + our proven scale-preserving `tau=0.30, val_pres=0.50` pipeline on Colab!
             - **3. `models/spatial_m5005_elite.txt` `SO-ISMCTS` `s=4800` Scaling Record (`dev20` `30001..=30020`, `top=0.0%`)**:
               - `s=400: 195.95` → `s=1200: 193.35` → `s=2400: 187.35 [177..199]` → **`s=4800: 186.85 [175..201]`** (`nds=63.65, avg_d=7.48, ps_d=0.99, wall=347.5s, 207 g/hr` — `30018:175, 30001:179, 30009:179`), beating `bc4-mass-legal-m5005` mean (`187.10`) at `40×` lower compute!
-            - **4. Colab Run #31 Pipeline (`scripts/fetch_polaris_replays.py` + `scripts/colab_cmd.sh` + `train_jstris_elite.rs` zero-overlap fix)**:
-              - Fixed `train_jstris_elite.rs` to enforce strict zero-overlap train/val split for any `games_ok >= 2`; prepared `scripts/colab_cmd.sh` for 8-core Colab worker (`notebooks/colab_worker.ipynb`) to politely harvest & verify `Flawless_Polaris` replays, distill `models/spatial_polaris_elite.txt`, and run held-out 33-seed `SO-ISMCTS` + `fullmlp_2stage_w16` (`k=56`) A/B.
+            - **4. Colab Run #31 Pipeline (`scripts/colab_cmd.sh` + `train_jstris_elite.rs` zero-overlap fix)**:
+              - Confirmed `jstris.jezevec10.com` returns `HTTP/2 403` (`cf-mitigated: challenge`, Cloudflare Managed Challenge) on both VM and Colab (`0` new replays auto-fetched; unverified scraper removed).
+              - **Colab `fullmlp_2stage_w16` (`k=56`) Formal Verification**: Reproduced **`BC-4` `101..=105 = 184.20 [176..193]`** (`554.7s`) AND **`seed 102015 = 168 (nds=56)`** (`368.5s` vs original `547.4s` — **`1.49×` free speedup with bit-identical play across all 6 seeds!**). `spatial_m5005_elite` in `fullmlp_2stage_w16`: `101..=105 = 188.00 [185..191]`, `102015 = 170 (nds=57)`; `Ensemble(BC-4 + m5005_elite)` running on Colab.
+          - **Autonomous `<= 161` Breakthrough Exploration v4.4 (7 Reconstructed Jstris `<175` Replays: `162, 167, 168, 169, 169, 169, 175`, `test20` STRICTLY SEALED)**:
+            - **1. 7-Game (`1,179` moves) `SO-ISMCTS s=1200` vs `Flawless_Polaris` Disagreement Audit (`examples/audit_jstris_162.rs`)**:
+              - `FastPlaceGen` reachability: **`1,173/1,179` (`99.49%`)** (`polaris_1,3,4` had 1ms clock diff & 1 unreachable lock each).
+              - Policy agreement: `1-ply BC-4 = 74.0%`, `SO-ISMCTS s=1200 BC-4 = 85.4%` (`99.1%` in top-16), **`SO-ISMCTS s=1200 m5005_elite = 85.8%`** (`1,006/1,173`).
+              - **Key Discovery (`SO-ISMCTS` disagreement `n=171`, OPPOSITE of 1-ply `BC-4`)**: On `SO-ISMCTS` disagreements, **Polaris clears MORE immediate garbage (`DS = 0.427/mv` vs `SO-ISMCTS 0.257/mv`, `rem_garbage: -0.170, z = -3.32`)**, accepting `+0.222` temporary `covered_holes (z = +2.87)` to clear the active garbage row immediately rather than delaying downstacking. Jstris `g<=3` (unspawned) occurred on only `32/1,173` (`2.7%`) of moves.
+            - **2. 6-Game Zero-Overlap Distillation Check (`train_jstris_elite.rs`, `954` train / `152` val)**:
+              - `dev20@s400` dipped `196.20 -> 193.85 (v_drift=0.077)`, but 33-seed `SO-ISMCTS s=2400` did NOT generalize (`dev20=191.30`, `Val8=193.00`, `101..=105=187.40`, pooled `191.12` vs `BC-4 189.97` & `m5005_elite 188.48`) — confirming `6` games (`954` states) is too small for `1591`-sparse + `64×32`-MLP fine-tuning without overfitting.
 
 ---
 
