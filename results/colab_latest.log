@@ -1,11 +1,17 @@
 ================================================================
- Colab Run #30-CPU: Pure BC-4 1-Ply Prior in Formal fullmlp_w16
-                    Opt-in root_step1_prior_pct (0 vs 8 vs 15, exact x100 scale)
-                    Validated on 40 fresh 5-ply seeds (-3.33 +/- 1.57, 95%CI=[-6.40,-0.25])
-                    Strict Same-Binary 5-Seed A/B (101..=105)
+ Colab Run #31-CPU: Flawless_Polaris Jstris Elite Distillation
+                    + 2-Stage FULL-MLP w=16 Validation
+                    (test20 40001..=40020 STRICTLY SEALED)
  Cores: 8 | RAM: 50Gi
 ================================================================
---- [0/2] Running library unit tests ---
+--- [0/4] Cloning jstris-replay-reconstructor@35eb0f5 ---
+--- [1/4] Polite Harvest of Flawless_Polaris 100L Replays (<=180 pcs) ---
+[builtin] sample_100l_cheese_replay.txt: verified=True pcs=162
+[builtin] sample_100l_cheese_replay_2.txt: verified=True pcs=167
+[INFO] No more replay links on page 1.
+=== Harvest complete: kept_verified=0, skipped=0, out_dir=/tmp/polaris_replays ===
+Verified Jstris placements.json count: 2
+--- [2/4] Building Release Binaries ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -17,291 +23,47 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded red_union_find v0.2.5
-  Downloaded const-cstr v0.3.0
-  Downloaded memchr v2.3.4
-  Downloaded thiserror v1.0.22
-  Downloaded argh v0.1.4
-  Downloaded unicode-xid v0.2.1
-  Downloaded pkg-config v0.3.19
-  Downloaded humantime v1.3.0
-  Downloaded serde v1.0.118
-  Downloaded autocfg v1.0.1
-  Downloaded env_logger v0.7.1
-  Downloaded lazy_static v1.4.0
-  Downloaded rand_chacha v0.2.2
-  Downloaded syn v1.0.48
-  Downloaded regex v1.4.2
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded heck v0.3.1
-  Downloaded sdl2 v0.35.2
-  Downloaded argh_derive v0.1.4
-  Downloaded log v0.4.11
-  Downloaded unicode-segmentation v1.7.1
-  Downloaded yeslogic-fontconfig-sys v2.11.1
-  Downloaded thread_local v1.0.1
-  Downloaded num-traits v0.2.14
-  Downloaded regex-syntax v0.6.21
-  Downloaded cfg-if v0.1.10
-  Downloaded proc-macro2 v1.0.24
-  Downloaded rand v0.7.3
-  Downloaded quote v1.0.7
-  Downloaded aho-corasick v0.7.15
-  Downloaded rand_core v0.5.1
-  Downloaded fontconfig v0.2.0
-  Downloaded version-compare v0.1.0
-  Downloaded itoa v0.4.6
-  Downloaded serde_derive v1.0.118
-  Downloaded termcolor v1.1.1
-  Downloaded num-integer v0.1.44
-  Downloaded quick-error v1.2.3
-  Downloaded bitflags v1.2.1
-  Downloaded rand_pcg v0.2.1
-  Downloaded argh_shared v0.1.4
   Downloaded getrandom v0.1.15
-  Downloaded serde_json v1.0.60
-  Downloaded atty v0.2.14
-  Downloaded thiserror-impl v1.0.22
+  Downloaded cfg-if v0.1.10
+  Downloaded autocfg v1.0.1
+  Downloaded ppv-lite86 v0.2.10
+  Downloaded rand_core v0.5.1
+  Downloaded num-integer v0.1.44
   Downloaded ryu v1.0.5
-  Downloaded pretty_env_logger v0.4.0
-  Downloaded sdl2-sys v0.35.2
-  Downloaded cfg-if v1.0.0
+  Downloaded unicode-xid v0.2.1
+  Downloaded itoa v0.4.6
+  Downloaded rand_chacha v0.2.2
+  Downloaded rand_pcg v0.2.1
+  Downloaded red_union_find v0.2.5
+  Downloaded thiserror-impl v1.0.22
+  Downloaded thiserror v1.0.22
+  Downloaded quote v1.0.7
+  Downloaded log v0.4.11
+  Downloaded serde_derive v1.0.118
+  Downloaded num-traits v0.2.14
+  Downloaded proc-macro2 v1.0.24
+  Downloaded serde v1.0.118
+  Downloaded serde_json v1.0.60
+  Downloaded rand v0.7.3
+  Downloaded syn v1.0.48
   Downloaded libc v0.2.119
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
-   Compiling syn v1.0.48
    Compiling libc v0.2.119
+   Compiling syn v1.0.48
    Compiling cfg-if v0.1.10
    Compiling getrandom v0.1.15
    Compiling autocfg v1.0.1
    Compiling serde_derive v1.0.118
-   Compiling ryu v1.0.5
    Compiling serde v1.0.118
+   Compiling ryu v1.0.5
    Compiling serde_json v1.0.60
    Compiling ppv-lite86 v0.2.10
-   Compiling itoa v0.4.6
    Compiling log v0.4.11
+   Compiling itoa v0.4.6
    Compiling num-traits v0.2.14
    Compiling num-integer v0.1.44
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
-warning: unused import: `Input`
- --> blockfish-engine/src/ai/fast.rs:4:25
-  |
-4 |     BasicMatrix, Color, Input, Orientation,
-  |                         ^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
-warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/matrix.rs:41:15
-   |
-41 |     std::u16::MAX.overflowing_shl(cols.into()).0
-   |               ^^^
-   |
-   = note: `#[warn(deprecated)]` on by default
-
-warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/matrix.rs:46:15
-   |
-46 |     std::u16::MAX
-   |               ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-  --> blockfish-engine/src/place.rs:27:30
-   |
-27 |             idx: std::usize::MAX,
-   |                              ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:169:36
-    |
-169 |     let mut global_min = std::i64::MAX;
-    |                                    ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:361:57
-    |
-361 |             handle.suggestion(MoveId::n(6), std::usize::MAX),
-    |                                                         ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/analysis.rs:368:57
-    |
-368 |             handle.suggestion(MoveId::n(7), std::usize::MAX),
-    |                                                         ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/b_star.rs:195:67
-    |
-195 |             .min_by_key(|&i| self.lvls[i].peek().map_or(std::i64::MAX, |n| n.f))
-    |                                                                   ^^^
-
-warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/b_star.rs:206:75
-    |
-206 |                 let best = self.move_best.entry(m_id).or_insert(std::i64::MAX);
-    |                                                                           ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/eval.rs:118:32
-    |
-118 |     let mut idx0 = std::usize::MAX;
-    |                                ^^^
-
-warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
-   --> blockfish-engine/src/ai/eval.rs:121:31
-    |
-121 |         if idx0 < std::usize::MAX {
-    |                               ^^^
-
-warning: variable does not need to be mutable
-   --> blockfish-engine/src/ai/fast.rs:338:13
-    |
-338 |         let mut shapes_opt: [Option<FastShape>; 7] = [None, None, None, None, None, None, None];
-    |             ----^^^^^^^^^^
-    |             |
-    |             help: remove this `mut`
-    |
-    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
-
-warning: hiding a lifetime that's elided elsewhere is confusing
-  --> blockfish-engine/src/shape.rs:16:18
-   |
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef> {
-   |                  ^^^^^                          ^^^^^^^^ the same lifetime is hidden here
-   |                  |
-   |                  the lifetime is elided here
-   |
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
-   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
-help: use `'_` for type paths
-   |
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
-   |                                                         ++++
-
-warning: `blockfish` (lib test) generated 13 warnings (run `cargo fix --lib -p blockfish --tests` to apply 3 suggestions)
-    Finished `test` profile [optimized + debuginfo] target(s) in 25.82s
-     Running unittests src/lib.rs (target/debug/build/block-stacker/9c1fcd1d27d2c47f/out/block_stacker-9c1fcd1d27d2c47f)
-
-running 4 tests
-test ruleset::test::test_rotate_coord ... ok
-test stacker::test::test_prng ... ok
-test ruleset::test::test_normalize_rot ... ok
-test ruleset::test::test_guideline_o_kicks ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-     Running unittests src/lib.rs (target/debug/build/blockfish/bfa3221ca6a33ef7/out/blockfish-bfa3221ca6a33ef7)
-
-running 69 tests
-test ai::analysis::test::test_analysis_cmp ... ok
-test ai::analysis::test::test_analysis_all_suggestions ... ok
-test ai::analysis::test::test_analysis_poll ... ok
-test ai::analysis::test::test_analysis_is_send ... ok
-test ai::analysis::test::test_analysis_wait ... ok
-test ai::analysis::test::test_analysis_statistics ... ok
-test ai::analysis::test::test_analysis_suggestion ... ok
-test ai::eval::test::test_covered_hole_0 ... ok
-test ai::beam::test::test_bag_tracker_matches_7bag_invariants ... ok
-test ai::eval::test::test_covered_hole_2 ... ok
-test ai::eval::test::test_covered_holes ... ok
-test ai::eval::test::test_intersecting_ranges ... ok
-test ai::eval::test::test_i_deps_1 ... ok
-test ai::eval::test::test_negative_spaces_1 ... ok
-test ai::eval::test::test_covered_hole_1 ... ok
-test ai::eval::test::test_negative_spaces_2 ... ok
-test ai::eval::test::test_negative_spaces_3 ... ok
-test ai::eval::test::test_negative_spaces_all_clear ... ok
-test ai::ordered_policy::tests::test_all_seven_pieces_compat_features_match_fast_color_idx ... ok
-test ai::ordered_policy::tests::test_ordered_policy_sequence_sensitivity_and_queue_blind_invariance ... ok
-test ai::ordered_policy::tests::test_ordered_policy_analytical_gradient_matches_finite_diff ... ok
-test ai::ordered_policy::tests::test_ordered_policy_zero_future_peeking_beyond_p5 ... ok
-test ai::state::test::test_state_nearly_empty_queue ... ok
-test ai::state::test::test_state_use_hold ... ok
-test ai::state::test::test_state_operations ... ok
-test common::test::test_parse_color ... ok
-test ai::beam::test::test_eval_core_ex_ensemble2_uses_both_models ... ok
-test common::test::test_all_orientations ... ok
-test common::test::test_sizeof ... ok
-test config::test::test_parse_config ... ok
-test config::test::test_display_config ... ok
-test config::test::test_parse_params ... ok
-test finesse::test::test_o_finesse ... ok
-test finesse::test::test_ord_kpp ... ok
-test matrix::test::test_bm_blit ... ok
-test matrix::test::test_bm_gaps ... ok
-test matrix::test::test_bm_get ... ok
-test matrix::test::test_bm_macro ... ok
-test matrix::test::test_bm_overlaps ... ok
-test matrix::test::test_bm_overlaps_oob ... ok
-test matrix::test::test_bm_sift ... ok
-test matrix::test::test_bm_set ... ok
-test matrix::test::test_remove_rows ... ok
-test matrix::test::test_insert_empty_bottom_row ... ok
-test place::test::test_lspeen ... ok
-test place::test::test_overlapping_placements ... ok
-test place::test::test_pierce ... ok
-test place::test::test_place_input ... ok
-test place::test::test_placements_idx ... ok
-test place::test::test_placements_w_hold ... ok
-test place::test::test_s_spin_triple ... ok
-test ai::fast_eval::test::test_fast_piece_estimate_matches_legacy ... ok
-test place::test::test_s_spin_triple_overhangless ... ok
-test place::test::test_tspeen ... ok
-test place::test::test_tuck_ambiguous ... ok
-test place::test::test_tuck_easy ... ok
-test place::test::test_tuck_double_sd ... ok
-test shape::test::test_normalize ... ok
-test finesse::test::test_s_finesse ... ok
-test shape::test::test_parse_kick ... ok
-test shape::test::test_normalize_coords ... ok
-test shape::test::test_srs_col_range ... ok
-test shape::test::test_srs_peak ... ok
-test shape::test::test_srs_peak_cheese ... ok
-test shape::test::test_srs_peak_o ... ok
-test ai::fast::test::test_fast_places_match_place_finder ... ok
-test ai::spatial_val::tests::test_spatial_feature_invariants_and_fast_folding ... ok
-test ai::beam::test::test_beam_search_outputs_valid_inputs ... ok
-test ai::beam::test::test_fog_spawn_bag_det_and_endgame_solver ... ok
-
-test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.57s
-
---- [1/2] Building bench_legal (release) ---
-warning: unused build dependency `fontconfig`
-  --> blockfish-client/Cargo.toml:29:1
-   |
-29 | fontconfig = "0.2"
-   | ^^^^^^^^^^^^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `fontconfig`
-warning: `blockfish-client` (manifest) generated 1 warning
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling syn v1.0.48
-   Compiling libc v0.2.119
-   Compiling getrandom v0.1.15
-   Compiling cfg-if v0.1.10
-   Compiling autocfg v1.0.1
-   Compiling serde_derive v1.0.118
-   Compiling ryu v1.0.5
-   Compiling serde v1.0.118
-   Compiling ppv-lite86 v0.2.10
-   Compiling serde_json v1.0.60
-   Compiling log v0.4.11
-   Compiling itoa v0.4.6
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
    Compiling quote v1.0.7
    Compiling rand_core v0.5.1
    Compiling rand_chacha v0.2.2
@@ -373,9 +135,9 @@ warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` ass
     |                               ^^^
 
 warning: variable does not need to be mutable
-   --> blockfish-engine/src/ai/fast.rs:338:13
+   --> blockfish-engine/src/ai/fast.rs:342:13
     |
-338 |         let mut shapes_opt: [Option<FastShape>; 7] = [None, None, None, None, None, None, None];
+342 |         let mut shapes_opt: [Option<FastShape>; 7] = [None, None, None, None, None, None, None];
     |             ----^^^^^^^^^^
     |             |
     |             help: remove this `mut`
@@ -398,28 +160,45 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.64s
+warning: panic message contains an unused formatting placeholder
+   --> blockfish-engine/examples/train_jstris_elite.rs:584:69
+    |
+584 |     assert!(!groups.is_empty(), "no Jstris placements.json found in {jstris_dir}");
+    |                                                                     ^^^^^^^^^^^^
+    |
+    = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
+    = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
+    = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: add the missing argument
+    |
+584 |     assert!(!groups.is_empty(), "no Jstris placements.json found in {jstris_dir}", ...);
+    |                                                                                  +++++
+help: or add a "{}" format string to use the message literally
+    |
+584 |     assert!(!groups.is_empty(), "{}", "no Jstris placements.json found in {jstris_dir}");
+    |                                 +++++
 
---- [2/2] Running strict same-binary fullmlp_w16 step1_prior A/B (5 seeds 101..=105) ---
-  [seed 103] pcs=176 nds=59 0ds=76 (cov=25 O=19 nar= 7 wide=19 end= 6) cov_nxt=12.0% | 1018.8s
-  [seed 102] pcs=184 nds=62 0ds=84 (cov=24 O=20 nar= 7 wide=30 end= 3) cov_nxt=15.0% | 1051.0s
-  [seed 104] pcs=188 nds=64 0ds=88 (cov=24 O=21 nar=11 wide=28 end= 4) cov_nxt=18.0% | 1107.7s
-  [seed 101] pcs=180 nds=61 0ds=80 (cov=25 O=19 nar= 9 wide=24 end= 3) cov_nxt=17.0% | 1135.7s
-  [seed 105] pcs=193 nds=66 0ds=93 (cov=27 O=21 nar= 9 wide=34 end= 2) cov_nxt=13.0% | 1153.7s
-fullmlp_w16_BASE_p0        n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.40 0ds=84.20 (cov=25.0 O=20.0 nar=8.6 wide=27.0 g0=0.0 end=3.6) cov_nxt=15.0% avg_c=12.4 | 1153.7s
-  seeds: [101:180, 102:184, 103:176, 104:188, 105:193]
-  [seed 103] pcs=177 nds=59 0ds=77 (cov=24 O=18 nar= 6 wide=25 end= 4) cov_nxt=17.0% | 975.0s
-  [seed 105] pcs=189 nds=64 0ds=89 (cov=34 O=18 nar=12 wide=21 end= 4) cov_nxt=19.0% | 1061.5s
-  [seed 102] pcs=182 nds=62 0ds=82 (cov=18 O=21 nar=12 wide=27 end= 4) cov_nxt=10.0% | 1063.9s
-  [seed 104] pcs=189 nds=64 0ds=89 (cov=32 O=17 nar=12 wide=23 end= 5) cov_nxt=18.0% | 1100.0s
-  [seed 101] pcs=186 nds=64 0ds=86 (cov=32 O=18 nar= 7 wide=25 end= 4) cov_nxt=18.0% | 1162.7s
-fullmlp_w16_step1_p08      n= 5 mean=184.60 min=177 max=189 <=166: 0 top= 0 | nds=62.60 0ds=84.60 (cov=28.0 O=18.4 nar=9.8 wide=24.2 g0=0.0 end=4.2) cov_nxt=16.4% avg_c=12.2 | 1162.7s
-  seeds: [101:186, 102:182, 103:177, 104:189, 105:189]
-  [seed 103] pcs=178 nds=59 0ds=78 (cov=31 O=15 nar= 4 wide=26 end= 2) cov_nxt=17.0% | 1019.6s
-  [seed 101] pcs=187 nds=64 0ds=87 (cov=24 O=19 nar= 7 wide=32 end= 5) cov_nxt=17.0% | 1044.5s
-  [seed 104] pcs=180 nds=60 0ds=80 (cov=33 O=17 nar= 7 wide=19 end= 4) cov_nxt=18.0% | 1055.4s
-  [seed 105] pcs=192 nds=66 0ds=92 (cov=23 O=23 nar=14 wide=28 end= 4) cov_nxt=16.0% | 1137.4s
-  [seed 102] pcs=194 nds=67 0ds=94 (cov=36 O=20 nar= 7 wide=28 end= 3) cov_nxt=18.0% | 1227.6s
-fullmlp_w16_step1_p15      n= 5 mean=186.20 min=178 max=194 <=166: 0 top= 0 | nds=63.20 0ds=86.20 (cov=29.4 O=18.8 nar=7.8 wide=26.6 g0=0.0 end=3.6) cov_nxt=17.2% avg_c=12.0 | 1227.6s
-  seeds: [101:187, 102:194, 103:178, 104:180, 105:192]
-=== Colab Run #30-CPU COMPLETE ===
+warning: `blockfish` (example "train_jstris_elite") generated 1 warning (run `cargo fix --example "train_jstris_elite" -p blockfish` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 28.54s
+--- [3/4] Fewer than 20 Jstris replays harvested (2); running fallback formal fullmlp_2stage_w16 A/B ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=176 nds=59 0ds=76 (cov=25 O=19 nar= 7 wide=19 end= 6) cov_nxt=12.0% | 452.1s
+  [seed 104] pcs=184 nds=63 0ds=84 (cov=21 O=20 nar= 7 wide=30 end= 6) cov_nxt=16.0% | 483.5s
+  [seed 102] pcs=184 nds=62 0ds=84 (cov=24 O=20 nar= 7 wide=30 end= 3) cov_nxt=15.0% | 499.5s
+  [seed 101] pcs=184 nds=63 0ds=84 (cov=30 O=19 nar= 7 wide=23 end= 5) cov_nxt=21.0% | 568.7s
+  [seed 105] pcs=193 nds=66 0ds=93 (cov=27 O=21 nar= 9 wide=34 end= 2) cov_nxt=13.0% | 577.7s
+fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.60 0ds=84.20 (cov=25.4 O=19.8 nar=7.4 wide=27.2 g0=0.0 end=4.4) cov_nxt=15.4% avg_c=12.4 | 577.7s
+  seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
+=== Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=185 nds=63 0ds=85 (cov=37 O=14 nar= 6 wide=24 end= 4) cov_nxt=20.0% | 507.0s
+  [seed 102] pcs=187 nds=64 0ds=87 (cov=39 O=17 nar=12 wide=15 end= 4) cov_nxt=21.0% | 539.0s
+  [seed 104] pcs=189 nds=64 0ds=89 (cov=36 O=19 nar= 7 wide=22 end= 5) cov_nxt=20.0% | 587.3s
+  [seed 101] pcs=188 nds=65 0ds=88 (cov=28 O=20 nar=11 wide=23 end= 6) cov_nxt=20.0% | 591.2s
+  [seed 105] pcs=191 nds=65 0ds=91 (cov=31 O=18 nar= 5 wide=32 end= 5) cov_nxt=18.0% | 615.1s
+fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=188.00 min=185 max=191 <=166: 0 top= 0 | nds=64.20 0ds=88.00 (cov=34.2 O=17.6 nar=8.2 wide=23.2 g0=0.0 end=4.8) cov_nxt=19.8% avg_c=12.6 | 615.1s
+  seeds: [101:188, 102:187, 103:185, 104:189, 105:191]
+=== Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+  [seed 102015] pcs=170 nds=57 0ds=70 (cov=23 O=15 nar= 5 wide=23 end= 4) cov_nxt=16.0% | 355.2s
+fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=170.00 min=170 max=170 <=166: 0 top= 0 | nds=57.00 0ds=70.00 (cov=23.0 O=15.0 nar=5.0 wide=23.0 g0=0.0 end=4.0) cov_nxt=16.0% avg_c=11.0 | 355.2s
+  seeds: [102015:170]
+=== Colab Run #31-CPU COMPLETE ===
