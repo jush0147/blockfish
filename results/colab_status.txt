@@ -1,1 +1,17 @@
-RUNNING commit=26de2425 started=2026-11-29T11:18:12Z cores=8
+RUNNING commit=26de2425 heartbeat=2026-11-29T11:20:13Z cores=8
+--- tail /tmp/colab_run.log ---
+   |                  the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 20.97s
+--- [1/2] Deep SO-ISMCTS s=12,000 Scaling (m5005_elite & BC-4) ---
+=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
+Model: models/spatial_m5005_elite.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
+
