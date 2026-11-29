@@ -1,4 +1,4 @@
-RUNNING commit=e05c8351 heartbeat=2026-11-29T09:21:50Z cores=8
+RUNNING commit=e05c8351 heartbeat=2026-11-29T09:23:51Z cores=8
 --- tail /tmp/colab_run.log ---
 --- [2/3] Formal fullmlp_2stage_w16 Held-Out Evaluation: spatial_polaris195_bc.txt ---
 === Legal wg5_lin_sweep (models/spatial_polaris195_bc.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
