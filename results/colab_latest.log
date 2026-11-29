@@ -1,14 +1,12 @@
 ================================================================
- Colab Run #33-CPU: 195-Game Superhuman Polaris Distillation
-                    (models/spatial_polaris195_bc.txt, 32,110 moves,
-                     strict 175-train / 20-val game split)
-                    [1] 33-Seed SO-ISMCTS s=2400 + dev20@s4800
-                    [2] Formal fullmlp_2stage_w16 (101..=105 & 102015)
-                    [3] Ensemble(BC-4 + polaris195_bc) fullmlp_2stage_w16
+ Colab Run #34-CPU: [1] Deep SO-ISMCTS s=12,000 Scaling (dev20 & 101..=105)
+                        for spatial_m5005_elite.txt & spatial_bc4.txt
+                    [2] Exact 7-Seed Polaris Litmus Test with
+                        BC-4 fullmlp_2stage_w16 (parallel across 8 cores!)
                     (test20 40001..=40020 STRICTLY SEALED)
  Cores: 8 | RAM: 50Gi
 ================================================================
---- [0/3] Building bench_ismcts & bench_legal (release) ---
+--- [0/2] Building bench_ismcts & replay_polaris_seeds (release) ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -18,7 +16,58 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded cfg-if v0.1.10
+  Downloaded getrandom v0.1.15
+  Downloaded autocfg v1.0.1
+  Downloaded itoa v0.4.6
+  Downloaded rand_chacha v0.2.2
+  Downloaded red_union_find v0.2.5
+  Downloaded thiserror-impl v1.0.22
+  Downloaded unicode-xid v0.2.1
+  Downloaded rand_pcg v0.2.1
+  Downloaded thiserror v1.0.22
+  Downloaded rand_core v0.5.1
+  Downloaded quote v1.0.7
+  Downloaded num-traits v0.2.14
+  Downloaded ppv-lite86 v0.2.10
+  Downloaded proc-macro2 v1.0.24
+  Downloaded log v0.4.11
+  Downloaded num-integer v0.1.44
+  Downloaded ryu v1.0.5
+  Downloaded serde_derive v1.0.118
+  Downloaded serde v1.0.118
+  Downloaded rand v0.7.3
+  Downloaded serde_json v1.0.60
+  Downloaded syn v1.0.48
+  Downloaded libc v0.2.119
+   Compiling proc-macro2 v1.0.24
+   Compiling unicode-xid v0.2.1
+   Compiling libc v0.2.119
+   Compiling syn v1.0.48
+   Compiling autocfg v1.0.1
+   Compiling cfg-if v0.1.10
+   Compiling getrandom v0.1.15
+   Compiling serde_derive v1.0.118
+   Compiling ryu v1.0.5
+   Compiling serde v1.0.118
+   Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
+   Compiling itoa v0.4.6
+   Compiling log v0.4.11
+   Compiling num-traits v0.2.14
+   Compiling num-integer v0.1.44
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+   Compiling quote v1.0.7
+   Compiling rand_core v0.5.1
+   Compiling rand_chacha v0.2.2
+   Compiling rand_pcg v0.2.1
+   Compiling rand v0.7.3
+   Compiling red_union_find v0.2.5
+   Compiling thiserror-impl v1.0.22
+   Compiling thiserror v1.0.22
+   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -106,87 +155,36 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: unused variable: `e`
-    --> blockfish-engine/examples/bench_legal.rs:1259:34
-     |
-1259 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-help: string interpolation only works in `format!` invocations
-     |
-1259 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
-     |                                            ++++++++                       +
-help: if this is intentional, prefix it with an underscore
-     |
-1259 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
-     |                                  +
-
-warning: panic message contains unused formatting placeholders
-    --> blockfish-engine/examples/bench_legal.rs:1259:50
-     |
-1259 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                                  ^^^^^^^^^^^  ^^^
-     |
-     = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
-     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
-     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
-help: add the missing arguments
-     |
-1259 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1259 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 17.78s
---- [1/3] 33-Seed Held-Out SO-ISMCTS s=2400 & dev20@s4800 (spatial_polaris195_bc.txt) ---
+    Finished `release` profile [optimized] target(s) in 20.97s
+--- [1/2] Deep SO-ISMCTS s=12,000 Scaling (m5005_elite & BC-4) ---
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
-Model: models/spatial_polaris195_bc.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
+Model: models/spatial_m5005_elite.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
 
-SO_ISMCTS_s2400          n=20/20 top= 0.0% mean=191.25 [181..202] nds=65.35 cov=17.9% | wall= 73.6s g/hr= 978.4 st/hr=  187126 | avg_d=7.03 ps_d=0.74 eg= 6.8 tr=266.9
-  seeds: [30001:184, 30002:198, 30003:197, 30004:199, 30005:198, 30006:189, 30007:193, 30008:187, 30009:182, 30010:190, 30011:195, 30012:188, 30013:195, 30014:202, 30015:196, 30016:194, 30017:185, 30018:181, 30019:189, 30020:183]
+SO_ISMCTS_s12000         n=20/20 top= 0.0% mean=189.05 [181..194] nds=64.55 cov=18.1% | wall=189.9s g/hr= 379.1 st/hr=   71660 | avg_d=8.20 ps_d=1.28 eg= 6.5 tr=1645.4
+  seeds: [30001:192, 30002:188, 30003:186, 30004:192, 30005:190, 30006:191, 30007:192, 30008:191, 30009:181, 30010:188, 30011:189, 30012:185, 30013:187, 30014:194, 30015:194, 30016:193, 30017:185, 30018:184, 30019:192, 30020:187]
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
-Model: models/spatial_polaris195_bc.txt | Seeds: 101..=105 (n=5) | CPU threads: 8
+Model: models/spatial_m5005_elite.txt | Seeds: 101..=105 (n=5) | CPU threads: 8
 
-SO_ISMCTS_s2400          n= 5/ 5 top= 0.0% mean=191.40 [176..205] nds=65.40 cov=16.6% | wall= 23.1s g/hr= 778.4 st/hr=  148980 | avg_d=6.97 ps_d=0.81 eg= 7.0 tr=260.0
-  seeds: [101:205, 102:195, 103:176, 104:185, 105:196]
+SO_ISMCTS_s12000         n= 5/ 5 top= 0.0% mean=188.60 [183..194] nds=64.60 cov=17.8% | wall= 60.8s g/hr= 296.0 st/hr=   55824 | avg_d=8.16 ps_d=1.27 eg= 6.8 tr=1644.2
+  seeds: [101:192, 102:188, 103:186, 104:183, 105:194]
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
-Model: models/spatial_polaris195_bc.txt | Seeds: 20001..=20008 (n=8) | CPU threads: 8
+Model: models/spatial_bc4.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
 
-SO_ISMCTS_s2400          n= 8/ 8 top= 0.0% mean=189.25 [178..198] nds=64.62 cov=19.1% | wall= 28.8s g/hr=1001.3 st/hr=  189495 | avg_d=6.99 ps_d=0.76 eg= 6.9 tr=264.5
-  seeds: [20001:186, 20002:195, 20003:178, 20004:188, 20005:187, 20006:192, 20007:198, 20008:190]
+SO_ISMCTS_s12000         n=20/20 top= 0.0% mean=187.05 [179..195] nds=63.65 cov=15.9% | wall=182.7s g/hr= 394.1 st/hr=   73709 | avg_d=8.37 ps_d=1.32 eg= 6.7 tr=1684.3
+  seeds: [30001:184, 30002:192, 30003:179, 30004:194, 30005:195, 30006:186, 30007:195, 30008:180, 30009:182, 30010:187, 30011:181, 30012:183, 30013:188, 30014:195, 30015:182, 30016:193, 30017:183, 30018:189, 30019:190, 30020:183]
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
-Model: models/spatial_polaris195_bc.txt | Seeds: 30001..=30020 (n=20) | CPU threads: 8
+Model: models/spatial_bc4.txt | Seeds: 101..=105 (n=5) | CPU threads: 8
 
-SO_ISMCTS_s4800          n=20/20 top= 0.0% mean=188.90 [172..199] nds=64.35 cov=17.9% | wall=138.5s g/hr= 519.9 st/hr=   98212 | avg_d=7.57 ps_d=0.99 eg= 6.7 tr=589.9
-  seeds: [30001:184, 30002:198, 30003:184, 30004:199, 30005:185, 30006:184, 30007:189, 30008:192, 30009:184, 30010:189, 30011:196, 30012:187, 30013:189, 30014:193, 30015:193, 30016:199, 30017:190, 30018:186, 30019:185, 30020:172]
---- [2/3] Formal fullmlp_2stage_w16 Held-Out Evaluation: spatial_polaris195_bc.txt ---
-=== Legal wg5_lin_sweep (models/spatial_polaris195_bc.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 105] pcs=193 nds=66 0ds=93 (cov=25 O=20 nar= 9 wide=33 end= 6) cov_nxt=13.0% | 468.3s
-  [seed 102] pcs=184 nds=62 0ds=84 (cov=31 O=19 nar= 9 wide=22 end= 3) cov_nxt=17.0% | 482.6s
-  [seed 104] pcs=193 nds=66 0ds=93 (cov=34 O=19 nar= 6 wide=31 end= 3) cov_nxt=15.0% | 549.0s
-  [seed 101] pcs=183 nds=62 0ds=83 (cov=32 O=20 nar= 5 wide=22 end= 4) cov_nxt=19.0% | 550.6s
-  [seed 103] pcs=183 nds=62 0ds=83 (cov=29 O=16 nar= 3 wide=32 end= 3) cov_nxt=17.0% | 603.0s
-fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=187.20 min=183 max=193 <=166: 0 top= 0 | nds=63.60 0ds=87.20 (cov=30.2 O=18.8 nar=6.4 wide=28.0 g0=0.0 end=3.8) cov_nxt=16.2% avg_c=12.5 | 603.0s
-  seeds: [101:183, 102:184, 103:183, 104:193, 105:193]
-=== Legal wg5_lin_sweep (models/spatial_polaris195_bc.txt, which=fullmlp_2stage_w16, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=178 nds=60 0ds=78 (cov=34 O=16 nar= 2 wide=23 end= 3) cov_nxt=17.0% | 360.4s
-fullmlp_2stage_w16_b28_k56_c25 n= 1 mean=178.00 min=178 max=178 <=166: 0 top= 0 | nds=60.00 0ds=78.00 (cov=34.0 O=16.0 nar=2.0 wide=23.0 g0=0.0 end=3.0) cov_nxt=17.0% avg_c=12.1 | 360.4s
-  seeds: [102015:178]
---- [3/3] Formal fullmlp_2stage_w16 Ensemble(BC-4 + spatial_polaris195_bc.txt) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 105] pcs=190 nds=65 0ds=90 (cov=25 O=22 nar=10 wide=29 end= 4) cov_nxt=11.0% | 558.9s
-  [seed 102] pcs=181 nds=62 0ds=81 (cov=29 O=17 nar= 9 wide=23 end= 3) cov_nxt=17.0% | 619.9s
-  [seed 103] pcs=185 nds=63 0ds=85 (cov=47 O=10 nar= 9 wide=15 end= 4) cov_nxt=25.0% | 626.1s
-  [seed 104] pcs=190 nds=65 0ds=90 (cov=26 O=19 nar=13 wide=26 end= 6) cov_nxt=16.0% | 638.8s
-  [seed 101] pcs=184 nds=63 0ds=84 (cov=32 O=19 nar= 6 wide=22 end= 5) cov_nxt=21.0% | 666.1s
-fullmlp_2stage_w16_ens2_k56_c25 n= 5 mean=186.00 min=181 max=190 <=166: 0 top= 0 | nds=63.60 0ds=86.00 (cov=31.8 O=17.4 nar=9.4 wide=23.0 g0=0.0 end=4.4) cov_nxt=18.0% avg_c=12.5 | 666.1s
-  seeds: [101:184, 102:181, 103:185, 104:190, 105:190]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_ens2, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=171 nds=57 0ds=71 (cov=28 O=15 nar= 3 wide=24 end= 1) cov_nxt=14.0% | 474.2s
-fullmlp_2stage_w16_ens2_k56_c25 n= 1 mean=171.00 min=171 max=171 <=166: 0 top= 0 | nds=57.00 0ds=71.00 (cov=28.0 O=15.0 nar=3.0 wide=24.0 g0=0.0 end=1.0) cov_nxt=14.0% avg_c=11.1 | 474.2s
-  seeds: [102015:171]
-=== Colab Run #33-CPU COMPLETE ===
+SO_ISMCTS_s12000         n= 5/ 5 top= 0.0% mean=185.80 [183..190] nds=63.00 cov=18.0% | wall= 60.0s g/hr= 300.0 st/hr=   55735 | avg_d=8.41 ps_d=1.30 eg= 6.6 tr=1660.8
+  seeds: [101:188, 102:183, 103:183, 104:190, 105:185]
+--- [2/2] Exact 7-Seed Polaris Litmus Test: BC-4 fullmlp_2stage_w16 ---
+=== EXACT 7 POLARIS SEEDS: fullmlp_2stage_w16 (models/spatial_bc4.txt) ===
+  g1_162  | Pol=162 | fullmlp_2stage_w16=180 (d=+18, nds=61, pnds=20, mix=34, R=10, top=false, 643.3s)
+  g2_167  | Pol=167 | fullmlp_2stage_w16=180 (d=+13, nds=61, pnds=22, mix=34, R=10, top=false, 644.3s)
+  g3_169  | Pol=169 | fullmlp_2stage_w16=186 (d=+17, nds=63, pnds=25, mix=35, R=14, top=false, 656.4s)
+  g4_169  | Pol=169 | fullmlp_2stage_w16=181 (d=+12, nds=61, pnds=24, mix=32, R=14, top=false, 624.6s)
+  g5_169  | Pol=169 | fullmlp_2stage_w16=177 (d= +8, nds=60, pnds=18, mix=38, R= 8, top=false, 619.9s)
+  g6_175  | Pol=175 | fullmlp_2stage_w16=189 (d=+14, nds=65, pnds=28, mix=31, R= 6, top=false, 650.8s)
+  g7_168  | Pol=168 | fullmlp_2stage_w16=192 (d=+24, nds=66, pnds=23, mix=36, R= 8, top=false, 665.6s)
+  MEAN    | Pol=168.43 | fullmlp_2stage_w16=183.57 (+15.14, avg_pnds=22.9)
+=== Colab Run #34-CPU COMPLETE ===
