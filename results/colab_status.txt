@@ -1,9 +1,5 @@
-RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:01:59Z cores=8
+RUNNING commit=4fc5b192 heartbeat=2026-11-29T06:04:01Z cores=8
 --- tail /tmp/colab_run.log ---
-584 |     assert!(!groups.is_empty(), "no Jstris placements.json found in {jstris_dir}", ...);
-    |                                                                                  +++++
-help: or add a "{}" format string to use the message literally
-    |
 584 |     assert!(!groups.is_empty(), "{}", "no Jstris placements.json found in {jstris_dir}");
     |                                 +++++
 
@@ -15,3 +11,7 @@ warning: `blockfish` (example "train_jstris_elite") generated 1 warning (run `ca
   [seed 104] pcs=184 nds=63 0ds=84 (cov=21 O=20 nar= 7 wide=30 end= 6) cov_nxt=16.0% | 483.5s
   [seed 102] pcs=184 nds=62 0ds=84 (cov=24 O=20 nar= 7 wide=30 end= 3) cov_nxt=15.0% | 499.5s
   [seed 101] pcs=184 nds=63 0ds=84 (cov=30 O=19 nar= 7 wide=23 end= 5) cov_nxt=21.0% | 568.7s
+  [seed 105] pcs=193 nds=66 0ds=93 (cov=27 O=21 nar= 9 wide=34 end= 2) cov_nxt=13.0% | 577.7s
+fullmlp_2stage_w16_b28_k56_c25 n= 5 mean=184.20 min=176 max=193 <=166: 0 top= 0 | nds=62.60 0ds=84.20 (cov=25.4 O=19.8 nar=7.4 wide=27.2 g0=0.0 end=4.4) cov_nxt=15.4% avg_c=12.4 | 577.7s
+  seeds: [101:184, 102:184, 103:176, 104:184, 105:193]
+=== Legal wg5_lin_sweep (models/spatial_m5005_elite.txt, which=fullmlp_2stage_w16, n_seeds=5, full_has_mlp=true, ah=64x32) ===
