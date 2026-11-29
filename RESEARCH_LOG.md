@@ -553,7 +553,7 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
             - **4. Colab Run #31 Pipeline (`scripts/colab_cmd.sh` + `train_jstris_elite.rs` zero-overlap fix)**:
               - Confirmed `jstris.jezevec10.com` returns `HTTP/2 403` (`cf-mitigated: challenge`, Cloudflare Managed Challenge) on both VM and Colab (`0` new replays auto-fetched; unverified scraper removed).
               - **Colab Run #31 `fullmlp_2stage_w16` (`k=56, cvar=+25`) 3-Way Formal Verification (`101..=105` & `102015`)**:
-                - `BC-4`: **`184.20 [176..193]`** (`nds=62.60, cov=25.4, 554.7s`) & **`102015 = 168 (nds=56, 368.5s)`** — **bit-identical across all 6 seeds at `1.49×` free speedup** (`547.4s -> 368.5s`)!
+                - `BC-4`: **`184.20 [176..193]`** (`[101:184, 102:184, 103:176, 104:184, 105:193]`, `nds=62.60, cov=25.4, 554.7s`) & **`102015 = 168 (nds=56, 368.5s)`** — `1.49×` speedup (`547.4s -> 368.5s`) and matched `mean=184.20` / `102015=168`, but **NOT bit-identical**: `seed 101` moved `180 -> 184 (+4)` and `seed 104` moved `188 -> 184 (-4)` (expected lossy approximation when a child outside the top-56 linear pre-filter would have ranked inside the top-28 FULL-MLP beam).
                 - `spatial_m5005_elite`: `188.00 [185..191]` (`nds=64.20, cov=34.2`), `102015 = 170 (nds=57, 356.0s)`.
                 - `Ensemble(BC-4 + m5005_elite)`: `185.20 [181..190]` (`102:181, 105:186, nds=63.20, cov=31.2`), `102015 = 170 (nds=57, 399.1s)`.
           - **Autonomous `<= 161` Breakthrough Exploration v4.4 (7 Reconstructed Jstris `<175` Replays: `162, 167, 168, 169, 169, 169, 175`, `test20` STRICTLY SEALED)**:
@@ -563,6 +563,22 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **Key Discovery (`SO-ISMCTS` disagreement `n=171`, OPPOSITE of 1-ply `BC-4`)**: On `SO-ISMCTS` disagreements, **Polaris clears MORE immediate garbage (`DS = 0.427/mv` vs `SO-ISMCTS 0.257/mv`, `rem_garbage: -0.170, z = -3.32`)**, accepting `+0.222` temporary `covered_holes (z = +2.87)` to clear the active garbage row immediately rather than delaying downstacking. Jstris `g<=3` (unspawned) occurred on only `32/1,173` (`2.7%`) of moves.
             - **2. 6-Game Zero-Overlap Distillation Check (`train_jstris_elite.rs`, `954` train / `152` val)**:
               - `dev20@s400` dipped `196.20 -> 193.85 (v_drift=0.077)`, but 33-seed `SO-ISMCTS s=2400` did NOT generalize (`dev20=191.30`, `Val8=193.00`, `101..=105=187.40`, pooled `191.12` vs `BC-4 189.97` & `m5005_elite 188.48`) — confirming `6` games (`954` states) is too small for `1591`-sparse + `64×32`-MLP fine-tuning without overfitting.
+          - **Autonomous `<= 161` Breakthrough Exploration v4.6 (Causal Counterfactual Audit, Decoupled Prior/Value, & Exact 7-Seed Polaris Litmus Test, `test20` STRICTLY SEALED)**:
+            - **1. CRN-Paired Causal Counterfactual Continuation Audit (`examples/cf_polaris_171.rs`, `171` disagreements × `2` CRN worlds = `684` half-games, `0` topouts, `s=200 BC-4`)**:
+              - **Overall**: `dP = +0.20 ± 0.27 (t=+0.73, dNDS=+0.08, W/T/L=52/72/47)` — forcing Polaris's single move under `BC-4` continuation yielded ZERO causal gain (`70.8%` = `121/171` were hold-order swaps with `62` exact ties).
+              - **Rough-Board Hypothesis Falsified (under `BC-4` continuation)**: `cov_pol > cov_mcts (n=32)` actually cost `+1.02 ± 0.81 (t=+1.26)`, while `cov_pol < cov_mcts (n=17)` saved `-0.71 ± 0.59 (t=-1.19)`; `ds_pol > ds_mcts (n=55)` was `+0.27 ± 0.44`.
+            - **2. Decoupled Policy Prior / Value Test (`bench_ismcts.rs dual_prior`, `dev20@s1200`)**:
+              - `Base (V=BC-4, P=BC-4) = 191.30 [174..204]` vs `Dual (V=BC-4, P=m5005_elite) = 192.45 (+1.15±1.76)` vs `Swap (V=m5005_elite, P=BC-4) = 191.85 (+0.55±1.73)` — cleanly falsified.
+            - **3. Exact 7-Seed Polaris Litmus Test (`examples/replay_polaris_seeds.rs`, 100/100 exact garbage holes + exact piece stream)**:
+              - `g1_162 (Pol=162)`: `BC4_s2400 = 170 (+8, nds=57, pnds=19)` | `Elite_s2400 = 176 (+14, nds=60)`
+              - `g2_167 (Pol=167)`: `BC4_s2400 = 194 (+27, nds=67, pnds=29)` | `Elite_s2400 = 189 (+22, nds=65)`
+              - `g3_169 (Pol=169)`: `BC4_s2400 = 186 (+17, nds=64, pnds=23)` | `Elite_s2400 = 179 (+10, nds=61)`
+              - `g4_169 (Pol=169)`: `BC4_s2400 = 192 (+23, nds=66, pnds=31)` | `Elite_s2400 = 192 (+23, nds=66)`
+              - `g5_169 (Pol=169)`: `BC4_s2400 = 186 (+17, nds=63, pnds=26)` | `Elite_s2400 = 191 (+22, nds=66)`
+              - `g6_175 (Pol=175)`: `BC4_s2400 = 180 (+5, nds=61, pnds=29)` | `Elite_s2400 = 193 (+18, nds=66)`
+              - `g7_168 (Pol=168)`: `BC4_s2400 = 173 (+5, nds=58, pnds=23)` | `Elite_s2400 = 187 (+19, nds=64)`
+              - **7-Seed Mean**: **Polaris `168.43` (`pnds=18.1, R=10.9`)** vs **`BC4_s2400 = 183.00 (+14.57, pnds=25.7, R=8.0)`** vs **`Elite_s2400 = 186.71 (+18.29)`**.
+              - **Diagnostic Synthesis**: Separates seed favorability (`~7.2` pcs: `190.25 -> 183.00`) from true compounding multi-move policy advantage (**`+14.57` pcs, `7/7` losses**, 100% driven by `+7.6` extra `pure_nds` / `+6.0` NDS per game, NOT endgame `R_final`!).
 
 ---
 

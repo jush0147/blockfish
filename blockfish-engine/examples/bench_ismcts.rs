@@ -450,6 +450,47 @@ fn main() {
         ..Default::default()
     };
 
+    if mode == "dual_prior" {
+        let prior_path = args
+            .get(5)
+            .map(|s| s.as_str())
+            .unwrap_or("models/spatial_m5005_elite.txt");
+        let sims: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2400);
+        let mut psm_raw = SpatialValueModel::load_from_file(prior_path).expect("load policy_prior");
+        psm_raw.prepare_fast();
+        let psm = Arc::new(psm_raw);
+        let mut vsm_raw = SpatialValueModel::load_from_file(model_path).expect("load spatial_model");
+        vsm_raw.prepare_fast();
+        let vsm = Arc::new(vsm_raw);
+
+        let mut cfg_base = base_m.clone();
+        cfg_base.simulations = sims;
+        cfg_base.max_depth = 12;
+        cfg_base.backup_mode = 1;
+        cfg_base.split_tail_preview = false;
+        cfg_base.use_endgame_solver = true;
+        cfg_base.use_transposition = true;
+        cfg_base.dag_propagate_parents = true;
+        cfg_base.cpw_alpha = 0.0;
+        cfg_base.cpw_tail_alpha = 0.0;
+        cfg_base.spatial_model = Some(vsm.clone());
+        cfg_base.policy_prior = None;
+        let (res_base, w_base) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg_base));
+        summarize(&format!("Base_V=M1_P=M1_s{}", sims), &res_base, w_base, None);
+
+        let mut cfg_dual = cfg_base.clone();
+        cfg_dual.policy_prior = Some(psm.clone());
+        let (res_dual, w_dual) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg_dual));
+        summarize(&format!("Dual_V=M1_P=M2_s{}", sims), &res_dual, w_dual, Some(&res_base));
+
+        let mut cfg_swap = cfg_base.clone();
+        cfg_swap.spatial_model = Some(psm.clone());
+        cfg_swap.policy_prior = Some(vsm.clone());
+        let (res_swap, w_swap) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg_swap));
+        summarize(&format!("Swap_V=M2_P=M1_s{}", sims), &res_swap, w_swap, Some(&res_base));
+        return;
+    }
+
     if mode == "nocpw_scale_b1" || mode == "nocpw_scale_b4" {
         let bm: u8 = if mode == "nocpw_scale_b1" { 1 } else { 4 };
         let tag = if bm == 1 { "B1_BellMin" } else { "B4_VisitW" };
