@@ -1252,6 +1252,26 @@ fn main() {
             c_m3.root_pimc_mlp_rerank_k = 56;
             eval_seeds("fullmlp_2stage_w16_b28_k56_c25", &seeds, &c_m3);
         }
+        if which == "fullmlp_2stage_w16_ens2" {
+            let mut sm2 = SpatialValueModel::load_from_file("models/spatial_m5005_elite.txt")
+                .expect("load models/spatial_m5005_elite.txt");
+            sm2.prepare_fast();
+            let mut c_m3 = c_base.clone();
+            c_m3.spatial_model = Some(sm_full.clone());
+            c_m3.spatial_model_2 = Some(Arc::new(sm2));
+            c_m3.spatial_rerank_only = false;
+            c_m3.beam_width = 80;
+            c_m3.max_per_root = 16;
+            c_m3.root_pimc_prescreen_worlds = 0;
+            c_m3.root_pimc_roots = 12;
+            c_m3.root_pimc_worlds = 16;
+            c_m3.root_pimc_horizon = 8;
+            c_m3.root_pimc_width = 28;
+            c_m3.root_pimc_margin = 400;
+            c_m3.root_pimc_cvar_pct = 25;
+            c_m3.root_pimc_mlp_rerank_k = 56;
+            eval_seeds("fullmlp_2stage_w16_ens2_k56_c25", &seeds, &c_m3);
+        }
         if which == "fullmlp_scale" {
             let mut c_m1 = c_base.clone();
             c_m1.spatial_model = Some(sm_full.clone());
