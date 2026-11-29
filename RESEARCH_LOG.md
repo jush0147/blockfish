@@ -552,7 +552,10 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - `s=400: 195.95` → `s=1200: 193.35` → `s=2400: 187.35 [177..199]` → **`s=4800: 186.85 [175..201]`** (`nds=63.65, avg_d=7.48, ps_d=0.99, wall=347.5s, 207 g/hr` — `30018:175, 30001:179, 30009:179`), beating `bc4-mass-legal-m5005` mean (`187.10`) at `40×` lower compute!
             - **4. Colab Run #31 Pipeline (`scripts/colab_cmd.sh` + `train_jstris_elite.rs` zero-overlap fix)**:
               - Confirmed `jstris.jezevec10.com` returns `HTTP/2 403` (`cf-mitigated: challenge`, Cloudflare Managed Challenge) on both VM and Colab (`0` new replays auto-fetched; unverified scraper removed).
-              - **Colab `fullmlp_2stage_w16` (`k=56`) Formal Verification**: Reproduced **`BC-4` `101..=105 = 184.20 [176..193]`** (`554.7s`) AND **`seed 102015 = 168 (nds=56)`** (`368.5s` vs original `547.4s` — **`1.49×` free speedup with bit-identical play across all 6 seeds!**). `spatial_m5005_elite` in `fullmlp_2stage_w16`: `101..=105 = 188.00 [185..191]`, `102015 = 170 (nds=57)`; `Ensemble(BC-4 + m5005_elite)` running on Colab.
+              - **Colab Run #31 `fullmlp_2stage_w16` (`k=56, cvar=+25`) 3-Way Formal Verification (`101..=105` & `102015`)**:
+                - `BC-4`: **`184.20 [176..193]`** (`nds=62.60, cov=25.4, 554.7s`) & **`102015 = 168 (nds=56, 368.5s)`** — **bit-identical across all 6 seeds at `1.49×` free speedup** (`547.4s -> 368.5s`)!
+                - `spatial_m5005_elite`: `188.00 [185..191]` (`nds=64.20, cov=34.2`), `102015 = 170 (nds=57, 356.0s)`.
+                - `Ensemble(BC-4 + m5005_elite)`: `185.20 [181..190]` (`102:181, 105:186, nds=63.20, cov=31.2`), `102015 = 170 (nds=57, 399.1s)`.
           - **Autonomous `<= 161` Breakthrough Exploration v4.4 (7 Reconstructed Jstris `<175` Replays: `162, 167, 168, 169, 169, 169, 175`, `test20` STRICTLY SEALED)**:
             - **1. 7-Game (`1,179` moves) `SO-ISMCTS s=1200` vs `Flawless_Polaris` Disagreement Audit (`examples/audit_jstris_162.rs`)**:
               - `FastPlaceGen` reachability: **`1,173/1,179` (`99.49%`)** (`polaris_1,3,4` had 1ms clock diff & 1 unreachable lock each).

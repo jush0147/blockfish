@@ -6,7 +6,8 @@ use blockfish::{
 use std::sync::Arc;
 use std::time::Instant;
 
-const STRATEGIC_DENSE: [usize; 16] = [
+const STRATEGIC_DENSE: [usize; 17] = [
+    0,  // rem_garbage (key downstacking aggressiveness knob identified in Polaris audit)
     3,  // stack_cells
     4,  // stack_cells_row_g
     5,  // stack_cells_above1
@@ -114,6 +115,7 @@ fn make_pimc_cfg(mdl: Arc<SpatialValueModel>, worlds: usize, width: usize, roots
     c.root_pimc_weight_pct = 100;
     c.root_pimc_cvar_pct = 25;
     c.root_pimc_steady_g4 = false;
+    c.root_pimc_mlp_rerank_k = width * 2;
     c
 }
 
