@@ -596,6 +596,11 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
                 - `fullmlp_2stage_w16`: `101..=105 = 187.20 [183..193]` (`cov=30.2`, better than `m5005_elite 188.00`, `+3.00` behind `BC-4 184.20`), `102015 = 178`.
                 - `Ensemble(BC-4 + spatial_polaris195_bc.txt)`: `101..=105 = 186.00 [181..190]` (`102:181, 105:190, cov=31.8`), `102015 = 171 (nds=57)`.
               - **Decisive Structural Conclusion**: Even with **195 superhuman Polaris games (`32,110` moves, `mean=175.98`)**, 1-ply BC into `SpatialValueModel` saturates at `71.9%` val top1 (`+2.1%` over `BC-4`) and cannot beat `BC-4 (184.20 / 168)` in 8-ply PIMC — proving the gap is NOT data volume for 1-ply `SpatialValueModel`, but either **(A) 2D + Ordered Next-5 representation** or **(B) search algorithm**.
+            - **4. Ordered Next-5 vs Queue-Blind Placebo Watershed (`examples/train_ord_polaris195.rs`, same `175/20` Polaris split, `32,110` moves)**:
+              - `Frozen BC-4`: `val_ce = 1.1040`, `top1 = 69.90%`, `top3 = 90.93%`.
+              - `PLACEBO_QueueBlind (96->48->1)`: `val_ce = 1.0542`, `top1 = 70.02%`, `top3 = 90.66%`.
+              - `ORDERED_Next5 (96->48->1)`: `val_ce = 1.0540`, `top1 = 70.02%`, `top3 = 90.60%` (**`0.00%` top1 gain over Placebo!**).
+              - Confirms a 1-ply tabular residual MLP cannot exploit ordered Next-5 without actual multi-step combinatorial placement search.
 
 ---
 
