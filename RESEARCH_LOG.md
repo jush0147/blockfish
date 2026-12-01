@@ -629,7 +629,13 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **`2D FiLM+SE ResNet (Order-Blind Placebo, C=32, B=3, 78k params, 8 ep)`**: **`val_ce = 0.8731`**, **`val_top1 = 72.55%`**, **`val_top3 = 93.51%`**, `val_vmae = 2.41` pcs (from random scratch, ZERO `BC-4`!).
               - **`2D FiLM+SE ResNet (ORDERED NEXT-5, C=32, B=3, 78k params, 8 ep)`**: **`val_ce = 0.8596` (`-0.2443` vs `BC-4`, `-0.1109` vs best `SpatialValueModel`, `-0.0135` vs Order-Blind!)**, **`val_top1 = 73.67%` (`+1.12%` over Order-Blind, `+1.73%` over `SpatialValueModel`!)**, **`val_top3 = 93.79%`**, `val_vmae = 2.45` pcs!
               - **Double Vindication**: Proves **(A)** 2D spatial convolutions shatter `SpatialValueModel`'s `71.94%` ceiling, AND **(B)** Ordered Next-5 delivers real, clean generalization gain (`+1.12% top1, -0.0135 val_ce`) inside a 2D FiLM+SE ResNet!
-            - **3. Dispatched Colab Run #37-L4**: Scaling to `C=96, B=6` (`20 epochs`, both `--unified` and dual-head) on L4 GPU + **FIRST LIVE GPU Legal `p=5` evaluation** (`eval_resnet.rs` `greedy` + `w=16 h=8 b=24` PIMC on `101..=105` & `102015`, ZERO `BC-4`)!
+            - **3. Colab Run #37-L4 (`C=96, B=6`, `1.23M` params)**: Severely overfit `18,347` decisions (`tr_top1 = 99.41%`, best `val_ce = 0.8685` worse than `C=32 B=3`'s `0.8596`; Colab disconnected during `[2/4]`).
+            - **4. Colab Run #38-T4 (`C=48, B=4`, `210k` params, `--unified`, Tesla T4 GPU — First Live GPU Legal `p=5` Eval)**:
+              - Training (`12 ep`, `17s/ep`): best **`val_ce = 0.8663`** (`Ep 10`), `val_top1 = 73.44%` (`Ep 6`), `val_top3 = 93.28%`, **`val_vmae = 2.35` pcs**.
+              - **Live Legal `p=5` (`eval_resnet.rs`)**:
+                - `greedy (1-ply)`: `0/10` ok (`10/10` topout in `20..54` pcs) — classic 1-ply BC OOD compounding collapse since 124 elite Polaris games never visit high-stack danger states.
+                - **Pure 2D Polaris ResNet `pimc (w=16, h=8, b=24, cvar=+25)`**: `101..=105 = 196.80 [190..202]` (`0/5` topout, `1817s`), `102015 = 199` (`365s`) — proves a scratch-trained 2D ResNet completes 100% of games under search, but trails `BC-4 + beam.rs (184.20 / 168)` by `+12.6` pcs due to (a) weak `eval_resnet.rs` searcher (no `beam.rs` endgame solver / `bag_det_extend`), and (b) OOD blindness from training only on 124 elite games.
+                - **Hybrid (`BC-4 + 2D Polaris ResNet`, `delta_w=0.50`) in `eval_resnet.rs` `pimc`**: `101..=105 = 196.00 [188..204]` (`0/5` topout, `2202s`).
 
 ---
 
