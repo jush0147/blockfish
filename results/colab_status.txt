@@ -1,4 +1,4 @@
-RUNNING commit=4540c826 heartbeat=2026-12-01T10:54:22Z cores=8
+RUNNING commit=4540c826 heartbeat=2026-12-01T10:56:23Z cores=8
 --- tail /tmp/colab_run.log ---
 === eval_resnet mode=pimc seeds=101..=105 (n=5) w=16 h=8 b=24 k=10 l=4 cvar=25 hybrid=false delta_w=1.00 full_mlp=false ===
   [seed 101] pcs=195 top=0 | 361.8s
