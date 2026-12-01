@@ -1,6 +1,5 @@
-RUNNING commit=8e971917 heartbeat=2026-12-01T12:55:14Z cores=8
+RUNNING commit=8e971917 heartbeat=2026-12-01T12:57:15Z cores=8
 --- tail /tmp/colab_run.log ---
-  [seed 109] pcs=350 top=1 | 1.6s
   [seed 110] pcs=114 top=1 | 0.5s
 SUMMARY mode=greedy n=10 ok=2/10 mean=347.00 min=345 max=349 <=166:0 <=161:0 top=8 | 13.4s
 --- [4/4] Strict Paired pimc_v2 (FULL-MLP internal + GPU leaf residual, 101..=105) ---
@@ -15,3 +14,4 @@ SUMMARY mode=pimc_v2 n=5 ok=5/5 mean=192.60 min=185 max=202 <=166:0 <=161:0 top=
   [seed 101] pcs=188 top=0 | 256.1s
   [seed 102] pcs=203 top=0 | 270.0s
   [seed 103] pcs=190 top=0 | 251.9s
+  [seed 104] pcs=191 top=0 | 255.2s
