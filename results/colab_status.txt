@@ -1,17 +1,1 @@
-RUNNING commit=4540c826 heartbeat=2026-12-01T11:04:30Z cores=8
---- tail /tmp/colab_run.log ---
-  [seed 101] pcs=195 top=0 | 361.8s
-  [seed 102] pcs=200 top=0 | 369.9s
-  [seed 103] pcs=202 top=0 | 374.5s
-  [seed 104] pcs=190 top=0 | 348.6s
-  [seed 105] pcs=197 top=0 | 362.2s
-SUMMARY mode=pimc n=5 ok=5/5 mean=196.80 min=190 max=202 <=166:0 <=161:0 top=0 | 1817.0s
-=== eval_resnet mode=pimc seeds=102015..=102015 (n=1) w=16 h=8 b=24 k=10 l=4 cvar=25 hybrid=false delta_w=1.00 full_mlp=false ===
-  [seed 102015] pcs=199 top=0 | 364.8s
-SUMMARY mode=pimc n=1 ok=1/1 mean=199.00 min=199 max=199 <=166:0 <=161:0 top=0 | 364.8s
---- [3/3] Live GPU Legal p=5 Eval: Hybrid (BC-4 + 2D Polaris ResNet) ---
-=== eval_resnet mode=pimc seeds=101..=105 (n=5) w=16 h=8 b=24 k=10 l=4 cvar=25 hybrid=true delta_w=0.50 full_mlp=false ===
-  [seed 101] pcs=197 top=0 | 442.0s
-  [seed 102] pcs=203 top=0 | 454.3s
-  [seed 103] pcs=204 top=0 | 455.8s
-  [seed 104] pcs=188 top=0 | 424.4s
+DONE commit=4540c826 exit=0 finished=2026-12-01T11:04:40Z
