@@ -1,9 +1,5 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T14:39:02Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T14:41:04Z cores=8
 --- tail /tmp/colab_run.log ---
-  (Baseline alpha=0% BC-4 on 101..=105 = 184.20 [184,184,176,184,193], 102015 = 168)
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 103] pcs=174 nds=58 0ds=74 (cov=24 O=20 nar= 7 wide=18 end= 5) cov_nxt=12.0% | 1416.0s
-  [seed 102] pcs=182 nds=62 0ds=82 (cov=26 O=19 nar= 7 wide=25 end= 5) cov_nxt=18.0% | 1514.6s
   [seed 101] pcs=182 nds=62 0ds=82 (cov=29 O=19 nar= 9 wide=21 end= 4) cov_nxt=17.0% | 1550.9s
   [seed 104] pcs=194 nds=67 0ds=94 (cov=35 O=17 nar=12 wide=28 end= 2) cov_nxt=23.0% | 1636.2s
   [seed 105] pcs=193 nds=66 0ds=93 (cov=23 O=24 nar=19 wide=22 end= 5) cov_nxt=13.0% | 1655.8s
@@ -15,3 +11,7 @@ fullmlp_2stage_w16_resnet_a35 n= 1 mean=174.00 min=174 max=174 <=166: 0 top= 0 |
   seeds: [102015:174]
 --- [4/5] beam.rs fullmlp_2stage_w16 + 2D ResNet (alpha=65% convex blend) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 102] pcs=185 nds=63 0ds=85 (cov=27 O=22 nar=13 wide=20 end= 3) cov_nxt=17.0% | 1514.9s
+  [seed 104] pcs=182 nds=62 0ds=82 (cov=28 O=18 nar= 6 wide=26 end= 4) cov_nxt=14.0% | 1522.8s
+  [seed 101] pcs=180 nds=61 0ds=80 (cov=27 O=19 nar= 7 wide=24 end= 3) cov_nxt=17.0% | 1545.5s
+  [seed 105] pcs=182 nds=61 0ds=82 (cov=24 O=21 nar= 7 wide=26 end= 4) cov_nxt=15.0% | 1606.5s
