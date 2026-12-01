@@ -1,10 +1,5 @@
-RUNNING commit=310b099d heartbeat=2026-12-01T23:21:46Z cores=12
+RUNNING commit=310b099d heartbeat=2026-12-01T23:23:49Z cores=12
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 22.27s
--rw-r--r-- 1 root root 319K Dec  1 23:05 models/polaris_resnet_c32b3_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=32 B=3 val_ce=0.8727
---- [1/5] Lockstep Equivalence + Speedup Check: 101..=105 (a=65%, Run #40 was 182.80 in 1635.9s) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 102] pcs=185 nds=63 0ds=85 (cov=27 O=22 nar=14 wide=19 end= 3) cov_nxt=17.0% | 404.5s
   [seed 104] pcs=182 nds=62 0ds=82 (cov=28 O=18 nar= 6 wide=26 end= 4) cov_nxt=14.0% | 416.4s
@@ -15,3 +10,8 @@ fullmlp_2stage_w16_resnet_a65 n= 5 mean=184.20 min=180 max=188 <=166: 0 top= 0 |
   seeds: [101:180, 102:185, 103:186, 104:182, 105:188]
 --- [2/5] Strict Paired dev20 (30001..=30020): BC-4 Baseline (a=0%) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=20, full_has_mlp=true, ah=64x32) ===
+  [seed 30008] pcs=180 nds=61 0ds=80 (cov=31 O=16 nar= 3 wide=27 end= 3) cov_nxt=17.0% | 571.0s
+  [seed 30010] pcs=182 nds=62 0ds=82 (cov=27 O=20 nar= 4 wide=31 end= 0) cov_nxt=16.0% | 595.2s
+  [seed 30009] pcs=173 nds=58 0ds=73 (cov=22 O=19 nar=11 wide=20 end= 1) cov_nxt=16.0% | 596.9s
+  [seed 30006] pcs=185 nds=63 0ds=85 (cov=24 O=19 nar= 6 wide=32 end= 4) cov_nxt=18.0% | 613.0s
+  [seed 30007] pcs=189 nds=64 0ds=89 (cov=29 O=17 nar=10 wide=30 end= 3) cov_nxt=17.0% | 616.6s
