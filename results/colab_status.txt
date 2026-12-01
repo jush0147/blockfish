@@ -1,7 +1,5 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T13:54:23Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T13:56:25Z cores=8
 --- tail /tmp/colab_run.log ---
-ep  6/12 | lr=0.00102 | tr_ce=0.4416 tr_top1=85.07% tr_vmae=2.64 | val_ce=0.8727 val_top1=72.74% val_top3=93.04% val_vmae=2.40 | 8.3s *BEST*
-ep  7/12 | lr=0.00077 | tr_ce=0.4197 tr_top1=85.63% tr_vmae=2.64 | val_ce=0.8835 val_top1=72.22% val_top3=92.20% val_vmae=2.41 | 8.4s
 ep  8/12 | lr=0.00053 | tr_ce=0.3976 tr_top1=86.47% tr_vmae=2.63 | val_ce=0.8759 val_top1=72.46% val_top3=92.95% val_vmae=2.37 | 8.4s
 ep  9/12 | lr=0.00033 | tr_ce=0.3909 tr_top1=86.44% tr_vmae=2.61 | val_ce=0.8804 val_top1=73.16% val_top3=92.95% val_vmae=2.36 | 8.5s
 ep 10/12 | lr=0.00017 | tr_ce=0.3768 tr_top1=86.93% tr_vmae=2.61 | val_ce=0.8737 val_top1=73.06% val_top3=92.81% val_vmae=2.34 | 8.6s
@@ -15,3 +13,5 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) 
   (Baseline alpha=0% BC-4 on 101..=105 = 184.20 [184,184,176,184,193], 102015 = 168)
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 103] pcs=174 nds=58 0ds=74 (cov=24 O=20 nar= 7 wide=18 end= 5) cov_nxt=12.0% | 1416.0s
+  [seed 102] pcs=182 nds=62 0ds=82 (cov=26 O=19 nar= 7 wide=25 end= 5) cov_nxt=18.0% | 1514.6s
+  [seed 101] pcs=182 nds=62 0ds=82 (cov=29 O=19 nar= 9 wide=21 end= 4) cov_nxt=17.0% | 1550.9s
