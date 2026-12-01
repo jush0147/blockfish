@@ -569,7 +569,7 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **Rough-Board Hypothesis Falsified (under `BC-4` continuation)**: `cov_pol > cov_mcts (n=32)` actually cost `+1.02 ± 0.81 (t=+1.26)`, while `cov_pol < cov_mcts (n=17)` saved `-0.71 ± 0.59 (t=-1.19)`; `ds_pol > ds_mcts (n=55)` was `+0.27 ± 0.44`.
             - **2. Decoupled Policy Prior / Value Test (`bench_ismcts.rs dual_prior`, `dev20@s1200`)**:
               - `Base (V=BC-4, P=BC-4) = 191.30 [174..204]` vs `Dual (V=BC-4, P=m5005_elite) = 192.45 (+1.15±1.76)` vs `Swap (V=m5005_elite, P=BC-4) = 191.85 (+0.55±1.73)` — cleanly falsified.
-            - **3. Exact 7-Seed Polaris Litmus Test (`examples/replay_polaris_seeds.rs`, 100/100 exact garbage holes + exact piece stream)**:
+            - **3. Prefix-Exact 7-Seed Polaris Litmus Test (`examples/replay_polaris_seeds.rs`, 100/100 exact garbage holes + exact piece stream up to Polaris's move count, extended with legal 7-bag suffix when engine takes more pieces)**:
               - `g1_162 (Pol=162)`: `BC4_s2400 = 170 (+8, nds=57, pnds=19)` | `Elite_s2400 = 176 (+14, nds=60)`
               - `g2_167 (Pol=167)`: `BC4_s2400 = 194 (+27, nds=67, pnds=29)` | `Elite_s2400 = 189 (+22, nds=65)`
               - `g3_169 (Pol=169)`: `BC4_s2400 = 186 (+17, nds=64, pnds=23)` | `Elite_s2400 = 179 (+10, nds=61)`
@@ -578,7 +578,7 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - `g6_175 (Pol=175)`: `BC4_s2400 = 180 (+5, nds=61, pnds=29)` | `Elite_s2400 = 193 (+18, nds=66)`
               - `g7_168 (Pol=168)`: `BC4_s2400 = 173 (+5, nds=58, pnds=23)` | `Elite_s2400 = 187 (+19, nds=64)`
               - **7-Seed Mean**: **Polaris `168.43` (`pnds=18.1, R=10.9`)** vs **`BC4_s2400 = 183.00 (+14.57, pnds=25.7, R=8.0)`** vs **`Elite_s2400 = 186.71 (+18.29)`**.
-              - **Diagnostic Synthesis**: Separates seed favorability (`~7.2` pcs: `190.25 -> 183.00`) from true compounding multi-move policy advantage (**`+14.57` pcs, `7/7` losses**, 100% driven by `+7.6` extra `pure_nds` / `+6.0` NDS per game, NOT endgame `R_final`!).
+              - **Diagnostic Synthesis**: Separates seed favorability (`~7.2` pcs: `190.25 -> 183.00`) from true compounding multi-move policy advantage (**`+14.57` pcs, `7/7` losses**, strongly associated with `+7.6` extra `pure_nds` / `+6.0` NDS per game, NOT endgame `R_final`!).
             - **4. Zero-PIMC Wide 6-Ply Deterministic Beam Falsification (`replay_polaris_seeds --wide-beam`)**:
               - `BC4_DetBeam_b240_linRerank` on the 7 Polaris seeds: **`187.57` (`+19.14` vs Polaris, `avg_pnds=22.9`)**, worse than `SO-ISMCTS s=2400 (183.00)`; `b120_FULLMLP` first 2 games `190 / 185`. Confirms future-piece uncertainty modeling beyond ply 6 is essential.
           - **Autonomous `<= 161` Breakthrough Exploration v4.7 (Colab Run #32 + 195-Game Superhuman Polaris Dataset `34,317` Moves, `test20` STRICTLY SEALED)**:
@@ -600,7 +600,21 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - `Frozen BC-4`: `val_ce = 1.1040`, `top1 = 69.90%`, `top3 = 90.93%`.
               - `PLACEBO_QueueBlind (96->48->1)`: `val_ce = 1.0542`, `top1 = 70.02%`, `top3 = 90.66%`.
               - `ORDERED_Next5 (96->48->1)`: `val_ce = 1.0540`, `top1 = 70.02%`, `top3 = 90.60%` (**`0.00%` top1 gain over Placebo!**).
-              - Confirms a 1-ply tabular residual MLP cannot exploit ordered Next-5 without actual multi-step combinatorial placement search.
+              - Confirms this compact `96->48->1` tabular residual MLP cannot exploit ordered Next-5 (does not rule out a stronger 2D spatial ConvNet/ResNet representation).
+          - **Autonomous `<= 161` Breakthrough Exploration v4.8 (195-Game Pruning X-Ray, `SO-ISMCTS` Width/Depth U-Curve, & Colab Run #34 `s=12,000` Scaling + 7-Seed `fullmlp_2stage_w16`, `test20` STRICTLY SEALED)**:
+            - **1. 195-Game Polaris Pruning Recall X-Ray (`examples/xray_polaris195.rs`, `32,110` moves)**:
+              - `BC-4` Linear-only (`SO-ISMCTS expand_node`) vs `FULL-MLP`: `top10 = 98.01% vs 98.02%`, `top16 = 99.04% vs 99.05%` (`0.00%` MLP top-3 missed by linear).
+              - `DS>0` top-10 recall = `99.79%`, `Mixed DS+NDS` = `99.97%`, **`0-DS` setup moves = `95.70%`** (`601` Polaris setup moves pruned out of top-10).
+            - **2. `SO-ISMCTS` Width/Depth U-Curve (`bench_ismcts.rs`, `dev20@s1200`, `BC-4`)**:
+              - `Ultra (a5, c0.8, t80) = 194.60` | `Sharp (a6, c1.0, t90) = 193.95` | **`Base (a10, r16, c1.5, t120, fpu80) = 191.30`** (optimum) | `Wide (a18, r24, fpu40) = 191.75` | `Exp (a14, r24, fpu20, c2) = 193.80`.
+            - **3. Colab Run #34 Complete Results**:
+              - **`BC-4 + SO-ISMCTS s=12,000`** (ZERO Strategy Fusion, `8` cores):
+                - `dev20`: **`187.05 [179..195]`** (`nds=63.65, cov=15.9%` lowest ever, `avg_d=8.37, ps_d=1.32, 182.7s, 394 g/hr`).
+                - **`101..=105`**: **`185.80 [183..190]`** (`-4.20` pcs vs `s=2400 190.00`, `max=190`, `60.0s` = `9.2×` faster than `fullmlp_2stage_w16 554.7s`!).
+                - Beat `m5005_elite @ s=12,000` (`dev20=189.05 [181..194]`, `101..=105=188.60`) by `-2.00..-2.80` pcs.
+              - **7 Prefix-Exact Polaris Seeds with `BC-4 fullmlp_2stage_w16`**:
+                - `g1_162: 180 (+18)`, `g2_167: 180 (+13)`, `g3_169: 186 (+17)`, `g4_169: 181 (+12)`, `g5_169: 177 (+8)`, `g6_175: 189 (+14)`, `g7_168: 192 (+24)` → **Mean `183.57` (`+15.14` vs Polaris `168.43`, `avg_pnds=22.9`, `0/7` wins)** — confirming even our strongest 8-ply PIMC trails Polaris by `+15` pcs!
+              - **Dispatched Colab Run #35**: `BC-4 SO-ISMCTS s=36,000` (`101..=105`, `102015`, `dev20`, 7 Polaris seeds) + GPU/PyTorch probe for 2D ConvNet watershed.
 
 ---
 

@@ -430,6 +430,61 @@ fn main() {
         return;
     }
 
+    if let Some(pos) = args.iter().position(|a| a == "--ismcts-json") {
+        let json_path = args.get(pos + 1).expect("missing path after --ismcts-json");
+        let model_path = args.get(pos + 2).map(|s| s.as_str()).unwrap_or("models/spatial_bc4.txt");
+        let sims: usize = args.get(pos + 3).and_then(|s| s.parse().ok()).unwrap_or(36000);
+        let seeds = load_compact_seeds(json_path);
+        let mut sm = SpatialValueModel::load_from_file(model_path).expect("load model");
+        sm.prepare_fast();
+        let sm = Arc::new(sm);
+        let mut cfg = IsMctsConfig::default();
+        cfg.spatial_model = Some(sm);
+        cfg.simulations = sims;
+        cfg.max_depth = 16;
+        cfg.backup_mode = 1;
+        cfg.split_tail_preview = false;
+        cfg.steady_g4 = true;
+        cfg.use_endgame_solver = true;
+        cfg.use_transposition = true;
+        cfg.dag_propagate_parents = true;
+        cfg.cpw_alpha = 0.0;
+        println!("=== PREFIX-EXACT {} POLARIS SEEDS: SO-ISMCTS s={} ({}) ===", seeds.len(), sims, model_path);
+        let results: Vec<PlayStats> = std::thread::scope(|sc| {
+            let handles: Vec<_> = seeds
+                .iter()
+                .map(|s| {
+                    let cfg_ref = &cfg;
+                    sc.spawn(move || play_ismcts(s, cfg_ref))
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let mut sum_pol = 0usize;
+        let mut sum_pcs = 0usize;
+        let mut sum_pnds = 0usize;
+        for (s, st) in seeds.iter().zip(results.iter()) {
+            sum_pol += s.polaris_pcs;
+            sum_pcs += st.pcs;
+            sum_pnds += st.pure_nds;
+            println!(
+                "  {:7} | Pol={:3} | SO_s{}={:3} (d={:+3}, nds={:2}, pnds={:2}, mix={:2}, R={:2}, top={}, {:.1}s)",
+                s.name, s.polaris_pcs, sims, st.pcs, st.pcs as i64 - s.polaris_pcs as i64,
+                st.nds, st.pure_nds, st.mixed, st.r_fin, st.topout, st.elapsed_s
+            );
+        }
+        let n = seeds.len() as f64;
+        println!(
+            "  MEAN    | Pol={:.2} | SO_s{}={:.2} ({:+.2}, avg_pnds={:.1})",
+            sum_pol as f64 / n,
+            sims,
+            sum_pcs as f64 / n,
+            (sum_pcs as f64 - sum_pol as f64) / n,
+            sum_pnds as f64 / n
+        );
+        return;
+    }
+
     let run_pimc_only_g1 = args.iter().any(|a| a == "--pimc-g1");
     let run_wide_beam = args.iter().any(|a| a == "--wide-beam");
     let dir = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/5b8bc3a0-1602-4bc4-854f-7876246961f1/scratch/jrr/all7";

@@ -495,7 +495,7 @@ fn main() {
         let sims: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2400);
         let mut cfg = base_m.clone();
         cfg.simulations = sims;
-        cfg.max_depth = 12;
+        cfg.max_depth = if sims >= 12000 { 16 } else { 12 };
         cfg.backup_mode = 1;
         cfg.split_tail_preview = false;
         cfg.use_endgame_solver = true;
@@ -505,6 +505,75 @@ fn main() {
         cfg.cpw_tail_alpha = 0.0;
         let (res, wall_s) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg));
         summarize(&format!("SO_ISMCTS_s{}", sims), &res, wall_s, None);
+        return;
+    }
+
+    if mode == "wide_act" {
+        let sims: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2400);
+        let mut cfg0 = base_m.clone();
+        cfg0.simulations = sims;
+        cfg0.max_depth = 12;
+        cfg0.backup_mode = 1;
+        cfg0.split_tail_preview = false;
+        cfg0.use_endgame_solver = true;
+        cfg0.use_transposition = true;
+        cfg0.dag_propagate_parents = true;
+        cfg0.cpw_alpha = 0.0;
+        cfg0.cpw_tail_alpha = 0.0;
+        let (r0, w0) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg0));
+        summarize(&format!("Base_a10_r16_fpu80_s{}", sims), &r0, w0, None);
+
+        let mut cfg1 = cfg0.clone();
+        cfg1.max_actions = 18;
+        cfg1.root_max_actions = 24;
+        cfg1.fpu_penalty = 40.0;
+        cfg1.prior_temp = 150.0;
+        let (r1, w1) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg1));
+        summarize(&format!("Wide_a18_r24_fpu40_s{}", sims), &r1, w1, Some(&r0));
+
+        let mut cfg2 = cfg0.clone();
+        cfg2.max_actions = 14;
+        cfg2.root_max_actions = 24;
+        cfg2.fpu_penalty = 20.0;
+        cfg2.c_puct = 2.0;
+        cfg2.prior_temp = 160.0;
+        let (r2, w2) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg2));
+        summarize(&format!("Exp_a14_r24_fpu20_c2_s{}", sims), &r2, w2, Some(&r0));
+        return;
+    }
+
+    if mode == "sharp_deep" {
+        let sims: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(1200);
+        let mut cfg0 = base_m.clone();
+        cfg0.simulations = sims;
+        cfg0.max_depth = 14;
+        cfg0.backup_mode = 1;
+        cfg0.split_tail_preview = false;
+        cfg0.use_endgame_solver = true;
+        cfg0.use_transposition = true;
+        cfg0.dag_propagate_parents = true;
+        cfg0.cpw_alpha = 0.0;
+        cfg0.cpw_tail_alpha = 0.0;
+        let (r0, w0) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg0));
+        summarize(&format!("Base_a10_c15_t120_s{}", sims), &r0, w0, None);
+
+        let mut cfg1 = cfg0.clone();
+        cfg1.max_actions = 6;
+        cfg1.root_max_actions = 14;
+        cfg1.c_puct = 1.0;
+        cfg1.prior_temp = 90.0;
+        cfg1.fpu_penalty = 110.0;
+        let (r1, w1) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg1));
+        summarize(&format!("Sharp_a6_c10_t90_s{}", sims), &r1, w1, Some(&r0));
+
+        let mut cfg2 = cfg0.clone();
+        cfg2.max_actions = 5;
+        cfg2.root_max_actions = 12;
+        cfg2.c_puct = 0.8;
+        cfg2.prior_temp = 80.0;
+        cfg2.fpu_penalty = 130.0;
+        let (r2, w2) = run_parallel(&seeds, |s| play_ismcts_seed(s, &cfg2));
+        summarize(&format!("Ultra_a5_c08_t80_s{}", sims), &r2, w2, Some(&r0));
         return;
     }
 
