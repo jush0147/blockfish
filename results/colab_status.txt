@@ -1,6 +1,5 @@
-RUNNING commit=6682d66c heartbeat=2026-12-01T07:33:29Z cores=8
+RUNNING commit=6682d66c heartbeat=2026-12-01T07:35:31Z cores=8
 --- tail /tmp/colab_run.log ---
-24 |     lines_remaining_before: u16,
    |     ^^^^^^^^^^^^^^^^^^^^^^
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
@@ -15,3 +14,4 @@ Loaded 936,754 moves in 0.08s (train_decs=18,347, val_decs=2,142)
 BlockfishResNet(C=32, B=3, unified=False, temp=0.4) | params=78,962
   [ep 1 | batch 150/287 | 69.7s | tr_ce=0.8055]
 ep  1/8 | lr=0.00193 | tr_ce=0.6970 tr_top1=79.00% tr_vmae=19.41 | val_ce=1.0274 val_top1=69.65% val_top3=90.24% val_vmae=4.13 | 150.2s *BEST*
+ep  2/8 | lr=0.00171 | tr_ce=0.5425 tr_top1=82.69% tr_vmae=6.38 | val_ce=0.9661 val_top1=71.76% val_top3=91.69% val_vmae=5.74 | 143.5s *BEST*
