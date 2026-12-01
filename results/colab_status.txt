@@ -1,6 +1,5 @@
-RUNNING commit=4540c826 heartbeat=2026-12-01T09:57:34Z cores=8
+RUNNING commit=4540c826 heartbeat=2026-12-01T09:59:36Z cores=8
 --- tail /tmp/colab_run.log ---
---- [2/3] Live GPU Legal p=5 Eval: Pure 2D Polaris ResNet (greedy + 8-ply PIMC) ---
 resnet_eval_server READY on /tmp/polaris_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8663
 === eval_resnet mode=greedy seeds=101..=110 (n=10) w=16 h=6 b=16 k=10 l=4 cvar=25 hybrid=false delta_w=1.00 full_mlp=false ===
   [seed 101] pcs= 29 top=1 | 0.2s
@@ -15,3 +14,4 @@ resnet_eval_server READY on /tmp/polaris_resnet.sock | device=cuda (torch.float1
   [seed 110] pcs= 24 top=1 | 0.1s
 SUMMARY mode=greedy n=10 ok=0/10 mean=0.00 min=0 max=0 <=166:0 <=161:0 top=10 | 1.9s
 === eval_resnet mode=pimc seeds=101..=105 (n=5) w=16 h=8 b=24 k=10 l=4 cvar=25 hybrid=false delta_w=1.00 full_mlp=false ===
+  [seed 101] pcs=195 top=0 | 361.8s
