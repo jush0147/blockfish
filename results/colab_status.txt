@@ -1,4 +1,4 @@
-RUNNING commit=a0a3f539 heartbeat=2026-12-01T06:51:49Z cores=8
+RUNNING commit=a0a3f539 heartbeat=2026-12-01T06:53:52Z cores=8
 --- tail /tmp/colab_run.log ---
 --- [1/3] BC-4 SO-ISMCTS s=36,000 on 101..=105 & 102015 ---
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
