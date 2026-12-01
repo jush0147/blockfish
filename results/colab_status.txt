@@ -1,8 +1,5 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:58:32Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T08:00:34Z cores=12
 --- tail /tmp/colab_run.log ---
-ep 15/20 | lr=0.00025 | tr_ce=0.1751 tr_top1=94.50% tr_vmae=2.35 | val_ce=1.3387 val_top1=68.44% val_top3=90.20% val_vmae=2.62 | 44.9s
-ep 16/20 | lr=0.00017 | tr_ce=0.1151 tr_top1=96.63% tr_vmae=2.29 | val_ce=1.4851 val_top1=67.23% val_top3=90.48% val_vmae=2.72 | 44.9s
-ep 17/20 | lr=0.00011 | tr_ce=0.0767 tr_top1=97.97% tr_vmae=2.20 | val_ce=1.5871 val_top1=67.93% val_top3=90.10% val_vmae=2.91 | 44.9s
 ep 18/20 | lr=0.00007 | tr_ce=0.0557 tr_top1=98.74% tr_vmae=2.12 | val_ce=1.6495 val_top1=66.67% val_top3=89.82% val_vmae=2.91 | 44.9s
 ep 19/20 | lr=0.00004 | tr_ce=0.0427 tr_top1=99.29% tr_vmae=2.05 | val_ce=1.7100 val_top1=66.85% val_top3=88.89% val_vmae=2.83 | 44.9s
 ep 20/20 | lr=0.00003 | tr_ce=0.0349 tr_top1=99.41% tr_vmae=2.00 | val_ce=1.7630 val_top1=66.20% val_top3=88.47% val_vmae=2.94 | 44.9s
@@ -15,3 +12,6 @@ Loaded 936,754 moves in 0.10s (train_decs=18,347, val_decs=2,142)
 BlockfishResNet(C=96, B=6, unified=False, temp=0.4) | params=1,234,226
   [ep 1 | batch 150/287 | 22.8s | tr_ce=0.8975]
 ep  1/20 | lr=0.00149 | tr_ce=0.8108 tr_top1=75.87% tr_vmae=14.78 | val_ce=0.9808 val_top1=70.77% val_top3=91.18% val_vmae=7.11 | 45.9s *BEST*
+ep  2/20 | lr=0.00146 | tr_ce=0.6870 tr_top1=78.82% tr_vmae=6.26 | val_ce=0.9340 val_top1=71.71% val_top3=91.97% val_vmae=6.42 | 44.9s *BEST*
+ep  3/20 | lr=0.00142 | tr_ce=0.6688 tr_top1=78.84% tr_vmae=5.25 | val_ce=0.9018 val_top1=72.55% val_top3=92.11% val_vmae=7.29 | 44.8s *BEST*
+ep  4/20 | lr=0.00136 | tr_ce=0.6436 tr_top1=79.21% tr_vmae=4.71 | val_ce=0.9055 val_top1=71.66% val_top3=92.06% val_vmae=5.03 | 44.9s
