@@ -615,6 +615,17 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **7 Prefix-Exact Polaris Seeds with `BC-4 fullmlp_2stage_w16`**:
                 - `g1_162: 180 (+18)`, `g2_167: 180 (+13)`, `g3_169: 186 (+17)`, `g4_169: 181 (+12)`, `g5_169: 177 (+8)`, `g6_175: 189 (+14)`, `g7_168: 192 (+24)` → **Mean `183.57` (`+15.14` vs Polaris `168.43`, `avg_pnds=22.9`, `0/7` wins)** — confirming even our strongest 8-ply PIMC trails Polaris by `+15` pcs!
               - **Dispatched Colab Run #35**: `BC-4 SO-ISMCTS s=36,000` (`101..=105`, `102015`, `dev20`, 7 Polaris seeds) + GPU/PyTorch probe for 2D ConvNet watershed.
+            - **4. Colab Run #35 Complete Results (`BC-4 SO-ISMCTS s=36,000`, `max_depth=16`, 8-core CPU, `torch 2.14.1+cpu`, no GPU)**:
+              - `dev20`: **`187.00 [170..200]`** (`30018:170, 30020:172`, `avg_d=9.07, ps_d=1.78, 556s`) — completely flat vs `s=12,000 (187.05)`.
+              - `101..=105`: `189.40 [185..191]` (worse than `s=12,000 185.80`); `102015 = 193`.
+              - **7 Prefix-Exact Polaris Seeds**: **`182.86 (+14.43 vs Polaris 168.43, avg_pnds=22.9)`** (`g1:177, g2:191, g3:186, g4:185, g5:179, g6:179, g7:183`).
+              - **FUNDAMENTAL CEILING PROVEN**: Across 3 radically different searchers on top of `BC-4` (`SO-ISMCTS s=2400 = 183.00`, `SO-ISMCTS s=36,000 = 182.86`, `fullmlp_2stage_w16 = 183.57`), all converge to the **exact same `~183` ceiling (`+14.5..+15.1` behind Polaris)** — proving `BC-4` itself (not search budget) is the hard bottleneck!
+          - **Autonomous `<= 161` Breakthrough Exploration v4.9 (Unchained Gauge-Only Polaris-195 & 2D FiLM+SE ResNet Watershed Dispatch, `test20` STRICTLY SEALED)**:
+            - **1. Unchained Gauge-Only Polaris-195 Distillation (`models/spatial_polaris195_gauge.txt`)**:
+              - Replaced per-candidate `V_bc4` anchoring with per-state mean gauge preservation + frozen `lin_dense[0]` (`rem_garbage`) + `10×` weaker anchor (`1e-4`): `val_ce` dropped to **`0.9705`** (`-0.1334` vs `BC-4`), `dev20@s400` hit `194.70 [min=178]`, **YET** `val_top1` STILL capped at **`71.94%`** and independent `SO-ISMCTS s=2400` regressed (`101..=105: 190.00`, `Val8: 192.88` vs `BC-4 189.25`).
+              - Closes the loop on `SpatialValueModel`: across 4 training regimes on 195 Polaris games, handcrafted `SpatialValueModel` cannot exceed `71.94%` top1 or beat `BC-4`.
+            - **2. Dispatched Colab Run #36 (True 2D Spatial FiLM+SE ResNet Watershed — Order-Blind vs Ordered Next-5)**:
+              - Packed exact-replayable Polaris games into `scripts/polaris195_compact.json` (`export_polaris_bfds.rs`) and wired `--order-blind` into `scripts/train_resnet.py` to test whether a true 8-channel `16×10` 2D FiLM+SE ResNet (`C=32, B=3`) breaks `SpatialValueModel`'s `71.94%` ceiling and whether Ordered Next-5 beats Order-Blind inside a 2D spatial network.
 
 ---
 

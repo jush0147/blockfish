@@ -658,11 +658,22 @@ fn main() {
                 }
                 tr_ce_sum += (-(exps[g.chosen_idx] / sum_e).max(1e-12).ln()) as f64;
                 let w_s = g.weight * inv_b;
+                let gauge_only = mc_weight < 0.0;
+                let mean_diff = if gauge_only {
+                    let s: f32 = (0..k_len).map(|i| vs[i] - g.cands[i].bc4_v).sum();
+                    s / (k_len as f32)
+                } else {
+                    0.0
+                };
                 for i in 0..k_len {
                     let p_i = exps[i] / sum_e;
                     let target_i = if i == g.chosen_idx { 1.0 } else { 0.0 };
                     let d_ce = (target_i - p_i) / tau;
-                    let d_pres = 2.0 * val_pres * (vs[i] - g.cands[i].bc4_v) / (k_len as f32);
+                    let d_pres = if gauge_only {
+                        2.0 * val_pres * mean_diff / (k_len as f32)
+                    } else {
+                        2.0 * val_pres * (vs[i] - g.cands[i].bc4_v) / (k_len as f32)
+                    };
                     let d_mc = if mc_weight > 0.0 && i == g.chosen_idx {
                         let err = vs[i] - g.mc_rem_pcs;
                         let huber_g = err.clamp(-5.0, 5.0);
@@ -673,9 +684,14 @@ fn main() {
                     let d_out = w_s * (d_ce + d_pres + d_mc);
                     backward_cand(&mdl, &g.cands[i], &zs[i], &a1s[i], &a2s[i], raw_mlps[i], d_out, &mut gbuf);
                 }
+                if gauge_only {
+                    // Freeze lin_dense[0] (rem_garbage) slope so multi-ply step_cost=1.00 stays calibrated
+                    gbuf.lin_dense[0] = 0.0;
+                }
             }
             adam_t += 1;
-            apply_adam(&mut mdl, &init_mdl, &gbuf, &mut mbuf, &mut vbuf, lr, anchor, adam_t);
+            let eff_anchor = if mc_weight < 0.0 { 1e-4 } else { anchor };
+            apply_adam(&mut mdl, &init_mdl, &gbuf, &mut mbuf, &mut vbuf, lr, eff_anchor, adam_t);
         }
 
         let (ce, t1, dr) = eval_val_set(&mdl, &val_refs, tau);

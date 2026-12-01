@@ -94,8 +94,9 @@ def load_bfds0001(path: str):
 class GPUUnpacker(nn.Module):
     """Unpacks (N, 44) uint8 MoveRec tensors into (N, 8, 16, 10) boards and (N, 61) globals on GPU."""
 
-    def __init__(self):
+    def __init__(self, order_blind: bool = False):
         super().__init__()
+        self.order_blind = order_blind
         self.register_buffer("bit_shifts", torch.arange(10, dtype=torch.int32).view(1, 1, 10))
         self.register_buffer("row_idx", torch.arange(16, dtype=torch.int32).view(1, 16, 1))
         self.register_buffer("bag_shifts", torch.arange(7, dtype=torch.int32).view(1, 7))
@@ -151,7 +152,10 @@ class GPUUnpacker(nn.Module):
 
         # Global vector (N, 61)
         held_oh = (held.unsqueeze(1) == self.piece_ids).to(torch.float32)  # (N, 8)
-        next5_oh = (next5.unsqueeze(2) == self.piece_ids.unsqueeze(1)).to(torch.float32).reshape(N, 40)
+        next5_3d = (next5.unsqueeze(2) == self.piece_ids.unsqueeze(1)).to(torch.float32)  # (N, 5, 8)
+        if self.order_blind:
+            next5_3d = next5_3d.mean(dim=1, keepdim=True).expand(N, 5, 8)
+        next5_oh = next5_3d.reshape(N, 40)
         bag_bits = ((bag_mask.unsqueeze(1) >> self.bag_shifts) & 1).to(torch.float32)  # (N, 7)
         scalars = torch.stack(
             [
@@ -414,6 +418,7 @@ def main():
     ap.add_argument("--unified", action="store_true", help="Use single unified V(s') head anchored at 1.65*rem_g")
     ap.add_argument("--temp", type=float, default=0.4, help="Softmax temperature for unified head (logit = -V/temp)")
     ap.add_argument("--out", default="/tmp/resnet_v2_unified.pt")
+    ap.add_argument("--order-blind", action="store_true", help="Collapse Next-5 slot order to unordered counts (Placebo control)")
     ap.add_argument("--push-status", action="store_true", help="Push live epoch metrics to results/colab_status.txt")
     args = ap.parse_args()
 
@@ -440,7 +445,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_bf16 = device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
-    print(f"Device: {device} | amp_dtype={amp_dtype}", flush=True)
+    print(f"Device: {device} | amp_dtype={amp_dtype} | order_blind={args.order_blind}", flush=True)
     if device.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name(0)}", flush=True)
 
@@ -449,7 +454,7 @@ def main():
     train_idx = all_idx[~data["is_val"]]
     val_idx = all_idx[data["is_val"]]
 
-    unpacker = GPUUnpacker().to(device)
+    unpacker = GPUUnpacker(order_blind=args.order_blind).to(device)
     model = BlockfishResNet(
         channels=args.channels, blocks=args.blocks, unified=args.unified, temp=args.temp
     ).to(device)
