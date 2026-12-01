@@ -1,17 +1,17 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:56:29Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:58:32Z cores=12
 --- tail /tmp/colab_run.log ---
-ep  4/20 | lr=0.00136 | tr_ce=0.6149 tr_top1=80.34% tr_vmae=2.64 | val_ce=0.8869 val_top1=72.74% val_top3=92.44% val_vmae=2.34 | 44.8s *BEST*
-ep  5/20 | lr=0.00128 | tr_ce=0.5962 tr_top1=80.80% tr_vmae=2.63 | val_ce=0.8975 val_top1=72.69% val_top3=92.58% val_vmae=2.34 | 44.8s
-ep  6/20 | lr=0.00120 | tr_ce=0.5732 tr_top1=81.40% tr_vmae=2.62 | val_ce=0.8685 val_top1=73.72% val_top3=92.95% val_vmae=2.34 | 44.9s *BEST*
-ep  7/20 | lr=0.00110 | tr_ce=0.5563 tr_top1=81.55% tr_vmae=2.60 | val_ce=0.8811 val_top1=73.16% val_top3=93.18% val_vmae=2.41 | 44.8s
-ep  8/20 | lr=0.00099 | tr_ce=0.5311 tr_top1=82.53% tr_vmae=2.60 | val_ce=0.8939 val_top1=72.08% val_top3=92.44% val_vmae=2.42 | 44.8s
-ep  9/20 | lr=0.00088 | tr_ce=0.5048 tr_top1=83.16% tr_vmae=2.58 | val_ce=0.9223 val_top1=72.50% val_top3=92.67% val_vmae=2.57 | 44.9s
-ep 10/20 | lr=0.00076 | tr_ce=0.4700 tr_top1=84.06% tr_vmae=2.56 | val_ce=0.9339 val_top1=72.55% val_top3=92.72% val_vmae=2.42 | 44.9s
-ep 11/20 | lr=0.00065 | tr_ce=0.4296 tr_top1=85.60% tr_vmae=2.54 | val_ce=0.9561 val_top1=71.34% val_top3=91.74% val_vmae=2.37 | 44.9s
-ep 12/20 | lr=0.00054 | tr_ce=0.3818 tr_top1=87.03% tr_vmae=2.50 | val_ce=1.0195 val_top1=71.43% val_top3=91.27% val_vmae=2.46 | 44.9s
-ep 13/20 | lr=0.00043 | tr_ce=0.3172 tr_top1=89.36% tr_vmae=2.46 | val_ce=1.0843 val_top1=70.35% val_top3=91.08% val_vmae=2.42 | 44.9s
-ep 14/20 | lr=0.00033 | tr_ce=0.2432 tr_top1=92.08% tr_vmae=2.41 | val_ce=1.2277 val_top1=69.84% val_top3=91.08% val_vmae=2.52 | 44.9s
 ep 15/20 | lr=0.00025 | tr_ce=0.1751 tr_top1=94.50% tr_vmae=2.35 | val_ce=1.3387 val_top1=68.44% val_top3=90.20% val_vmae=2.62 | 44.9s
 ep 16/20 | lr=0.00017 | tr_ce=0.1151 tr_top1=96.63% tr_vmae=2.29 | val_ce=1.4851 val_top1=67.23% val_top3=90.48% val_vmae=2.72 | 44.9s
 ep 17/20 | lr=0.00011 | tr_ce=0.0767 tr_top1=97.97% tr_vmae=2.20 | val_ce=1.5871 val_top1=67.93% val_top3=90.10% val_vmae=2.91 | 44.9s
 ep 18/20 | lr=0.00007 | tr_ce=0.0557 tr_top1=98.74% tr_vmae=2.12 | val_ce=1.6495 val_top1=66.67% val_top3=89.82% val_vmae=2.91 | 44.9s
+ep 19/20 | lr=0.00004 | tr_ce=0.0427 tr_top1=99.29% tr_vmae=2.05 | val_ce=1.7100 val_top1=66.85% val_top3=88.89% val_vmae=2.83 | 44.9s
+ep 20/20 | lr=0.00003 | tr_ce=0.0349 tr_top1=99.41% tr_vmae=2.00 | val_ce=1.7630 val_top1=66.20% val_top3=88.47% val_vmae=2.94 | 44.9s
+DONE! Best val_ce=0.8685 saved to /tmp/polaris_resnet_c96b6_u.pt
+--- [2/4] Training Dual-Head 2D FiLM+SE ResNet (C=96 B=6, 20 ep) ---
+Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
+GPU: NVIDIA L4
+Loading /tmp/polaris_bfds.bin: 124 games, 20489 decisions (41.5 MB raw)...
+Loaded 936,754 moves in 0.10s (train_decs=18,347, val_decs=2,142)
+BlockfishResNet(C=96, B=6, unified=False, temp=0.4) | params=1,234,226
+  [ep 1 | batch 150/287 | 22.8s | tr_ce=0.8975]
+ep  1/20 | lr=0.00149 | tr_ce=0.8108 tr_top1=75.87% tr_vmae=14.78 | val_ce=0.9808 val_top1=70.77% val_top3=91.18% val_vmae=7.11 | 45.9s *BEST*
