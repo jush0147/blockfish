@@ -1,7 +1,5 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:46:15Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:48:18Z cores=12
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
-    Finished `release` profile [optimized] target(s) in 13.62s
 Exported BFDS0001: 124 games, 20489 decisions (train=18347, val=2142) -> /tmp/polaris_bfds.bin (41.5 MB) in 0.3s
 --- [1/4] Training Unified 2D FiLM+SE ResNet (C=96 B=6, unified, 20 ep) ---
 Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
@@ -15,3 +13,5 @@ ep  2/20 | lr=0.00146 | tr_ce=0.6645 tr_top1=79.27% tr_vmae=2.69 | val_ce=0.9121
 ep  3/20 | lr=0.00142 | tr_ce=0.6405 tr_top1=79.73% tr_vmae=2.67 | val_ce=0.9139 val_top1=71.48% val_top3=91.97% val_vmae=2.36 | 45.0s
 ep  4/20 | lr=0.00136 | tr_ce=0.6149 tr_top1=80.34% tr_vmae=2.64 | val_ce=0.8869 val_top1=72.74% val_top3=92.44% val_vmae=2.34 | 44.8s *BEST*
 ep  5/20 | lr=0.00128 | tr_ce=0.5962 tr_top1=80.80% tr_vmae=2.63 | val_ce=0.8975 val_top1=72.69% val_top3=92.58% val_vmae=2.34 | 44.8s
+ep  6/20 | lr=0.00120 | tr_ce=0.5732 tr_top1=81.40% tr_vmae=2.62 | val_ce=0.8685 val_top1=73.72% val_top3=92.95% val_vmae=2.34 | 44.9s *BEST*
+ep  7/20 | lr=0.00110 | tr_ce=0.5563 tr_top1=81.55% tr_vmae=2.60 | val_ce=0.8811 val_top1=73.16% val_top3=93.18% val_vmae=2.41 | 44.8s
