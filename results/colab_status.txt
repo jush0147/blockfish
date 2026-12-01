@@ -1,7 +1,5 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:52:24Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:54:26Z cores=12
 --- tail /tmp/colab_run.log ---
-BlockfishResNet(C=96, B=6, unified=True, temp=0.35) | params=1,197,169
-  [ep 1 | batch 150/287 | 22.3s | tr_ce=0.8642]
 ep  1/20 | lr=0.00149 | tr_ce=0.7872 tr_top1=76.50% tr_vmae=3.09 | val_ce=0.9581 val_top1=70.82% val_top3=91.36% val_vmae=2.38 | 45.0s *BEST*
 ep  2/20 | lr=0.00146 | tr_ce=0.6645 tr_top1=79.27% tr_vmae=2.69 | val_ce=0.9121 val_top1=72.08% val_top3=91.97% val_vmae=2.38 | 44.6s *BEST*
 ep  3/20 | lr=0.00142 | tr_ce=0.6405 tr_top1=79.73% tr_vmae=2.67 | val_ce=0.9139 val_top1=71.48% val_top3=91.97% val_vmae=2.36 | 45.0s
@@ -15,3 +13,5 @@ ep 10/20 | lr=0.00076 | tr_ce=0.4700 tr_top1=84.06% tr_vmae=2.56 | val_ce=0.9339
 ep 11/20 | lr=0.00065 | tr_ce=0.4296 tr_top1=85.60% tr_vmae=2.54 | val_ce=0.9561 val_top1=71.34% val_top3=91.74% val_vmae=2.37 | 44.9s
 ep 12/20 | lr=0.00054 | tr_ce=0.3818 tr_top1=87.03% tr_vmae=2.50 | val_ce=1.0195 val_top1=71.43% val_top3=91.27% val_vmae=2.46 | 44.9s
 ep 13/20 | lr=0.00043 | tr_ce=0.3172 tr_top1=89.36% tr_vmae=2.46 | val_ce=1.0843 val_top1=70.35% val_top3=91.08% val_vmae=2.42 | 44.9s
+ep 14/20 | lr=0.00033 | tr_ce=0.2432 tr_top1=92.08% tr_vmae=2.41 | val_ce=1.2277 val_top1=69.84% val_top3=91.08% val_vmae=2.52 | 44.9s
+ep 15/20 | lr=0.00025 | tr_ce=0.1751 tr_top1=94.50% tr_vmae=2.35 | val_ce=1.3387 val_top1=68.44% val_top3=90.20% val_vmae=2.62 | 44.9s
