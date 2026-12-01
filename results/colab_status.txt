@@ -1,8 +1,5 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:44:13Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:46:15Z cores=12
 --- tail /tmp/colab_run.log ---
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
-
 warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
     Finished `release` profile [optimized] target(s) in 13.62s
 Exported BFDS0001: 124 games, 20489 decisions (train=18347, val=2142) -> /tmp/polaris_bfds.bin (41.5 MB) in 0.3s
@@ -15,3 +12,6 @@ BlockfishResNet(C=96, B=6, unified=True, temp=0.35) | params=1,197,169
   [ep 1 | batch 150/287 | 22.3s | tr_ce=0.8642]
 ep  1/20 | lr=0.00149 | tr_ce=0.7872 tr_top1=76.50% tr_vmae=3.09 | val_ce=0.9581 val_top1=70.82% val_top3=91.36% val_vmae=2.38 | 45.0s *BEST*
 ep  2/20 | lr=0.00146 | tr_ce=0.6645 tr_top1=79.27% tr_vmae=2.69 | val_ce=0.9121 val_top1=72.08% val_top3=91.97% val_vmae=2.38 | 44.6s *BEST*
+ep  3/20 | lr=0.00142 | tr_ce=0.6405 tr_top1=79.73% tr_vmae=2.67 | val_ce=0.9139 val_top1=71.48% val_top3=91.97% val_vmae=2.36 | 45.0s
+ep  4/20 | lr=0.00136 | tr_ce=0.6149 tr_top1=80.34% tr_vmae=2.64 | val_ce=0.8869 val_top1=72.74% val_top3=92.44% val_vmae=2.34 | 44.8s *BEST*
+ep  5/20 | lr=0.00128 | tr_ce=0.5962 tr_top1=80.80% tr_vmae=2.63 | val_ce=0.8975 val_top1=72.69% val_top3=92.58% val_vmae=2.34 | 44.8s
