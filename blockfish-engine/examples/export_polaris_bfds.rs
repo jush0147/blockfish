@@ -1,6 +1,7 @@
 use blockfish::{
     ai::{
         fast::{color_to_idx, idx_to_color, FastBoard, FastPlaceGen, FastShapeTable},
+        spatial_val::SpatialValueModel,
         BagTracker,
     },
     Color,
@@ -276,7 +277,16 @@ fn spawn_garbage_rows(b: &mut FastBoard, num: usize, holes: &[u8], cursor: &mut 
     b.garbage_rows = b.garbage_rows.saturating_add(num as u8);
 }
 
-fn cmd_bfds(compact_json: &str, out_bin: &str) {
+#[inline]
+fn avail_mask_from_vis(hold: Option<u8>, vis_q: &[u8], bag_mask: u8) -> u8 {
+    let mut m = 0u8;
+    if let Some(h) = hold { m |= 1u8 << h; }
+    for &p in vis_q.iter().take(3) { m |= 1u8 << p; }
+    if vis_q.len() < 3 { m |= bag_mask; }
+    m
+}
+
+fn cmd_bfds(compact_json: &str, out_bin: &str, bc4_opt: Option<&SpatialValueModel>) {
     let t0 = Instant::now();
     let raw = fs::read_to_string(compact_json).expect("read compact json");
     let games: Vec<CompactGame> = serde_json::from_str(&raw).expect("parse compact json");
@@ -374,6 +384,13 @@ fn cmd_bfds(compact_json: &str, out_bin: &str) {
                             }
                         }
                         pack_move_rec(&mut body, &b2, rem2, held2, next5, bag_mask, l2, ds2);
+                        if let Some(bc4) = bc4_opt {
+                            let rem_vis = if q_start < vis_q.len() { &vis_q[q_start..] } else { &[] };
+                            let in_hand2 = held2.or_else(|| rem_vis.first().copied());
+                            let avail2 = avail_mask_from_vis(held2, rem_vis, bag_mask);
+                            let base_v = bc4.evaluate_board_with_bag(&b2, rem2, in_hand2, avail2) as f32 * 0.01;
+                            body.extend_from_slice(&base_v.to_le_bytes());
+                        }
                     }
                     n_decs += 1;
                     if is_val { n_val += 1; }
@@ -395,15 +412,17 @@ fn cmd_bfds(compact_json: &str, out_bin: &str) {
         }
     }
 
+    let magic = if bc4_opt.is_some() { b"BFDS0002" } else { b"BFDS0001" };
     let f = File::create(out_bin).expect("create bfds");
     let mut w = BufWriter::new(f);
-    w.write_all(b"BFDS0001").unwrap();
+    w.write_all(magic).unwrap();
     w.write_all(&(games.len() as u32).to_le_bytes()).unwrap();
     w.write_all(&n_decs.to_le_bytes()).unwrap();
     w.write_all(&body).unwrap();
     w.flush().unwrap();
     println!(
-        "Exported BFDS0001: {} games, {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        "Exported {}: {} games, {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        std::str::from_utf8(magic).unwrap(),
         games.len(),
         n_decs,
         n_decs - n_val,
@@ -418,7 +437,13 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("pack") => cmd_pack(&args[2], &args[3]),
-        Some("bfds") => cmd_bfds(&args[2], &args[3]),
-        _ => eprintln!("usage: export_polaris_bfds <pack|bfds> <in> <out>"),
+        Some("bfds") => cmd_bfds(&args[2], &args[3], None),
+        Some("bfds2") => {
+            let model_path = args.get(4).map(|s| s.as_str()).unwrap_or("models/spatial_bc4.txt");
+            let mut bc4 = SpatialValueModel::load_from_file(model_path).expect("load bc4");
+            bc4.prepare_fast();
+            cmd_bfds(&args[2], &args[3], Some(&bc4));
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|bfds|bfds2> <in> <out> [bc4_model]"),
     }
 }

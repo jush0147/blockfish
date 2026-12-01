@@ -82,7 +82,7 @@ while true; do
     echo "DONE commit=${SHORT_SHA} exit=${EXIT_CODE} finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > results/colab_status.txt
 
     git add -f results/colab_latest.log results/colab_status.txt
-    git add -f models/*.txt 2>/dev/null || true
+    git add -f models/*.txt models/*.pt 2>/dev/null || true
 
     if ! git diff --cached --quiet; then
       git commit -m "colab: experiment results (${SHORT_SHA}, exit=${EXIT_CODE}) [skip ci]"
