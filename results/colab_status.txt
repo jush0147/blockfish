@@ -1,4 +1,4 @@
-RUNNING commit=8e971917 heartbeat=2026-12-01T12:26:43Z cores=8
+RUNNING commit=8e971917 heartbeat=2026-12-01T12:28:45Z cores=8
 --- tail /tmp/colab_run.log ---
   [seed 101] pcs= 47 top=1 | 0.3s
   [seed 102] pcs=350 top=1 | 1.7s
