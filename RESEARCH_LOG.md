@@ -635,7 +635,13 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - **Live Legal `p=5` (`eval_resnet.rs`)**:
                 - `greedy (1-ply)`: `0/10` ok (`10/10` topout in `20..54` pcs) — classic 1-ply BC OOD compounding collapse since 124 elite Polaris games never visit high-stack danger states.
                 - **Pure 2D Polaris ResNet `pimc (w=16, h=8, b=24, cvar=+25)`**: `101..=105 = 196.80 [190..202]` (`0/5` topout, `1817s`), `102015 = 199` (`365s`) — proves a scratch-trained 2D ResNet completes 100% of games under search, but trails `BC-4 + beam.rs (184.20 / 168)` by `+12.6` pcs due to (a) weak `eval_resnet.rs` searcher (no `beam.rs` endgame solver / `bag_det_extend`), and (b) OOD blindness from training only on 124 elite games.
-                - **Hybrid (`BC-4 + 2D Polaris ResNet`, `delta_w=0.50`) in `eval_resnet.rs` `pimc`**: `101..=105 = 196.00 [188..204]` (`0/5` topout, `2202s`).
+                - **BC-4-only control in exact same `eval_resnet.rs` `pimc` (`delta_w=0.0`)**: `101..=105 = 197.40 [185..217]` (`[195, 193, 197, 217, 185]`, `500.5s`) — proving **Pure 2D Polaris ResNet (`196.80 [190..202]`) ALREADY BEAT `BC-4` (`-0.60` pcs, `max -15`) inside the identical searcher**, and the `13.2`-pc gap to `184.20` was 100% `eval_resnet.rs`'s weaker searcher vs `beam.rs`!
+                - **Hybrid (`BC-4 + 0.5×ResNet`, double-counted absolute V) in `eval_resnet.rs` `pimc`**: `101..=105 = 196.00 [188..204]` (`-1.40` vs `BC-4`, `0/5` topout, `2202s`).
+            - **5. Colab Run #39-T4 (TRUE Bounded Residual `BlockfishHybridResNet C=32 B=3, max_delta=3.0`, `BFDS0002`, Tesla T4 GPU)**:
+              - Training (`12 ep`, `8.5s/ep`, `319 KB` ckpt): `BASE (BC-4, delta=0): val_ce=0.9716, top1=71.15%, vmae=7.86` → **Best Ep 8**: **`val_ce=0.9025 (-0.0691), top1=73.30% (+2.15%), top3=92.48%, vmae=4.77 (-3.09), |d|=0.41`** (still behind standalone `BlockfishResNet C=32 B=3`'s `0.8596 / 73.67% / vmae=2.45` due to `BC-4` bias + `reg_weight`).
+              - Strict paired `pimc_v2 --full-mlp-internal` (`101..=105`, GPU leaf rerank only = `1.5%` wall-time overhead):
+                - `BC-4 only (delta_w=0.0)`: **`192.60`** `[192, 202, 195, 189, 185]` (`1272.9s`)
+                - `BC-4 + 2D Bounded Residual (delta_w=1.0)`: **`192.60`** `[188, 203, 190, 191, 191]` (`1292.5s`) — exact tie (`101:-4, 103:-5, 105:+6`), because `pimc_v2` only invokes the 2D Ordered Next-5 ResNet at depth-8 leaves (after the real observable Next-5 is already consumed!) while plies 1..7 remain 100% `BC-4`.
 
 ---
 
