@@ -1,4 +1,4 @@
-RUNNING commit=310b099d heartbeat=2026-12-01T23:25:52Z cores=12
+RUNNING commit=310b099d heartbeat=2026-12-01T23:27:55Z cores=12
 --- tail /tmp/colab_run.log ---
   seeds: [101:180, 102:185, 103:186, 104:182, 105:188]
 --- [2/5] Strict Paired dev20 (30001..=30020): BC-4 Baseline (a=0%) ---
