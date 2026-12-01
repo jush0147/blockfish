@@ -1,6 +1,5 @@
-RUNNING commit=8e971917 heartbeat=2026-12-01T12:32:49Z cores=8
+RUNNING commit=8e971917 heartbeat=2026-12-01T12:34:51Z cores=8
 --- tail /tmp/colab_run.log ---
-  [seed 102] pcs=350 top=1 | 1.7s
   [seed 103] pcs=248 top=1 | 1.1s
   [seed 104] pcs=350 top=1 | 1.6s
   [seed 105] pcs=345 top=0 | 1.7s
@@ -15,3 +14,4 @@ SUMMARY mode=greedy n=10 ok=2/10 mean=347.00 min=345 max=349 <=166:0 <=161:0 top
   [seed 101] pcs=192 top=0 | 256.6s
   [seed 102] pcs=202 top=0 | 266.9s
   [seed 103] pcs=195 top=0 | 257.2s
+  [seed 104] pcs=189 top=0 | 248.1s
