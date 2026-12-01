@@ -1,4 +1,4 @@
-RUNNING commit=8e971917 heartbeat=2026-12-01T12:18:34Z cores=8
+RUNNING commit=8e971917 heartbeat=2026-12-01T12:20:37Z cores=8
 --- tail /tmp/colab_run.log ---
 SUMMARY mode=greedy n=10 ok=2/10 mean=341.00 min=338 max=344 <=166:0 <=161:0 top=8 | 0.7s
 === eval_resnet mode=greedy seeds=101..=110 (n=10) w=16 h=6 b=16 k=10 l=4 cvar=25 hybrid=true delta_w=1.00 full_mlp=false ===
