@@ -1,17 +1,17 @@
-RUNNING commit=8e971917 heartbeat=2026-12-01T12:16:32Z cores=8
+RUNNING commit=8e971917 heartbeat=2026-12-01T12:18:34Z cores=8
 --- tail /tmp/colab_run.log ---
-Loading /tmp/polaris_bfds2.bin: 124 games, 20489 decisions (45.2 MB raw)...
-Loaded 936,754 moves in 0.16s (train_decs=18,347, val_decs=2,142)
-BlockfishHybridResNet(C=32, B=3, max_delta=3.0, temp=0.35) | params=74,802
-BASE (spatial_bc4, delta=0) | val_ce=0.9716 val_top1=71.15% val_top3=91.92% val_vmae= 7.86
-ep  1/12 | lr=0.00147 | tr_ce=0.5506 tr_top1=83.33% tr_vmae= 7.09 | val_ce=0.9357 val_top1=71.80% val_top3=92.02% val_vmae= 6.67 |d|=0.37 | 9.0s *BEST*
-ep  2/12 | lr=0.00140 | tr_ce=0.5322 tr_top1=83.44% tr_vmae= 6.54 | val_ce=0.9279 val_top1=72.04% val_top3=92.06% val_vmae= 6.15 |d|=0.55 | 8.2s *BEST*
-ep  3/12 | lr=0.00128 | tr_ce=0.5310 tr_top1=83.65% tr_vmae= 6.17 | val_ce=0.9305 val_top1=71.57% val_top3=92.11% val_vmae= 6.05 |d|=0.29 | 8.2s
-ep  4/12 | lr=0.00113 | tr_ce=0.5252 tr_top1=83.76% tr_vmae= 5.86 | val_ce=0.9194 val_top1=72.36% val_top3=92.16% val_vmae= 5.69 |d|=0.30 | 8.3s *BEST*
-ep  5/12 | lr=0.00096 | tr_ce=0.5159 tr_top1=83.96% tr_vmae= 5.60 | val_ce=0.9108 val_top1=73.16% val_top3=92.25% val_vmae= 5.50 |d|=0.29 | 8.3s *BEST*
-ep  6/12 | lr=0.00076 | tr_ce=0.5121 tr_top1=84.10% tr_vmae= 5.38 | val_ce=0.9083 val_top1=73.11% val_top3=92.06% val_vmae= 5.28 |d|=0.33 | 8.3s *BEST*
-ep  7/12 | lr=0.00057 | tr_ce=0.4965 tr_top1=84.49% tr_vmae= 5.22 | val_ce=0.9098 val_top1=73.30% val_top3=92.25% val_vmae= 4.90 |d|=0.52 | 8.4s
-ep  8/12 | lr=0.00040 | tr_ce=0.4881 tr_top1=84.74% tr_vmae= 5.10 | val_ce=0.9025 val_top1=73.11% val_top3=91.92% val_vmae= 4.90 |d|=0.41 | 8.5s *BEST*
-ep  9/12 | lr=0.00025 | tr_ce=0.4813 tr_top1=84.91% tr_vmae= 5.00 | val_ce=0.9055 val_top1=73.25% val_top3=92.25% val_vmae= 4.89 |d|=0.38 | 8.6s
-ep 10/12 | lr=0.00013 | tr_ce=0.4732 tr_top1=84.93% tr_vmae= 4.96 | val_ce=0.9065 val_top1=73.20% val_top3=92.44% val_vmae= 4.79 |d|=0.43 | 8.7s
-ep 11/12 | lr=0.00006 | tr_ce=0.4616 tr_top1=85.50% tr_vmae= 4.91 | val_ce=0.9121 val_top1=72.97% val_top3=92.16% val_vmae= 4.78 |d|=0.43 | 8.8s
+SUMMARY mode=greedy n=10 ok=2/10 mean=341.00 min=338 max=344 <=166:0 <=161:0 top=8 | 0.7s
+=== eval_resnet mode=greedy seeds=101..=110 (n=10) w=16 h=6 b=16 k=10 l=4 cvar=25 hybrid=true delta_w=1.00 full_mlp=false ===
+  [seed 101] pcs= 47 top=1 | 0.3s
+  [seed 102] pcs=350 top=1 | 1.7s
+  [seed 103] pcs=248 top=1 | 1.1s
+  [seed 104] pcs=350 top=1 | 1.6s
+  [seed 105] pcs=345 top=0 | 1.7s
+  [seed 106] pcs=339 top=1 | 1.6s
+  [seed 107] pcs=349 top=0 | 1.6s
+  [seed 108] pcs=350 top=1 | 1.6s
+  [seed 109] pcs=350 top=1 | 1.6s
+  [seed 110] pcs=114 top=1 | 0.5s
+SUMMARY mode=greedy n=10 ok=2/10 mean=347.00 min=345 max=349 <=166:0 <=161:0 top=8 | 13.4s
+--- [4/4] Strict Paired pimc_v2 (FULL-MLP internal + GPU leaf residual, 101..=105) ---
+=== eval_resnet mode=pimc_v2 seeds=101..=105 (n=5) w=16 h=8 b=28 k=12 l=4 cvar=25 hybrid=true delta_w=0.00 full_mlp=true ===
