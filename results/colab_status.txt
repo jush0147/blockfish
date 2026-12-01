@@ -1,10 +1,5 @@
-RUNNING commit=a0a3f539 heartbeat=2026-12-01T06:43:38Z cores=8
+RUNNING commit=a0a3f539 heartbeat=2026-12-01T06:45:41Z cores=8
 --- tail /tmp/colab_run.log ---
-   |                  the lifetime is elided here
-   |
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
-   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
-help: use `'_` for type paths
    |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
    |                                                         ++++
@@ -14,4 +9,9 @@ warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockf
 --- [1/3] BC-4 SO-ISMCTS s=36,000 on 101..=105 & 102015 ---
 === SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
 Model: models/spatial_bc4.txt | Seeds: 101..=105 (n=5) | CPU threads: 8
+
+SO_ISMCTS_s36000         n= 5/ 5 top= 0.0% mean=189.40 [185..191] nds=64.60 cov=20.2% | wall=180.3s g/hr=  99.8 st/hr=   18905 | avg_d=9.15 ps_d=1.74 eg= 6.6 tr=5836.4
+  seeds: [101:190, 102:185, 103:190, 104:191, 105:191]
+=== SO-ISMCTS Legal p=5 Benchmark [mode=single_s2400] ===
+Model: models/spatial_bc4.txt | Seeds: 102015..=102015 (n=1) | CPU threads: 8
 
