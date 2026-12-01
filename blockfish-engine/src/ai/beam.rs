@@ -1481,55 +1481,118 @@ impl BeamSearcher {
                 let mut pimc_scores = vec![0i64; eval_k];
                 let width_fine = cfg.root_pimc_width.max(4);
                 let cvar_pct = cfg.root_pimc_cvar_pct.clamp(-101, 100);
-                for (ai, &(ci, _)) in fine_roots.iter().enumerate() {
-                    let root_idx = candidates[ci].0;
-                    let fp = self.root_places[root_idx as usize];
-                    let mut sum_w: i64 = 0;
-                    let mut w_scores = [0i64; 24];
-                    for w in 0..w_cnt {
-                        let w_seed = crn_seed ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15);
-                        let (w_sc, evals) = self.root_pimc_eval_world(
-                            &root_board,
-                            hold0,
-                            cur0,
-                            q_len,
-                            rem_g0,
-                            unspawned_0,
-                            fp,
-                            None,
-                            &world_qs[w][..need_q_len],
-                            &world_bags[w][..need_q_len],
-                            world_end_bags[w],
-                            &world_holes[w],
-                            h,
-                            width_fine,
-                            true,
-                            w_seed,
-                            cfg,
-                        );
-                        nodes_evaluated += evals;
-                        sum_w += w_sc;
-                        w_scores[w] = w_sc;
+                let use_lockstep_resnet = cfg.resnet_blend_pct > 0
+                    && cfg.resnet_sock.is_some()
+                    && cfg.root_pimc_mlp_rerank_k > 0
+                    && cfg.spatial_model.is_some()
+                    && cfg.root_pimc_ds_target == 0
+                    && cfg.root_pimc_nc_steps == 0
+                    && cfg.rollout_top_k == 0
+                    && !cfg.spatial_rerank_only;
+
+                if use_lockstep_resnet {
+                    let fps: Vec<FastPlace> = fine_roots
+                        .iter()
+                        .map(|&(ci, _)| self.root_places[candidates[ci].0 as usize])
+                        .collect();
+                    let (all_w_scores, evals) = self.root_pimc_eval_all_lockstep_resnet(
+                        &root_board,
+                        hold0,
+                        cur0,
+                        q_len,
+                        rem_g0,
+                        unspawned_0,
+                        &fps,
+                        w_cnt,
+                        need_q_len,
+                        &world_qs,
+                        &world_bags,
+                        &world_end_bags,
+                        &world_holes,
+                        h,
+                        width_fine,
+                        cfg,
+                    );
+                    nodes_evaluated += evals;
+                    for ai in 0..eval_k {
+                        let mut sum_w: i64 = 0;
+                        let mut w_scores = [0i64; 24];
+                        for w in 0..w_cnt {
+                            let w_sc = all_w_scores[ai * w_cnt + w];
+                            sum_w += w_sc;
+                            w_scores[w] = w_sc;
+                        }
+                        let mean_sc = sum_w / (w_cnt as i64);
+                        pimc_scores[ai] = if cvar_pct > 0 && w_cnt >= 4 {
+                            let tail_k = (w_cnt + 3) / 4;
+                            w_scores[..w_cnt].sort_unstable_by(|a, b| b.cmp(a));
+                            let tail_sum: i64 = w_scores[..tail_k].iter().sum();
+                            let tail_sc = tail_sum / (tail_k as i64);
+                            ((100 - cvar_pct) * mean_sc + cvar_pct * tail_sc) / 100
+                        } else if cvar_pct <= -101 && w_cnt >= 2 {
+                            w_scores[..w_cnt].iter().copied().min().unwrap_or(mean_sc)
+                        } else if cvar_pct < 0 && w_cnt >= 4 {
+                            let opt_pct = -cvar_pct;
+                            let tail_k = (w_cnt + 3) / 4;
+                            w_scores[..w_cnt].sort_unstable();
+                            let tail_sum: i64 = w_scores[..tail_k].iter().sum();
+                            let tail_sc = tail_sum / (tail_k as i64);
+                            ((100 - opt_pct) * mean_sc + opt_pct * tail_sc) / 100
+                        } else {
+                            mean_sc
+                        };
                     }
-                    let mean_sc = sum_w / (w_cnt as i64);
-                    pimc_scores[ai] = if cvar_pct > 0 && w_cnt >= 4 {
-                        let tail_k = (w_cnt + 3) / 4;
-                        w_scores[..w_cnt].sort_unstable_by(|a, b| b.cmp(a));
-                        let tail_sum: i64 = w_scores[..tail_k].iter().sum();
-                        let tail_sc = tail_sum / (tail_k as i64);
-                        ((100 - cvar_pct) * mean_sc + cvar_pct * tail_sc) / 100
-                    } else if cvar_pct <= -101 && w_cnt >= 2 {
-                        w_scores[..w_cnt].iter().copied().min().unwrap_or(mean_sc)
-                    } else if cvar_pct < 0 && w_cnt >= 4 {
-                        let opt_pct = -cvar_pct;
-                        let tail_k = (w_cnt + 3) / 4;
-                        w_scores[..w_cnt].sort_unstable();
-                        let tail_sum: i64 = w_scores[..tail_k].iter().sum();
-                        let tail_sc = tail_sum / (tail_k as i64);
-                        ((100 - opt_pct) * mean_sc + opt_pct * tail_sc) / 100
-                    } else {
-                        mean_sc
-                    };
+                } else {
+                    for (ai, &(ci, _)) in fine_roots.iter().enumerate() {
+                        let root_idx = candidates[ci].0;
+                        let fp = self.root_places[root_idx as usize];
+                        let mut sum_w: i64 = 0;
+                        let mut w_scores = [0i64; 24];
+                        for w in 0..w_cnt {
+                            let w_seed = crn_seed ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15);
+                            let (w_sc, evals) = self.root_pimc_eval_world(
+                                &root_board,
+                                hold0,
+                                cur0,
+                                q_len,
+                                rem_g0,
+                                unspawned_0,
+                                fp,
+                                None,
+                                &world_qs[w][..need_q_len],
+                                &world_bags[w][..need_q_len],
+                                world_end_bags[w],
+                                &world_holes[w],
+                                h,
+                                width_fine,
+                                true,
+                                w_seed,
+                                cfg,
+                            );
+                            nodes_evaluated += evals;
+                            sum_w += w_sc;
+                            w_scores[w] = w_sc;
+                        }
+                        let mean_sc = sum_w / (w_cnt as i64);
+                        pimc_scores[ai] = if cvar_pct > 0 && w_cnt >= 4 {
+                            let tail_k = (w_cnt + 3) / 4;
+                            w_scores[..w_cnt].sort_unstable_by(|a, b| b.cmp(a));
+                            let tail_sum: i64 = w_scores[..tail_k].iter().sum();
+                            let tail_sc = tail_sum / (tail_k as i64);
+                            ((100 - cvar_pct) * mean_sc + cvar_pct * tail_sc) / 100
+                        } else if cvar_pct <= -101 && w_cnt >= 2 {
+                            w_scores[..w_cnt].iter().copied().min().unwrap_or(mean_sc)
+                        } else if cvar_pct < 0 && w_cnt >= 4 {
+                            let opt_pct = -cvar_pct;
+                            let tail_k = (w_cnt + 3) / 4;
+                            w_scores[..w_cnt].sort_unstable();
+                            let tail_sum: i64 = w_scores[..tail_k].iter().sum();
+                            let tail_sc = tail_sum / (tail_k as i64);
+                            ((100 - opt_pct) * mean_sc + opt_pct * tail_sc) / 100
+                        } else {
+                            mean_sc
+                        };
+                    }
                 }
 
                 // Opt-in 1-ply pre-spawn BC-4 prior (0 = completely disabled, bit-identical default)
@@ -3842,6 +3905,317 @@ impl BeamSearcher {
         } else {
             (5_000_000, evals)
         }
+    }
+
+    fn root_pimc_eval_all_lockstep_resnet(
+        &mut self,
+        root_board: &FastBoard,
+        hold0: Option<u8>,
+        cur0: Option<u8>,
+        q_len: usize,
+        rem_g0: u16,
+        unspawned_0: usize,
+        root_fps: &[FastPlace],
+        w_cnt: usize,
+        need_q_len: usize,
+        world_qs: &[[u8; 64]; 24],
+        world_bags: &[[u8; 64]; 24],
+        world_end_bags: &[u8; 24],
+        world_holes: &[[u16; 48]; 24],
+        horizon: usize,
+        width: usize,
+        cfg: &BeamConfig,
+    ) -> (Vec<i64>, usize) {
+        let eval_k = root_fps.len();
+        let n_slots = eval_k * w_cnt;
+        let width = width.max(4);
+        let keep_lim = cfg.root_pimc_mlp_rerank_k.max(width);
+        let sm = cfg.spatial_model.as_ref().unwrap();
+        let sock = cfg.resnet_sock.as_deref().unwrap();
+        let blend_w = cfg.resnet_blend_pct.clamp(0, 100);
+
+        let mut beams: Vec<Vec<BeamNode>> = (0..n_slots).map(|_| Vec::with_capacity(keep_lim)).collect();
+        let mut done_sc: Vec<Option<i64>> = vec![None; n_slots];
+        let mut best_done: Vec<i64> = vec![i64::MAX; n_slots];
+        let mut evals = 0usize;
+
+        for (ai, &root_fp) in root_fps.iter().enumerate() {
+            let mut b_base = *root_board;
+            let orient0 = &self.fst.shapes[root_fp.color_idx as usize].orients[root_fp.tf.2 as usize];
+            let (lines0, ds0, _) = b_base.place_and_sift(orient0, root_fp.norm_i, root_fp.norm_j);
+            let rem0 = rem_g0.saturating_sub(ds0 as u16);
+            let (held0, qc0) = if hold0.is_some() {
+                if root_fp.did_hold {
+                    (cur0, if cur0.is_some() { 1 } else { 0 })
+                } else {
+                    (hold0, 1.min(q_len))
+                }
+            } else if root_fp.did_hold {
+                (cur0, 2.min(q_len))
+            } else {
+                (None, 1.min(q_len))
+            };
+            let nds_cur = lines0.saturating_sub(ds0) as u16;
+            let ng_cur = u8::from(root_board.garbage_rows == 0 && rem_g0 > 0);
+
+            for w in 0..w_cnt {
+                let s = ai * w_cnt + w;
+                evals += 1;
+                if rem0 == 0 && b_base.rows < 20 {
+                    done_sc[s] = Some(-15_000_000 + 100 + (b_base.rows as i64) * 5);
+                    continue;
+                }
+                let mut b0 = b_base;
+                if rem0 > 0
+                    && !Self::spawn_cheese_from_stream(
+                        &mut b0,
+                        rem0,
+                        lines0,
+                        cfg.root_pimc_steady_g4,
+                        unspawned_0,
+                        &world_holes[w],
+                    )
+                {
+                    done_sc[s] = Some(5_000_000);
+                    continue;
+                }
+                let world_q = &world_qs[w][..need_q_len];
+                let end_bag = world_end_bags[w];
+                let in_hand0 = Self::hand_piece(held0, qc0, world_q);
+                let avail0 = Self::avail_mask_from_q(held0, qc0, world_q, end_bag);
+                let sc0 = (nds_cur as i64) * cfg.nds_pen
+                    + Self::eval_state(&b0, rem0, in_hand0, avail0, cfg)
+                    - cfg.no_g_credit * (ng_cur as i64);
+                beams[s].push(BeamNode {
+                    board: b0,
+                    held: held0,
+                    q_cursor: qc0 as u8,
+                    rem_garbage: rem0,
+                    nds_used: nds_cur,
+                    no_g_moves: ng_cur,
+                    first_idx: 0,
+                    score: sc0,
+                });
+            }
+        }
+
+        let mut slot_counts: Vec<usize> = vec![0; n_slots];
+        for step in 1..=horizon {
+            self.resnet_pack.clear();
+            for s in 0..n_slots {
+                slot_counts[s] = 0;
+                if done_sc[s].is_some() || beams[s].is_empty() {
+                    continue;
+                }
+                let w = s % w_cnt;
+                let world_q = &world_qs[w][..need_q_len];
+                let world_bag = &world_bags[w][..need_q_len];
+                let end_bag = world_end_bags[w];
+                let w_holes = &world_holes[w];
+                let wq_len = world_q.len();
+
+                self.pimc_next.clear();
+                for i in 0..beams[s].len() {
+                    let node = beams[s][i];
+                    if node.rem_garbage == 0 {
+                        continue;
+                    }
+                    let qc = node.q_cursor as usize;
+                    let (c_nh, c_h) = if node.held.is_some() {
+                        let c1 = if qc < wq_len { Some(world_q[qc]) } else { None };
+                        (c1, node.held)
+                    } else {
+                        let c1 = if qc < wq_len { Some(world_q[qc]) } else { None };
+                        let c2 = if qc + 1 < wq_len {
+                            Some(world_q[qc + 1])
+                        } else {
+                            None
+                        };
+                        (c1, c2)
+                    };
+
+                    self.pgen
+                        .generate_for_state(&self.fst, &node.board, c_nh, c_h, &mut self.tmp_places);
+
+                    let ng = node
+                        .no_g_moves
+                        .saturating_add(u8::from(node.board.garbage_rows == 0 && node.rem_garbage > 0));
+                    let ng_bonus = cfg.no_g_credit * (ng as i64);
+
+                    for &fp in &self.tmp_places {
+                        let mut b2 = node.board;
+                        let orient = &self.fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                        let (lines, ds, _) = b2.place_and_sift(orient, fp.norm_i, fp.norm_j);
+                        let rem2 = node.rem_garbage.saturating_sub(ds as u16);
+                        let nds_new = node.nds_used.saturating_add(lines.saturating_sub(ds) as u16);
+
+                        if rem2 == 0 && b2.rows < 20 {
+                            let g_sc = -15_000_000 + ((step as i64) + 1) * 100 + (b2.rows as i64) * 5;
+                            if g_sc < best_done[s] {
+                                best_done[s] = g_sc;
+                            }
+                        }
+
+                        if rem2 > 0 {
+                            let spawn_ok = if cfg.root_pimc_opaque_after_d > 0
+                                && step >= cfg.root_pimc_opaque_after_d
+                            {
+                                b2.spawn_fog_rows(rem2, lines)
+                            } else {
+                                Self::spawn_cheese_from_stream(
+                                    &mut b2,
+                                    rem2,
+                                    lines,
+                                    cfg.root_pimc_steady_g4,
+                                    unspawned_0,
+                                    w_holes,
+                                )
+                            };
+                            if !spawn_ok {
+                                continue;
+                            }
+                        }
+
+                        let (new_held, next_qc) = if node.held.is_some() {
+                            if fp.did_hold {
+                                (c_nh, if c_nh.is_some() { qc + 1 } else { qc })
+                            } else {
+                                (node.held, qc + 1)
+                            }
+                        } else if fp.did_hold {
+                            (c_nh, qc + 2)
+                        } else {
+                            (None, qc + 1)
+                        };
+
+                        let in_hand2 = Self::hand_piece(new_held, next_qc, world_q);
+                        let avail2 = Self::avail_mask_from_q(new_held, next_qc, world_q, end_bag);
+                        let raw_eval = sm.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand2, avail2);
+                        let sc = (nds_new as i64) * cfg.nds_pen + raw_eval - ng_bonus;
+                        evals += 1;
+
+                        self.pimc_next.push(BeamNode {
+                            board: b2,
+                            held: new_held,
+                            q_cursor: next_qc as u8,
+                            rem_garbage: rem2,
+                            nds_used: nds_new,
+                            no_g_moves: ng,
+                            first_idx: (lines as u16) | ((ds as u16) << 8),
+                            score: sc,
+                        });
+                    }
+                }
+
+                beams[s].clear();
+                if self.pimc_next.is_empty() {
+                    continue;
+                }
+                self.pimc_next.sort_unstable_by_key(|n| n.score);
+                self.pimc_seen.clear();
+                for i in 0..self.pimc_next.len() {
+                    if beams[s].len() >= keep_lim {
+                        break;
+                    }
+                    let ch = self.pimc_next[i];
+                    let key = DedupKey {
+                        board: ch.board,
+                        held: ch.held,
+                        rem_garbage: ch.rem_garbage,
+                    };
+                    if self.pimc_seen.insert(key) {
+                        beams[s].push(ch);
+                    }
+                }
+                slot_counts[s] = beams[s].len();
+                for ch in &beams[s] {
+                    let ch_qc = ch.q_cursor as usize;
+                    let mut next5 = [7u8; 5];
+                    for k in 0..5 {
+                        if ch_qc + k < wq_len {
+                            next5[k] = world_q[ch_qc + k];
+                        }
+                    }
+                    let bag_idx = if ch.held.is_some() {
+                        ch_qc.saturating_sub(1)
+                    } else {
+                        ch_qc
+                    };
+                    let ch_bag = if bag_idx < world_bag.len() {
+                        world_bag[bag_idx]
+                    } else {
+                        end_bag
+                    };
+                    let ch_lines = (ch.first_idx & 0xFF) as u8;
+                    let ch_ds = (ch.first_idx >> 8) as u8;
+                    Self::pack_resnet_rec(
+                        &mut self.resnet_pack,
+                        &ch.board,
+                        ch.rem_garbage,
+                        ch.held,
+                        next5,
+                        ch_bag,
+                        ch_lines,
+                        ch_ds,
+                    );
+                }
+            }
+
+            if self.resnet_pack.is_empty() {
+                break;
+            }
+            // ONE single GPU forward pass for ALL roots × ALL worlds at this ply!
+            let res_out = self.eval_resnet_packed(sock);
+            let mut off = 0usize;
+            for s in 0..n_slots {
+                let cnt = slot_counts[s];
+                if cnt == 0 {
+                    continue;
+                }
+                let w = s % w_cnt;
+                let world_q = &world_qs[w][..need_q_len];
+                let end_bag = world_end_bags[w];
+                for (i, ch) in beams[s].iter_mut().enumerate() {
+                    let res_eval = (res_out[off + i].1 * 100.0).round() as i64;
+                    let combined = if cfg.resnet_is_residual {
+                        let ch_qc = ch.q_cursor as usize;
+                        let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                        let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                        let bc4_eval = Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg);
+                        bc4_eval + (cfg.resnet_blend_pct * res_eval) / 100
+                    } else if blend_w >= 100 {
+                        res_eval
+                    } else {
+                        let ch_qc = ch.q_cursor as usize;
+                        let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                        let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                        let bc4_eval = Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg);
+                        ((100 - blend_w) * bc4_eval + blend_w * res_eval) / 100
+                    };
+                    ch.score = (ch.nds_used as i64) * cfg.nds_pen
+                        + combined
+                        - cfg.no_g_credit * (ch.no_g_moves as i64);
+                    evals += 1;
+                }
+                off += cnt;
+                beams[s].sort_unstable_by_key(|n| n.score);
+                beams[s].truncate(width);
+            }
+        }
+
+        let mut out_scores = vec![5_000_000i64; n_slots];
+        for s in 0..n_slots {
+            out_scores[s] = if let Some(sc) = done_sc[s] {
+                sc
+            } else if best_done[s] != i64::MAX {
+                best_done[s]
+            } else if beams[s].is_empty() {
+                5_000_000
+            } else {
+                beams[s][0].score
+            };
+        }
+        (out_scores, evals)
     }
 
     fn root_pimc_eval_world(

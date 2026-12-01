@@ -2,62 +2,52 @@
 set -euo pipefail
 
 echo "================================================================"
-echo " Colab Run #40-GPU: 2D FiLM+SE Ordered Next-5 ResNet (C=32 B=3)"
-echo "                    WIRED DIRECTLY INTO beam.rs (plies 1..8!)"
-echo "                    Exact convex blend: (1-a)*BC4 + a*ResNet"
-echo "                    Persistent ckpt -> models/polaris_resnet_c32b3_u.pt"
-echo "                    Strict paired A/B vs beam.rs BC-4 (184.20 / 168)"
+echo " Colab Run #41-GPU: Lockstep R×W GPU Batching in beam.rs"
+echo "                    (128x fewer GPU calls/move, bit-identical!)"
+echo "                    Using persisted models/polaris_resnet_c32b3_u.pt"
+echo "                    1) Equivalence + speedup check on 101..=105 (a=65%)"
+echo "                    2) Strict Paired dev20 (30001..=30020): a=0% vs 50% vs 65% vs 80%"
 echo "                    (test20 40001..=40020 STRICTLY SEALED)"
 echo " Cores: $(nproc) | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
 
-echo "--- [0/5] Building export_polaris_bfds & bench_legal + exporting BFDS0001 ---"
+echo "--- [0/5] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds --example bench_legal
-./target/release/examples/export_polaris_bfds bfds scripts/polaris195_compact.json /tmp/polaris_bfds.bin
+  --example bench_legal
 
-echo "--- [1/5] Training Standalone Unified BlockfishResNet (C=32 B=3, 12 ep) ---"
 CKPT=models/polaris_resnet_c32b3_u.pt
-python3 scripts/train_resnet.py \
-  --data /tmp/polaris_bfds.bin \
-  --channels 32 --blocks 3 --epochs 12 --batch-size 64 --max-neg 15 \
-  --unified --temp 0.35 --lr 0.002 --wd 0.001 --val-weight 0.05 \
-  --out "$CKPT"
 ls -lh "$CKPT"
-# Ensure checkpoint is staged so Colab worker's git commit ALWAYS persists it!
-git add -f "$CKPT" || true
-
-echo "--- [2/5] Starting Multi-Client Micro-Batching GPU Eval Server ($CKPT) ---"
 SOCK=/tmp/beam_resnet.sock
 rm -f "$SOCK"
-python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" &
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
 SRV_PID=$!
-trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK" /tmp/polaris_bfds.bin' EXIT
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
 for _ in $(seq 1 40); do
   [ -S "$SOCK" ] && break
   sleep 0.5
 done
 
-echo "--- [3/5] beam.rs fullmlp_2stage_w16 + 2D ResNet (alpha=35% convex blend) ---"
-echo "  (Baseline alpha=0% BC-4 on 101..=105 = 184.20 [184,184,176,184,193], 102015 = 168)"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=35 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=35 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 1 102015
-
-echo "--- [4/5] beam.rs fullmlp_2stage_w16 + 2D ResNet (alpha=65% convex blend) ---"
+echo "--- [1/5] Lockstep Equivalence + Speedup Check: 101..=105 (a=65%, Run #40 was 182.80 in 1635.9s) ---"
 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=65 ./target/release/examples/bench_legal \
   wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=65 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 1 102015
 
-echo "--- [5/5] beam.rs fullmlp_2stage_w16 + PURE 2D ResNet (alpha=100%, ZERO BC-4 MLP) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=100 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=100 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 1 102015
+echo "--- [2/5] Strict Paired dev20 (30001..=30020): BC-4 Baseline (a=0%) ---"
+./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16 20 30001
+
+echo "--- [3/5] Strict Paired dev20 (30001..=30020): a=65% (35% BC-4 + 65% 2D Polaris ResNet) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=65 ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 20 30001
+
+echo "--- [4/5] Strict Paired dev20 (30001..=30020): a=50% (50% BC-4 + 50% 2D Polaris ResNet) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=50 ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 20 30001
+
+echo "--- [5/5] Strict Paired dev20 (30001..=30020): a=80% (20% BC-4 + 80% 2D Polaris ResNet) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 20 30001
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #40-GPU COMPLETE (checkpoint persisted at $CKPT) ==="
+echo "=== Colab Run #41-GPU COMPLETE ==="
