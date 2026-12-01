@@ -1,9 +1,5 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T13:30:01Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T13:32:04Z cores=8
 --- tail /tmp/colab_run.log ---
-ep  1/12 | lr=0.00197 | tr_ce=0.6122 tr_top1=80.79% tr_vmae=3.94 | val_ce=1.0469 val_top1=70.54% val_top3=91.13% val_vmae=3.00 | 9.1s *BEST*
-ep  2/12 | lr=0.00187 | tr_ce=0.5180 tr_top1=83.19% tr_vmae=2.83 | val_ce=0.9341 val_top1=72.27% val_top3=92.11% val_vmae=2.45 | 8.1s *BEST*
-ep  3/12 | lr=0.00171 | tr_ce=0.4901 tr_top1=84.02% tr_vmae=2.70 | val_ce=0.9295 val_top1=71.80% val_top3=92.16% val_vmae=2.38 | 8.1s *BEST*
-ep  4/12 | lr=0.00151 | tr_ce=0.4671 tr_top1=84.55% tr_vmae=2.68 | val_ce=0.9121 val_top1=72.50% val_top3=92.48% val_vmae=2.40 | 8.2s *BEST*
 ep  5/12 | lr=0.00127 | tr_ce=0.4506 tr_top1=84.92% tr_vmae=2.65 | val_ce=0.8905 val_top1=72.50% val_top3=93.23% val_vmae=2.37 | 8.2s *BEST*
 ep  6/12 | lr=0.00102 | tr_ce=0.4416 tr_top1=85.07% tr_vmae=2.64 | val_ce=0.8727 val_top1=72.74% val_top3=93.04% val_vmae=2.40 | 8.3s *BEST*
 ep  7/12 | lr=0.00077 | tr_ce=0.4197 tr_top1=85.63% tr_vmae=2.64 | val_ce=0.8835 val_top1=72.22% val_top3=92.20% val_vmae=2.41 | 8.4s
@@ -15,3 +11,7 @@ ep 12/12 | lr=0.00004 | tr_ce=0.3507 tr_top1=87.64% tr_vmae=2.60 | val_ce=0.8835
 DONE! Best val_ce=0.8727 saved to models/polaris_resnet_c32b3_u.pt
 -rw-r--r-- 1 root root 319K Dec  1 13:29 models/polaris_resnet_c32b3_u.pt
 --- [2/5] Starting Multi-Client Micro-Batching GPU Eval Server (models/polaris_resnet_c32b3_u.pt) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=32 B=3 val_ce=0.8727
+--- [3/5] beam.rs fullmlp_2stage_w16 + 2D ResNet (alpha=35% convex blend) ---
+  (Baseline alpha=0% BC-4 on 101..=105 = 184.20 [184,184,176,184,193], 102015 = 168)
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
