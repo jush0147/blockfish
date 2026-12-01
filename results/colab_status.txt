@@ -1,4 +1,4 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T15:07:26Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T15:09:28Z cores=8
 --- tail /tmp/colab_run.log ---
 --- [4/5] beam.rs fullmlp_2stage_w16 + 2D ResNet (alpha=65% convex blend) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
