@@ -1,8 +1,5 @@
-RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:50:21Z cores=12
+RUNNING commit=d0e5fff1 heartbeat=2026-12-01T07:52:24Z cores=12
 --- tail /tmp/colab_run.log ---
-GPU: NVIDIA L4
-Loading /tmp/polaris_bfds.bin: 124 games, 20489 decisions (41.5 MB raw)...
-Loaded 936,754 moves in 0.10s (train_decs=18,347, val_decs=2,142)
 BlockfishResNet(C=96, B=6, unified=True, temp=0.35) | params=1,197,169
   [ep 1 | batch 150/287 | 22.3s | tr_ce=0.8642]
 ep  1/20 | lr=0.00149 | tr_ce=0.7872 tr_top1=76.50% tr_vmae=3.09 | val_ce=0.9581 val_top1=70.82% val_top3=91.36% val_vmae=2.38 | 45.0s *BEST*
@@ -15,3 +12,6 @@ ep  7/20 | lr=0.00110 | tr_ce=0.5563 tr_top1=81.55% tr_vmae=2.60 | val_ce=0.8811
 ep  8/20 | lr=0.00099 | tr_ce=0.5311 tr_top1=82.53% tr_vmae=2.60 | val_ce=0.8939 val_top1=72.08% val_top3=92.44% val_vmae=2.42 | 44.8s
 ep  9/20 | lr=0.00088 | tr_ce=0.5048 tr_top1=83.16% tr_vmae=2.58 | val_ce=0.9223 val_top1=72.50% val_top3=92.67% val_vmae=2.57 | 44.9s
 ep 10/20 | lr=0.00076 | tr_ce=0.4700 tr_top1=84.06% tr_vmae=2.56 | val_ce=0.9339 val_top1=72.55% val_top3=92.72% val_vmae=2.42 | 44.9s
+ep 11/20 | lr=0.00065 | tr_ce=0.4296 tr_top1=85.60% tr_vmae=2.54 | val_ce=0.9561 val_top1=71.34% val_top3=91.74% val_vmae=2.37 | 44.9s
+ep 12/20 | lr=0.00054 | tr_ce=0.3818 tr_top1=87.03% tr_vmae=2.50 | val_ce=1.0195 val_top1=71.43% val_top3=91.27% val_vmae=2.46 | 44.9s
+ep 13/20 | lr=0.00043 | tr_ce=0.3172 tr_top1=89.36% tr_vmae=2.46 | val_ce=1.0843 val_top1=70.35% val_top3=91.08% val_vmae=2.42 | 44.9s
