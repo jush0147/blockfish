@@ -1,9 +1,5 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T14:41:04Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T14:43:05Z cores=8
 --- tail /tmp/colab_run.log ---
-  [seed 101] pcs=182 nds=62 0ds=82 (cov=29 O=19 nar= 9 wide=21 end= 4) cov_nxt=17.0% | 1550.9s
-  [seed 104] pcs=194 nds=67 0ds=94 (cov=35 O=17 nar=12 wide=28 end= 2) cov_nxt=23.0% | 1636.2s
-  [seed 105] pcs=193 nds=66 0ds=93 (cov=23 O=24 nar=19 wide=22 end= 5) cov_nxt=13.0% | 1655.8s
-fullmlp_2stage_w16_resnet_a35 n= 5 mean=185.00 min=174 max=194 <=166: 0 top= 0 | nds=63.00 0ds=85.00 (cov=27.4 O=19.8 nar=10.8 wide=22.8 g0=0.0 end=4.2) cov_nxt=16.6% avg_c=12.3 | 1655.8s
   seeds: [101:182, 102:182, 103:174, 104:194, 105:193]
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
   [seed 102015] pcs=174 nds=59 0ds=74 (cov=23 O=18 nar= 9 wide=20 end= 4) cov_nxt=12.0% | 975.0s
@@ -15,3 +11,7 @@ fullmlp_2stage_w16_resnet_a35 n= 1 mean=174.00 min=174 max=174 <=166: 0 top= 0 |
   [seed 104] pcs=182 nds=62 0ds=82 (cov=28 O=18 nar= 6 wide=26 end= 4) cov_nxt=14.0% | 1522.8s
   [seed 101] pcs=180 nds=61 0ds=80 (cov=27 O=19 nar= 7 wide=24 end= 3) cov_nxt=17.0% | 1545.5s
   [seed 105] pcs=182 nds=61 0ds=82 (cov=24 O=21 nar= 7 wide=26 end= 4) cov_nxt=15.0% | 1606.5s
+  [seed 103] pcs=185 nds=63 0ds=85 (cov=32 O=16 nar= 8 wide=26 end= 3) cov_nxt=16.0% | 1635.9s
+fullmlp_2stage_w16_resnet_a65 n= 5 mean=182.80 min=180 max=185 <=166: 0 top= 0 | nds=62.00 0ds=82.80 (cov=27.6 O=19.2 nar=8.2 wide=24.4 g0=0.0 end=3.4) cov_nxt=15.8% avg_c=12.1 | 1635.9s
+  seeds: [101:180, 102:185, 103:185, 104:182, 105:182]
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
