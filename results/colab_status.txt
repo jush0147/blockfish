@@ -1,4 +1,4 @@
-RUNNING commit=6352b2ad heartbeat=2026-12-01T13:50:19Z cores=8
+RUNNING commit=6352b2ad heartbeat=2026-12-01T13:52:21Z cores=8
 --- tail /tmp/colab_run.log ---
 ep  5/12 | lr=0.00127 | tr_ce=0.4506 tr_top1=84.92% tr_vmae=2.65 | val_ce=0.8905 val_top1=72.50% val_top3=93.23% val_vmae=2.37 | 8.2s *BEST*
 ep  6/12 | lr=0.00102 | tr_ce=0.4416 tr_top1=85.07% tr_vmae=2.64 | val_ce=0.8727 val_top1=72.74% val_top3=93.04% val_vmae=2.40 | 8.3s *BEST*
