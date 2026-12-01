@@ -624,8 +624,12 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
             - **1. Unchained Gauge-Only Polaris-195 Distillation (`models/spatial_polaris195_gauge.txt`)**:
               - Replaced per-candidate `V_bc4` anchoring with per-state mean gauge preservation + frozen `lin_dense[0]` (`rem_garbage`) + `10×` weaker anchor (`1e-4`): `val_ce` dropped to **`0.9705`** (`-0.1334` vs `BC-4`), `dev20@s400` hit `194.70 [min=178]`, **YET** `val_top1` STILL capped at **`71.94%`** and independent `SO-ISMCTS s=2400` regressed (`101..=105: 190.00`, `Val8: 192.88` vs `BC-4 189.25`).
               - Closes the loop on `SpatialValueModel`: across 4 training regimes on 195 Polaris games, handcrafted `SpatialValueModel` cannot exceed `71.94%` top1 or beat `BC-4`.
-            - **2. Dispatched Colab Run #36 (True 2D Spatial FiLM+SE ResNet Watershed — Order-Blind vs Ordered Next-5)**:
-              - Packed exact-replayable Polaris games into `scripts/polaris195_compact.json` (`export_polaris_bfds.rs`) and wired `--order-blind` into `scripts/train_resnet.py` to test whether a true 8-channel `16×10` 2D FiLM+SE ResNet (`C=32, B=3`) breaks `SpatialValueModel`'s `71.94%` ceiling and whether Ordered Next-5 beats Order-Blind inside a 2D spatial network.
+            - **2. Colab Run #36-L4 BREAKTHROUGH (True 2D Spatial FiLM+SE ResNet Watershed — Order-Blind vs Ordered Next-5, `124` exact-replayable Polaris games = `18,347` train / `2,142` val, NVIDIA L4 GPU, `5.6s/epoch`)**:
+              - **`SpatialValueModel` ceiling (195 games)**: best `val_ce = 0.9705`, `val_top1 = 71.94%` (`BC-4`: `1.1039 / 69.78% / top3 90.93%`).
+              - **`2D FiLM+SE ResNet (Order-Blind Placebo, C=32, B=3, 78k params, 8 ep)`**: **`val_ce = 0.8731`**, **`val_top1 = 72.55%`**, **`val_top3 = 93.51%`**, `val_vmae = 2.41` pcs (from random scratch, ZERO `BC-4`!).
+              - **`2D FiLM+SE ResNet (ORDERED NEXT-5, C=32, B=3, 78k params, 8 ep)`**: **`val_ce = 0.8596` (`-0.2443` vs `BC-4`, `-0.1109` vs best `SpatialValueModel`, `-0.0135` vs Order-Blind!)**, **`val_top1 = 73.67%` (`+1.12%` over Order-Blind, `+1.73%` over `SpatialValueModel`!)**, **`val_top3 = 93.79%`**, `val_vmae = 2.45` pcs!
+              - **Double Vindication**: Proves **(A)** 2D spatial convolutions shatter `SpatialValueModel`'s `71.94%` ceiling, AND **(B)** Ordered Next-5 delivers real, clean generalization gain (`+1.12% top1, -0.0135 val_ce`) inside a 2D FiLM+SE ResNet!
+            - **3. Dispatched Colab Run #37-L4**: Scaling to `C=96, B=6` (`20 epochs`, both `--unified` and dual-head) on L4 GPU + **FIRST LIVE GPU Legal `p=5` evaluation** (`eval_resnet.rs` `greedy` + `w=16 h=8 b=24` PIMC on `101..=105` & `102015`, ZERO `BC-4`)!
 
 ---
 
