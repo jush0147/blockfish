@@ -197,6 +197,16 @@ pub struct BeamConfig {
     /// When `> 0`, scores all children with BC-4's linear head, deduplicates top `rerank_k`, then
     /// evaluates FULL MLP only on those `rerank_k` unique boards before truncating to `width`.
     pub root_pimc_mlp_rerank_k: usize,
+    /// Optional Unix socket path to `scripts/resnet_eval_server.py` for 2D Ordered Next-5 ResNet
+    /// batch reranking inside `root_pimc_eval_world`'s 2-stage rerank slot (`None` = disabled).
+    pub resnet_sock: Option<String>,
+    /// Blend weight in percent (`0..=100`, `0` = disabled).
+    /// When `resnet_is_residual == false`: exact convex blend `((100 - w) * BC4 + w * ResNet) / 100`.
+    /// When `resnet_is_residual == true`: `BC4 + (w * delta) / 100`.
+    pub resnet_blend_pct: i64,
+    /// If true, treat ResNet `val` output as a bounded residual `delta` added to BC-4 instead of
+    /// an absolute value convex-blended with BC-4.
+    pub resnet_is_residual: bool,
 }
 
 impl Default for BeamConfig {
@@ -255,6 +265,9 @@ impl Default for BeamConfig {
             root_pimc_opaque_after_d: 0,
             root_step1_prior_pct: 0,
             root_pimc_mlp_rerank_k: 0,
+            resnet_sock: None,
+            resnet_blend_pct: 0,
+            resnet_is_residual: false,
         }
     }
 }
@@ -309,6 +322,11 @@ pub struct BeamSearcher {
     last_q: [u8; 16],
     last_q_len: usize,
     last_bag_mask: u8,
+    #[cfg(unix)]
+    resnet_stream: Option<std::os::unix::net::UnixStream>,
+    resnet_pack: Vec<u8>,
+    resnet_req: Vec<u8>,
+    resnet_resp: Vec<u8>,
 }
 
 impl BeamSearcher {
@@ -337,7 +355,75 @@ impl BeamSearcher {
             last_q: [0u8; 16],
             last_q_len: 0,
             last_bag_mask: 0x7F,
+            #[cfg(unix)]
+            resnet_stream: None,
+            resnet_pack: Vec::new(),
+            resnet_req: Vec::new(),
+            resnet_resp: Vec::new(),
         }
+    }
+
+    #[inline]
+    fn pack_resnet_rec(
+        out: &mut Vec<u8>,
+        b: &FastBoard,
+        rem_g: u16,
+        held: Option<u8>,
+        next5: [u8; 5],
+        bag_mask: u8,
+        lines: u8,
+        ds_d: u8,
+    ) {
+        let mut rec = [0u8; 44];
+        for r in 0..16 {
+            let le = (b.data[r] & 0x3FF).to_le_bytes();
+            rec[2 * r] = le[0];
+            rec[2 * r + 1] = le[1];
+        }
+        rec[32] = b.rows;
+        rec[33] = b.garbage_rows;
+        rec[34] = rem_g.min(255) as u8;
+        rec[35] = held.unwrap_or(7);
+        rec[36..41].copy_from_slice(&next5);
+        rec[41] = bag_mask;
+        rec[42] = lines;
+        rec[43] = ds_d;
+        out.extend_from_slice(&rec);
+    }
+
+    #[cfg(unix)]
+    fn eval_resnet_packed(&mut self, sock_path: &str) -> Vec<(f32, f32)> {
+        use std::convert::TryInto;
+        use std::io::{Read, Write};
+        let n = self.resnet_pack.len() / 44;
+        if n == 0 {
+            return Vec::new();
+        }
+        if self.resnet_stream.is_none() {
+            let s = std::os::unix::net::UnixStream::connect(sock_path)
+                .unwrap_or_else(|e| panic!("BeamSearcher: connect resnet sock {}: {}", sock_path, e));
+            self.resnet_stream = Some(s);
+        }
+        self.resnet_req.clear();
+        self.resnet_req.extend_from_slice(&(n as u32).to_le_bytes());
+        self.resnet_req.extend_from_slice(&self.resnet_pack);
+        let stream = self.resnet_stream.as_mut().unwrap();
+        stream.write_all(&self.resnet_req).expect("resnet socket write failed");
+        self.resnet_resp.resize(n * 8, 0);
+        stream.read_exact(&mut self.resnet_resp).expect("resnet socket read failed");
+        let mut out = Vec::with_capacity(n);
+        for i in 0..n {
+            let off = i * 8;
+            let logit = f32::from_le_bytes(self.resnet_resp[off..off + 4].try_into().unwrap());
+            let val = f32::from_le_bytes(self.resnet_resp[off + 4..off + 8].try_into().unwrap());
+            out.push((logit, val));
+        }
+        out
+    }
+
+    #[cfg(not(unix))]
+    fn eval_resnet_packed(&mut self, _sock_path: &str) -> Vec<(f32, f32)> {
+        panic!("resnet_sock is only supported on unix targets");
     }
 
     pub fn last_top_candidates(&self) -> &[(char, i16, i16, u8, bool, i64)] {
@@ -4003,7 +4089,7 @@ impl BeamSearcher {
                         rem_garbage: rem2,
                         nds_used: nds_new,
                         no_g_moves: ng,
-                        first_idx: 0,
+                        first_idx: (lines as u16) | ((ds as u16) << 8),
                         score: sc,
                     });
                 }
@@ -4037,14 +4123,74 @@ impl BeamSearcher {
                 }
             }
             if use_2stage {
-                for ch in &mut self.pimc_beam {
-                    let ch_qc = ch.q_cursor as usize;
-                    let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
-                    let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
-                    ch.score = (ch.nds_used as i64) * cfg.nds_pen
-                        + Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg)
-                        - cfg.no_g_credit * (ch.no_g_moves as i64);
-                    evals += 1;
+                if cfg.resnet_blend_pct > 0 && cfg.resnet_sock.is_some() {
+                    let sock = cfg.resnet_sock.as_deref().unwrap();
+                    self.resnet_pack.clear();
+                    for ch in &self.pimc_beam {
+                        let ch_qc = ch.q_cursor as usize;
+                        let mut next5 = [7u8; 5];
+                        for k in 0..5 {
+                            if ch_qc + k < wq_len {
+                                next5[k] = world_q[ch_qc + k];
+                            }
+                        }
+                        let bag_idx = if ch.held.is_some() {
+                            ch_qc.saturating_sub(1)
+                        } else {
+                            ch_qc
+                        };
+                        let ch_bag = if bag_idx < world_bags.len() {
+                            world_bags[bag_idx]
+                        } else {
+                            end_bag
+                        };
+                        let ch_lines = (ch.first_idx & 0xFF) as u8;
+                        let ch_ds = (ch.first_idx >> 8) as u8;
+                        Self::pack_resnet_rec(
+                            &mut self.resnet_pack,
+                            &ch.board,
+                            ch.rem_garbage,
+                            ch.held,
+                            next5,
+                            ch_bag,
+                            ch_lines,
+                            ch_ds,
+                        );
+                    }
+                    let res_out = self.eval_resnet_packed(sock);
+                    let w = cfg.resnet_blend_pct.clamp(0, 100);
+                    for (idx, ch) in self.pimc_beam.iter_mut().enumerate() {
+                        let res_eval = (res_out[idx].1 * 100.0).round() as i64;
+                        let combined = if cfg.resnet_is_residual {
+                            let ch_qc = ch.q_cursor as usize;
+                            let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                            let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                            let bc4_eval = Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg);
+                            bc4_eval + (cfg.resnet_blend_pct * res_eval) / 100
+                        } else if w >= 100 {
+                            res_eval
+                        } else {
+                            let ch_qc = ch.q_cursor as usize;
+                            let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                            let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                            let bc4_eval = Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg);
+                            ((100 - w) * bc4_eval + w * res_eval) / 100
+                        };
+                        ch.score = (ch.nds_used as i64) * cfg.nds_pen
+                            + combined
+                            - cfg.no_g_credit * (ch.no_g_moves as i64);
+                        evals += 1;
+                    }
+                } else {
+                    for ch in &mut self.pimc_beam {
+                        let ch_qc = ch.q_cursor as usize;
+                        let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
+                        let ch_avail = Self::avail_mask_from_q(ch.held, ch_qc, world_q, end_bag);
+                        ch.score = (ch.nds_used as i64) * cfg.nds_pen
+                            + Self::eval_state(&ch.board, ch.rem_garbage, ch_hand, ch_avail, cfg)
+                            - cfg.no_g_credit * (ch.no_g_moves as i64);
+                        evals += 1;
+                    }
                 }
                 self.pimc_beam.sort_unstable_by_key(|n| n.score);
                 self.pimc_beam.truncate(width);

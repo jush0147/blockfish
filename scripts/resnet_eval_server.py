@@ -17,9 +17,11 @@ Usage:
 """
 import argparse
 import os
+import queue
 import socket
 import struct
 import sys
+import threading
 import time
 
 import numpy as np
@@ -90,7 +92,8 @@ def main():
 
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(args.sock)
-    srv.listen(4)
+    srv.listen(32)
+    srv.settimeout(0.5)
     print(
         f"resnet_eval_server READY on {args.sock} | device={device} ({amp_dtype}) | "
         f"C={ckpt['channels']} B={ckpt['blocks']} val_ce={ckpt.get('val_ce', -1):.4f}",
@@ -100,13 +103,61 @@ def main():
     total_batches = 0
     total_boards = 0
     t_start = time.time()
-    shutdown = False
+    shutdown_ev = threading.Event()
+    req_q: "queue.Queue" = queue.Queue()
 
-    try:
-        while not shutdown:
-            conn, _ = srv.accept()
-            with conn:
-                while True:
+    def gpu_worker():
+        nonlocal total_batches, total_boards
+        while not shutdown_ev.is_set() or not req_q.empty():
+            try:
+                first = req_q.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if first is None:
+                break
+            items = [first]
+            total_n = first[0].shape[0]
+            while total_n < args.max_chunk:
+                try:
+                    nxt = req_q.get_nowait()
+                except queue.Empty:
+                    break
+                if nxt is None:
+                    shutdown_ev.set()
+                    break
+                items.append(nxt)
+                total_n += nxt[0].shape[0]
+
+            if len(items) == 1:
+                raw_np = items[0][0]
+            else:
+                raw_np = np.concatenate([it[0] for it in items], axis=0)
+
+            n = raw_np.shape[0]
+            out = np.empty((n, 2), dtype=np.float32)
+            with torch.inference_mode():
+                for s in range(0, n, args.max_chunk):
+                    e = min(s + args.max_chunk, n)
+                    raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
+                    boards, gvec = unpacker(raw_t)
+                    with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+                        logits, vals = model(boards, gvec)
+                    out[s:e, 0] = logits.float().cpu().numpy()
+                    out[s:e, 1] = vals.float().cpu().numpy()
+
+            off = 0
+            for raw_i, ev, box in items:
+                ni = raw_i.shape[0]
+                box.append(out[off : off + ni].tobytes())
+                off += ni
+                ev.set()
+            total_batches += 1
+            total_boards += n
+
+    def handle_client(conn: socket.socket):
+        with conn:
+            try:
+                while not shutdown_ev.is_set():
                     hdr = conn.recv(4)
                     if not hdr or len(hdr) < 4:
                         break
@@ -114,26 +165,36 @@ def main():
                     if n == 0:
                         break
                     if n == 0xFFFFFFFF:
-                        shutdown = True
+                        shutdown_ev.set()
+                        req_q.put(None)
                         break
                     raw_bytes = recv_exact(conn, n * MOVE_BYTES)
                     raw_np = np.frombuffer(raw_bytes, dtype=np.uint8).reshape(n, MOVE_BYTES)
+                    ev = threading.Event()
+                    box = []
+                    req_q.put((raw_np, ev, box))
+                    ev.wait()
+                    conn.sendall(box[0])
+            except (EOFError, BrokenPipeError, ConnectionResetError):
+                pass
 
-                    out = np.empty((n, 2), dtype=np.float32)
-                    with torch.inference_mode():
-                        for s in range(0, n, args.max_chunk):
-                            e = min(s + args.max_chunk, n)
-                            raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
-                            boards, gvec = unpacker(raw_t)
-                            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
-                                logits, vals = model(boards, gvec)
-                            out[s:e, 0] = logits.float().cpu().numpy()
-                            out[s:e, 1] = vals.float().cpu().numpy()
+    wt = threading.Thread(target=gpu_worker, daemon=True)
+    wt.start()
+    client_threads = []
 
-                    conn.sendall(out.tobytes())
-                    total_batches += 1
-                    total_boards += n
+    try:
+        while not shutdown_ev.is_set():
+            try:
+                conn, _ = srv.accept()
+            except socket.timeout:
+                continue
+            ct = threading.Thread(target=handle_client, args=(conn,), daemon=True)
+            ct.start()
+            client_threads.append(ct)
     finally:
+        shutdown_ev.set()
+        req_q.put(None)
+        wt.join(timeout=5.0)
         srv.close()
         if os.path.exists(args.sock):
             os.unlink(args.sock)

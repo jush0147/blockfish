@@ -1252,6 +1252,39 @@ fn main() {
             c_m3.root_pimc_mlp_rerank_k = 56;
             eval_seeds("fullmlp_2stage_w16_b28_k56_c25", &seeds, &c_m3);
         }
+        if which == "fullmlp_2stage_w16_resnet" {
+            let sock = std::env::var("RESNET_SOCK")
+                .unwrap_or_else(|_| "/tmp/beam_resnet.sock".to_string());
+            let blend_pct: i64 = std::env::var("RESNET_BLEND_PCT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(50);
+            let is_res = std::env::var("RESNET_IS_RESIDUAL")
+                .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+                .unwrap_or(false);
+            let mut c_m3 = c_base.clone();
+            c_m3.spatial_model = Some(sm_full.clone());
+            c_m3.spatial_rerank_only = false;
+            c_m3.beam_width = 80;
+            c_m3.max_per_root = 16;
+            c_m3.root_pimc_prescreen_worlds = 0;
+            c_m3.root_pimc_roots = 12;
+            c_m3.root_pimc_worlds = 16;
+            c_m3.root_pimc_horizon = 8;
+            c_m3.root_pimc_width = 28;
+            c_m3.root_pimc_margin = 400;
+            c_m3.root_pimc_cvar_pct = 25;
+            c_m3.root_pimc_mlp_rerank_k = 56;
+            c_m3.resnet_sock = Some(sock);
+            c_m3.resnet_blend_pct = blend_pct;
+            c_m3.resnet_is_residual = is_res;
+            let lbl = format!(
+                "fullmlp_2stage_w16_resnet_a{}{}",
+                blend_pct,
+                if is_res { "_res" } else { "" }
+            );
+            eval_seeds(&lbl, &seeds, &c_m3);
+        }
         if which == "fullmlp_2stage_w16_ens2" {
             let ens2_path = std::env::var("ENS2_MODEL")
                 .unwrap_or_else(|_| "models/spatial_m5005_elite.txt".to_string());
