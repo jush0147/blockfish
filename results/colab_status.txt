@@ -1,17 +1,1 @@
-RUNNING commit=cac4b7fd heartbeat=2026-12-02T02:45:39Z cores=2
---- tail /tmp/colab_run.log ---
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1292 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 41.87s
--rw-r--r-- 1 root root 856K Dec  2 02:23 models/polaris195_m5005_resnet_c48b4_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8103
---- [1/2] Lockstep beam.rs fullmlp_2stage_w16 (a=80%) on 101..=105 ---
-  (Baseline BC-4: 184.20 [184,184,176,184,193]; Run #42 0.8322 a=65%: 183.60 [176,185,184,185,188])
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=175 nds=59 0ds=75 (cov=25 O=21 nar= 4 wide=21 end= 4) cov_nxt=11.0% | 690.0s
-  [seed 102] pcs=182 nds=61 0ds=82 (cov=31 O=18 nar= 6 wide=23 end= 4) cov_nxt=19.0% | 708.3s
+RUNNING commit=a4920914 started=2026-12-02T03:45:50Z cores=8
