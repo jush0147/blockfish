@@ -1,13 +1,5 @@
-RUNNING commit=6b76a030 heartbeat=2026-12-02T01:01:17Z cores=8
+RUNNING commit=6b76a030 heartbeat=2026-12-02T01:03:21Z cores=8
 --- tail /tmp/colab_run.log ---
-Loading /tmp/mix_bfds.bin: 357 games, 77791 decisions (159.3 MB raw)...
-Loaded 3,598,844 moves in 0.36s (train_decs=75,649, val_decs=2,142)
-BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
-  [ep 1 | batch 150/592 | 16.6s | tr_ce=0.6449]
-  [ep 1 | batch 300/592 | 30.3s | tr_ce=0.5986]
-  [ep 1 | batch 450/592 | 44.1s | tr_ce=0.5755]
-ep  1/10 | lr=0.00195 | tr_ce=0.5611 tr_top1=82.27% tr_vmae=3.01 | val_ce=0.8902 val_top1=72.27% val_top3=92.48% val_vmae=2.41 | 58.5s *BEST*
-ep  2/10 | lr=0.00181 | tr_ce=0.4954 tr_top1=83.75% tr_vmae=2.47 | val_ce=0.8677 val_top1=72.83% val_top3=92.95% val_vmae=2.51 | 57.0s *BEST*
 ep  3/10 | lr=0.00160 | tr_ce=0.4711 tr_top1=84.32% tr_vmae=2.45 | val_ce=0.8529 val_top1=73.02% val_top3=92.72% val_vmae=2.40 | 57.9s *BEST*
 ep  4/10 | lr=0.00132 | tr_ce=0.4546 tr_top1=84.80% tr_vmae=2.44 | val_ce=0.8430 val_top1=72.92% val_top3=93.32% val_vmae=2.38 | 58.6s *BEST*
 ep  5/10 | lr=0.00102 | tr_ce=0.4381 tr_top1=85.10% tr_vmae=2.43 | val_ce=0.8502 val_top1=72.64% val_top3=92.53% val_vmae=2.38 | 59.1s
@@ -15,3 +7,11 @@ ep  6/10 | lr=0.00072 | tr_ce=0.4189 tr_top1=85.76% tr_vmae=2.42 | val_ce=0.8323
 ep  7/10 | lr=0.00044 | tr_ce=0.3953 tr_top1=86.45% tr_vmae=2.41 | val_ce=0.8446 val_top1=73.62% val_top3=93.46% val_vmae=2.45 | 59.5s
 ep  8/10 | lr=0.00023 | tr_ce=0.3735 tr_top1=87.07% tr_vmae=2.40 | val_ce=0.8322 val_top1=73.58% val_top3=93.56% val_vmae=2.40 | 59.6s *BEST*
 ep  9/10 | lr=0.00009 | tr_ce=0.3484 tr_top1=87.96% tr_vmae=2.40 | val_ce=0.8402 val_top1=73.67% val_top3=93.46% val_vmae=2.39 | 59.6s
+ep 10/10 | lr=0.00004 | tr_ce=0.3252 tr_top1=88.65% tr_vmae=2.40 | val_ce=0.8550 val_top1=73.58% val_top3=93.79% val_vmae=2.40 | 59.7s
+DONE! Best val_ce=0.8322 saved to models/polaris_m5005_resnet_c48b4_u.pt
+-rw-r--r-- 1 root root 855K Dec  2 00:59 models/polaris_m5005_resnet_c48b4_u.pt
+--- [2/3] Starting GPU Eval Server (models/polaris_m5005_resnet_c48b4_u.pt) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8322
+--- [3/3] Lockstep beam.rs fullmlp_2stage_w16 (a=65%) on 101..=105 + 102015 ---
+  (Baseline BC-4: 101..=105 = 184.20, 102015 = 168)
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
