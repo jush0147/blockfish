@@ -890,12 +890,171 @@ fn cmd_bfds_mix(
     );
 }
 
+fn mirror_board(b: &FastBoard) -> FastBoard {
+    let mut out = FastBoard::empty();
+    out.rows = b.rows;
+    out.garbage_rows = b.garbage_rows;
+    for r in 0..b.rows as usize {
+        let row = b.data[r] & 0x3FF;
+        let mut rev = 0u16;
+        for c in 0..10 {
+            if (row & (1u16 << c)) != 0 {
+                rev |= 1u16 << (9 - c);
+            }
+        }
+        out.data[r] = 0xFC00 | rev;
+    }
+    out
+}
+
+#[inline]
+fn mirror_piece(p: u8) -> u8 {
+    match p {
+        3 => 4, // S -> Z
+        4 => 3, // Z -> S
+        5 => 6, // J -> L
+        6 => 5, // L -> J
+        x => x,
+    }
+}
+
+fn cmd_audit_hflip(polaris_json: &str, max_games: usize) {
+    let games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(polaris_json).expect("read polaris")).expect("parse");
+    let fst = FastShapeTable::new_srs();
+    let mut pgen = FastPlaceGen::new();
+    let mut places = Vec::with_capacity(128);
+    let mut m_places = Vec::with_capacity(128);
+
+    let mut total_decs = 0usize;
+    let mut target_legal = 0usize;
+    let mut total_cands = 0usize;
+    let mut cands_legal = 0usize;
+    let mut per_piece_tot = [0usize; 7];
+    let mut per_piece_ok = [0usize; 7];
+
+    for g in games.iter().take(max_games) {
+        let q: Vec<u8> = g
+            .pieces
+            .chars()
+            .map(|c| color_to_idx(Color::try_from(c).unwrap()) as u8)
+            .collect();
+        let mut b = FastBoard::empty();
+        for (r, &h) in g.init_holes.iter().enumerate() {
+            b.data[r] = 0xFFFFu16 & !(1u16 << h);
+        }
+        b.rows = g.init_holes.len() as u8;
+        b.garbage_rows = g.init_holes.len() as u8;
+
+        let mut hold: Option<u8> = None;
+        let mut q_pos = 0usize;
+        let mut hole_cur = 0usize;
+
+        for &mv in &g.moves {
+            let vis_end = (q_pos + 6).min(q.len());
+            let vis_q = &q[q_pos..vis_end];
+            let cur0 = vis_q.first().copied();
+            let c_h0 = if hold.is_some() { hold } else { vis_q.get(1).copied() };
+
+            pgen.generate_for_state(&fst, &b, cur0, c_h0, &mut places);
+            let mb = mirror_board(&b);
+            let m_cur0 = cur0.map(mirror_piece);
+            let m_ch0 = c_h0.map(mirror_piece);
+            pgen.generate_for_state(&fst, &mb, m_cur0, m_ch0, &mut m_places);
+
+            // Build set of legal post-placement boards on mirrored state
+            let mut m_boards: Vec<(bool, u8, u8, FastBoard)> = Vec::with_capacity(m_places.len());
+            for &mfp in &m_places {
+                let mut mb2 = mb;
+                let mo = &fst.shapes[mfp.color_idx as usize].orients[mfp.tf.2 as usize];
+                let (ml, mds, _) = mb2.place_and_sift(mo, mfp.norm_i, mfp.norm_j);
+                m_boards.push((mfp.did_hold, ml, mds, mb2));
+            }
+
+            let mut chosen_next: Option<FastBoard> = None;
+            for &fp in &places {
+                let mut b2 = b;
+                let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                let is_target = fp.did_hold as u8 == mv[0]
+                    && fp.color_idx == mv[1]
+                    && fp.tf.2 as u8 == mv[2]
+                    && fp.norm_i as u8 == mv[3]
+                    && fp.norm_j as u8 == mv[4];
+                if is_target {
+                    chosen_next = Some(b2);
+                }
+                let mb2_exp = mirror_board(&b2);
+                let ok = m_boards.iter().any(|&(dh, ml, mds, ref mb_cand)| {
+                    dh == fp.did_hold && ml == l2 && mds == ds2 && boards_equal(mb_cand, &mb2_exp)
+                });
+                total_cands += 1;
+                per_piece_tot[fp.color_idx as usize] += 1;
+                if ok {
+                    cands_legal += 1;
+                    per_piece_ok[fp.color_idx as usize] += 1;
+                }
+                if is_target {
+                    total_decs += 1;
+                    if ok {
+                        target_legal += 1;
+                    }
+                }
+            }
+
+            let mut b_next = chosen_next.expect("replay move must match");
+            if hold.is_some() {
+                if mv[0] != 0 { hold = cur0; q_pos += 1; } else { q_pos += 1; }
+            } else if mv[0] != 0 {
+                hold = cur0; q_pos += 2;
+            } else {
+                q_pos += 1;
+            }
+            spawn_garbage_rows(&mut b_next, mv[5] as usize, &g.spawn_holes, &mut hole_cur);
+            b = b_next;
+        }
+    }
+
+    println!(
+        "HFlip SRS Legality Audit ({} games, {} decisions, {} candidate moves):",
+        max_games.min(games.len()),
+        total_decs,
+        total_cands
+    );
+    println!(
+        "  Target moves legal under mirrored SRS    : {}/{} ({:.3}%)",
+        target_legal,
+        total_decs,
+        100.0 * target_legal as f64 / total_decs.max(1) as f64
+    );
+    println!(
+        "  Candidate moves legal under mirrored SRS : {}/{} ({:.3}%)",
+        cands_legal,
+        total_cands,
+        100.0 * cands_legal as f64 / total_cands.max(1) as f64
+    );
+    let names = ["I", "O", "T", "S", "Z", "J", "L"];
+    for p in 0..7 {
+        println!(
+            "    Piece {}: {}/{} ({:.3}%)",
+            names[p],
+            per_piece_ok[p],
+            per_piece_tot[p],
+            100.0 * per_piece_ok[p] as f64 / per_piece_tot[p].max(1) as f64
+        );
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("pack") => cmd_pack(&args[2], &args[3], false),
         Some("pack_extra71") => cmd_pack(&args[2], &args[3], true),
         Some("pack_m5005") => cmd_pack_m5005(&args[2], &args[3]),
+        Some("audit_hflip") => {
+            let n: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(25);
+            cmd_audit_hflip(&args[2], n);
+        }
         Some("bfds") => cmd_bfds(&args[2], &args[3], None),
         Some("bfds2") => {
             let model_path = args.get(4).map(|s| s.as_str()).unwrap_or("models/spatial_bc4.txt");
@@ -911,6 +1070,6 @@ fn main() {
             let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2);
             cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|bfds|bfds2|bfds_mix|bfds_mix3> ..."),
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3> ..."),
     }
 }
