@@ -642,6 +642,23 @@ Verified runs on seeds `101..=102` with exact `zds_o` (`placed_c == 'O'`) metric
               - Strict paired `pimc_v2 --full-mlp-internal` (`101..=105`, GPU leaf rerank only = `1.5%` wall-time overhead):
                 - `BC-4 only (delta_w=0.0)`: **`192.60`** `[192, 202, 195, 189, 185]` (`1272.9s`)
                 - `BC-4 + 2D Bounded Residual (delta_w=1.0)`: **`192.60`** `[188, 203, 190, 191, 191]` (`1292.5s`) — exact tie (`101:-4, 103:-5, 105:+6`), because `pimc_v2` only invokes the 2D Ordered Next-5 ResNet at depth-8 leaves (after the real observable Next-5 is already consumed!) while plies 1..7 remain 100% `BC-4`.
+            - **6. v5.2–v5.5 BREAKTHROUGH — 2D FiLM+SE ResNet Wired Directly Into `beam.rs` (`plies 1..8` Lockstep `R×W` GPU Batching, Colab Runs #40–#52, `test20` STRICTLY SEALED)**:
+              - **Architecture & Search Integration**: Wired `scripts/resnet_eval_server.py` (upgraded to multi-client micro-batching) directly into `beam.rs`'s `fullmlp_2stage_w16` (`w=16, h=8, b=28, r=12, k=56, cvar=25`) with exact convex blend `((100 - α) * V_bc4 + α * V_resnet) / 100` (zero scale double-counting) and **Lockstep `R×W` GPU batching** (`root_pimc_eval_all_lockstep_resnet`, `128×` fewer GPU calls/move, `3.6×` faster end-to-end: `1635.9s → 452.2s` on `101..=105`).
+              - **Run #40 (`124 Polaris`, `C=32 B=3 --unified`, `models/polaris_resnet_c32b3_u.pt`, `val_ce=0.8727`)**:
+                - `101..=105`: `α=35%: 185.00`, `α=65%: 182.80 [180,185,185,182,182]` (`102015=173`), `α=100% (ZERO BC-4 MLP!): 184.80 [187,182,180,185,190]` (`102015=174`, `0%` topout) — proves a scratch-trained 74.8k-param 2D ResNet on only 124 games already matches `BC-4` (`184.20`). Run #41 Lockstep `α=65%` scored `184.20` (`float16` batch-size tie-break) while recording exact `BC-4` `dev20` baselines (`30001..=30012` mean `186.67`).
+              - **Data Scaling (`5.4×` more training decisions, identical `2,142` Polaris-only val set)**:
+                - Packed all `233` `m5005` elite replays (`0` skipped, `scripts/m5005_elite_compact.json`) and recovered all `71` previously skipped Polaris games (`scripts/polaris_extra71_compact.json`, per-move `rot==255` board overrides → `195/195` complete Polaris games).
+                - Run #42 (`124 Polaris×2 + 233 m5005`, `75.6k` train, `C=48 B=4`, `models/polaris_m5005_resnet_c48b4_u.pt`): `val_ce = 0.8322`, `101..=105 (α=65%) = 183.60 [176,185,184,185,188]`.
+                - **Run #43 (`195 Polaris×2 + 233 m5005`, `98.9k` train, `C=48 B=4`, CHAMPION `models/polaris195_m5005_resnet_c48b4_u.pt`)**: `val_ce = 0.8103`, `val_top1 = 74.09%`, `val_top3 = 93.98%`.
+              - **CHAMPION Live Legal `p=5` Paired Results (`beam.rs fullmlp_2stage_w16`, `α=80%`, Runs #44, #45, #46, #51 — 17 Uncontaminated Paired Dev Seeds, `0%` Topout)**:
+                - `101..=105 (n=5)`: **`180.80`** `[175, 182, 182, 183, 182]` (`max=183`) vs `BC-4` `184.20` `[184, 184, 176, 184, 193]` (**`-3.40`**); `102015 = 171 (nds=57, avg_c=10.4)` vs `BC-4 168`.
+                - `dev20 30001..=30008 (n=8)`: **`184.38`** `[183, 184, 180, 188, 188, 187, 187, 178]` (`max=188`) vs `BC-4` `188.38` `[183, 191, 196, 190, 193, 185, 189, 180]` (**`-4.00`**).
+                - `dev20 30009..=30012 (n=4)`: **`181.25`** `[178, 180, 191, 176]` vs `BC-4` `183.25` `[173, 182, 182, 196]` (**`-2.00`**, `30012: -20`).
+                - **Pooled 17 Uncontaminated Paired Dev Seeds**: **`182.59`** vs `BC-4` **`185.94`** (**`-3.35` pcs/game, `12W / 1T / 4L`, `0%` topout**).
+              - **Falsified Variants (Kept Champion Unchanged — Confirming Offline `val_ce` ≠ Search Strength)**:
+                - **Run #47–#49 (`C=64 B=4 + --hflip`, `models/polaris195_m5005_hflip_c64b4_u.pt`)**: Local Jstris SRS legality audit (`audit_hflip`, 30 games / `243,401` moves) confirmed `99.998%` candidate legality (`O/T/S/Z/J/L = 100.000%`, `I = 99.977%`). Offline `val_ce` dropped to `0.7258` (`top1 = 76.14%, top3 = 95.19%`), **YET** real legal gameplay regressed vs Champion on both `101..=105` (`183.20` vs `180.80`) and `30001..=30005` (`186.00` vs `184.60`; pooled `n=10`: `184.60` vs Champion `182.70`, still ahead of `BC-4 187.40`).
+                - **Run #50 (Multi-variable: CRN Post-Spawn `bfds_mix3_post` + `RESNET_NO_TRANS=1` + `val_weight=0.20`, `models/polaris195_m5005_postspawn_c48b4_u.pt`)**: `val_ce = 0.8134`, `101..=102 (n=2) = 186.50 [193, 180]` vs Champion `178.50 [175, 182]` (likely degraded by Post-Spawn random-hole expert label noise).
+                - **Run #52 (Single-variable Search A/B: `RESNET_ROOT_PROPOSE=6`)**: `101..=105 = 183.20 [176, 182, 180, 183, 195]` vs Champion `180.80` (`+2.40`, `105` blew up with `wide=47`). Retired.
 
 ---
 
