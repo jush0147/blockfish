@@ -41,8 +41,11 @@ struct CompactGame {
     spawn_holes: Vec<u8>,
     pieces: String,
     /// Per turn: [did_hold (0/1), color_idx, rot, norm_i, norm_j, spawn_after]
-    /// If unmatched by FastPlaceGen, rot == 255.
+    /// If unmatched by FastPlaceGen, rot == 255 and norm_i == ds_cleared.
     moves: Vec<[u8; 6]>,
+    /// Rare fallback pre-spawn boards for turns with rot == 255: (step, rows, g_rows, row_bits)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    overrides: Vec<(u16, u8, u8, Vec<u16>)>,
 }
 
 fn parse_color(s: &str) -> Color {
@@ -101,7 +104,7 @@ fn collect_placement_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn cmd_pack(dir: &str, out_json: &str) {
+fn cmd_pack(dir: &str, out_json: &str, only_extra: bool) {
     let t0 = Instant::now();
     let mut paths = Vec::new();
     collect_placement_files(Path::new(dir), &mut paths);
@@ -166,7 +169,8 @@ fn cmd_pack(dir: &str, out_json: &str) {
         }
 
         let mut moves: Vec<[u8; 6]> = Vec::with_capacity(pls.len());
-        let mut all_ok = true;
+        let mut overrides: Vec<(u16, u8, u8, Vec<u16>)> = Vec::new();
+        let mut had_unmatched = false;
         for (i, pl) in pls.iter().enumerate() {
             let obs = &pl.observable_at_turn_start;
             let root_board = ascii_to_fast_board(&obs.board_ascii, pl.garbage_height_before_lock);
@@ -204,17 +208,34 @@ fn cmd_pack(dir: &str, out_json: &str) {
             if let Some(m) = found {
                 moves.push(m);
             } else {
-                all_ok = false;
-                break;
+                had_unmatched = true;
+                if !only_extra {
+                    break;
+                }
+                moves.push([
+                    pl.hold_used as u8,
+                    0,
+                    255,
+                    pl.garbage_lines_cleared_on_turn as u8,
+                    0,
+                    spawn_after[i],
+                ]);
+                let rows_vec: Vec<u16> = target_board.data[..target_board.rows as usize]
+                    .iter()
+                    .map(|&v| v & 0x3FF)
+                    .collect();
+                overrides.push((i as u16, target_board.rows, target_board.garbage_rows, rows_vec));
             }
         }
-        if all_ok {
+        let keep = if only_extra { had_unmatched } else { !had_unmatched };
+        if keep {
             games.push(CompactGame {
                 id: gid as u32,
                 init_holes,
                 spawn_holes,
                 pieces,
                 moves,
+                overrides,
             });
         } else {
             skipped_games += 1;
@@ -224,8 +245,9 @@ fn cmd_pack(dir: &str, out_json: &str) {
     let s = serde_json::to_string(&games).expect("serialize");
     fs::write(out_json, &s).expect("write compact json");
     println!(
-        "Packed {} exact-replayable games (skipped={}) -> {} ({:.1} KB) in {:.1}s",
+        "Packed {} games (only_extra={}, skipped={}) -> {} ({:.1} KB) in {:.1}s",
         games.len(),
+        only_extra,
         skipped_games,
         out_json,
         s.len() as f64 / 1024.0,
@@ -646,6 +668,7 @@ fn cmd_pack_m5005(dir: &str, out_json: &str) {
                 spawn_holes,
                 pieces,
                 moves,
+                overrides: Vec::new(),
             });
         } else {
             skipped += 1;
@@ -778,7 +801,23 @@ fn append_games_to_bfds(
                     }
                 }
 
-                let (mut b_next, _l, ds) = chosen_res.expect("replay move must match");
+                let (mut b_next, ds) = if mv[2] == 255 {
+                    let ov = g
+                        .overrides
+                        .iter()
+                        .find(|(st, _, _, _)| *st as usize == step)
+                        .expect("override must exist for rot==255");
+                    let mut bn = FastBoard::empty();
+                    bn.rows = ov.1;
+                    bn.garbage_rows = ov.2;
+                    for (r, &bits) in ov.3.iter().enumerate() {
+                        bn.data[r] = 0xFC00 | (bits & 0x3FF);
+                    }
+                    (bn, mv[3])
+                } else {
+                    let (bn, _l, ds) = chosen_res.expect("replay move must match");
+                    (bn, ds)
+                };
                 rem_g = rem_g.saturating_sub(ds as u16);
                 if hold.is_some() {
                     if mv[0] != 0 { hold = cur0; q_pos += 1; } else { q_pos += 1; }
@@ -794,26 +833,41 @@ fn append_games_to_bfds(
     }
 }
 
-fn cmd_bfds_mix(polaris_json: &str, m5005_json: &str, out_bin: &str, polaris_rep: usize) {
+fn cmd_bfds_mix(
+    polaris_json: &str,
+    polaris_extra_json: Option<&str>,
+    m5005_json: &str,
+    out_bin: &str,
+    polaris_rep: usize,
+) {
     let t0 = Instant::now();
     let p_games: Vec<CompactGame> =
         serde_json::from_str(&fs::read_to_string(polaris_json).expect("read polaris")).expect("parse polaris");
+    let e_games: Vec<CompactGame> = if let Some(ep) = polaris_extra_json {
+        serde_json::from_str(&fs::read_to_string(ep).expect("read polaris extra")).expect("parse extra")
+    } else {
+        Vec::new()
+    };
     let m_games: Vec<CompactGame> =
         serde_json::from_str(&fs::read_to_string(m5005_json).expect("read m5005")).expect("parse m5005");
 
     let fst = FastShapeTable::new_srs();
     let mut pgen = FastPlaceGen::new();
     let mut places = Vec::with_capacity(128);
-    let mut body: Vec<u8> = Vec::with_capacity(192 * 1024 * 1024);
+    let mut body: Vec<u8> = Vec::with_capacity(256 * 1024 * 1024);
     let mut n_decs = 0u32;
     let mut n_val = 0u32;
 
-    // Polaris: 10% held-out val (gi % 10 == 0), train games repeated `polaris_rep` times
+    // Polaris main (124): 10% held-out val (gi % 10 == 0), train repeated `polaris_rep` times
     append_games_to_bfds(&p_games, true, polaris_rep, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
-    // m5005 elite: 100% train (val stays strictly Polaris-only for apples-to-apples val_ce!)
+    // Polaris extra (71): 100% train, repeated `polaris_rep` times (keeps val set 100% unchanged!)
+    if !e_games.is_empty() {
+        append_games_to_bfds(&e_games, false, polaris_rep, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    }
+    // m5005 elite (233): 100% train
     append_games_to_bfds(&m_games, false, 1, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
 
-    let total_games = (p_games.len() + m_games.len()) as u32;
+    let total_games = (p_games.len() + e_games.len() + m_games.len()) as u32;
     let f = File::create(out_bin).expect("create bfds");
     let mut w = BufWriter::new(f);
     w.write_all(b"BFDS0001").unwrap();
@@ -822,8 +876,9 @@ fn cmd_bfds_mix(polaris_json: &str, m5005_json: &str, out_bin: &str, polaris_rep
     w.write_all(&body).unwrap();
     w.flush().unwrap();
     println!(
-        "Exported BFDS0001 (mix polaris={}x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        "Exported BFDS0001 (mix polaris={}+{} x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
         p_games.len(),
+        e_games.len(),
         polaris_rep,
         m_games.len(),
         n_decs,
@@ -838,7 +893,8 @@ fn cmd_bfds_mix(polaris_json: &str, m5005_json: &str, out_bin: &str, polaris_rep
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
-        Some("pack") => cmd_pack(&args[2], &args[3]),
+        Some("pack") => cmd_pack(&args[2], &args[3], false),
+        Some("pack_extra71") => cmd_pack(&args[2], &args[3], true),
         Some("pack_m5005") => cmd_pack_m5005(&args[2], &args[3]),
         Some("bfds") => cmd_bfds(&args[2], &args[3], None),
         Some("bfds2") => {
@@ -849,8 +905,12 @@ fn main() {
         }
         Some("bfds_mix") => {
             let rep: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2);
-            cmd_bfds_mix(&args[2], &args[3], &args[4], rep);
+            cmd_bfds_mix(&args[2], None, &args[3], &args[4], rep);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_m5005|bfds|bfds2|bfds_mix> ..."),
+        Some("bfds_mix3") => {
+            let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2);
+            cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|bfds|bfds2|bfds_mix|bfds_mix3> ..."),
     }
 }
