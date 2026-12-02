@@ -1,17 +1,1 @@
-RUNNING commit=6b76a030 heartbeat=2026-12-02T01:13:42Z cores=8
---- tail /tmp/colab_run.log ---
-DONE! Best val_ce=0.8322 saved to models/polaris_m5005_resnet_c48b4_u.pt
--rw-r--r-- 1 root root 855K Dec  2 00:59 models/polaris_m5005_resnet_c48b4_u.pt
---- [2/3] Starting GPU Eval Server (models/polaris_m5005_resnet_c48b4_u.pt) ---
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8322
---- [3/3] Lockstep beam.rs fullmlp_2stage_w16 (a=65%) on 101..=105 + 102015 ---
-  (Baseline BC-4: 101..=105 = 184.20, 102015 = 168)
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=176 nds=60 0ds=76 (cov=26 O=17 nar= 7 wide=21 end= 5) cov_nxt=16.0% | 612.9s
-  [seed 104] pcs=185 nds=63 0ds=85 (cov=30 O=17 nar= 7 wide=25 end= 6) cov_nxt=15.0% | 632.2s
-  [seed 102] pcs=185 nds=63 0ds=85 (cov=31 O=17 nar=10 wide=27 end= 0) cov_nxt=17.0% | 652.9s
-  [seed 103] pcs=184 nds=62 0ds=84 (cov=27 O=18 nar= 6 wide=31 end= 2) cov_nxt=16.0% | 662.9s
-  [seed 105] pcs=188 nds=64 0ds=88 (cov=26 O=18 nar=13 wide=27 end= 4) cov_nxt=12.0% | 679.7s
-fullmlp_2stage_w16_resnet_a65 n= 5 mean=183.60 min=176 max=188 <=166: 0 top= 0 | nds=62.40 0ds=83.60 (cov=28.0 O=17.4 nar=8.6 wide=26.2 g0=0.0 end=3.4) cov_nxt=15.2% avg_c=12.2 | 679.7s
-  seeds: [101:176, 102:185, 103:184, 104:185, 105:188]
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+RUNNING commit=5eb911a8 started=2026-12-02T01:40:41Z cores=8
