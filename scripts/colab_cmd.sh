@@ -3,13 +3,12 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #48-GPU (SAFE 1-WAVE <= 13 min!): Real Legal Gameplay Test!"
-echo "   Model: models/polaris195_m5005_hflip_c64b4_u.pt"
-echo "          (val_ce=0.7258!! top1=76.14%!! top3=95.19%!!)"
+echo " Colab Run #49-GPU (SAFE 1-WAVE ~10 min!): dev20 Head-to-Head!"
+echo "   Model: models/polaris195_m5005_hflip_c64b4_u.pt (val_ce=0.7258)"
 echo "   Engine: Lockstep beam.rs fullmlp_2stage_w16 (a=80% convex blend)"
-echo "   Baselines on 101..=105:"
-echo "     BC-4 (a=0%)              : 184.20 [184,184,176,184,193]"
-echo "     C=48 B=4 (val_ce=0.8103) : 180.80 [175,182,182,183,182]"
+echo "   Strict paired baselines on 30001..=30005 (n=5):"
+echo "     BC-4 (a=0%, Run #41)       : 190.60 [183,191,196,190,193]"
+echo "     C=48 B=4 (0.8103, Run #46) : 184.60 [183,184,180,188,188]"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
@@ -39,10 +38,10 @@ else
   N_SEEDS=2
 fi
 
-echo "--- [1/1] Running strictly 1 wave: 101.. (n=${N_SEEDS}, a=80%, ~11-13 min) ---"
+echo "--- [1/1] Running strictly 1 wave: dev20 30001.. (n=${N_SEEDS}, a=80%, ~10 min) ---"
 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 101
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 30001
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #48-GPU COMPLETE ==="
+echo "=== Colab Run #49-GPU COMPLETE ==="
