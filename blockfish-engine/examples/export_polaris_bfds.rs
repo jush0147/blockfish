@@ -1,10 +1,11 @@
+use block_stacker::{Config as BSConfig, Ruleset, Stacker};
 use blockfish::{
     ai::{
         fast::{color_to_idx, idx_to_color, FastBoard, FastPlaceGen, FastShapeTable},
         spatial_val::SpatialValueModel,
         BagTracker,
     },
-    Color,
+    Color, Input, StackerExt as _,
 };
 use serde::{Deserialize, Serialize};
 use std::convert::TryFrom;
@@ -433,10 +434,412 @@ fn cmd_bfds(compact_json: &str, out_bin: &str, bc4_opt: Option<&SpatialValueMode
     );
 }
 
+#[derive(Deserialize)]
+struct M5005Replay {
+    record: M5005Record,
+    moves: Vec<M5005Move>,
+}
+
+#[derive(Deserialize)]
+struct M5005Record {
+    seed: u64,
+    completed_100l: bool,
+}
+
+#[derive(Deserialize)]
+struct M5005Move {
+    inputs: Vec<String>,
+}
+
+fn parse_input_str(s: &str) -> Input {
+    match s {
+        "Left" => Input::Left,
+        "Right" => Input::Right,
+        "CW" => Input::CW,
+        "CCW" => Input::CCW,
+        "Hold" => Input::Hold,
+        "SD" => Input::SD,
+        "HD" => Input::HD,
+        other => panic!("unknown input: {}", other),
+    }
+}
+
+fn stacker_to_fastboard(st: &Stacker) -> FastBoard {
+    let mut b = FastBoard::empty();
+    let mut max_r = 0u8;
+    let mut max_g = 0u8;
+    for ((r, c), cc) in st.matrix() {
+        let ru = r as usize;
+        let cu = c as usize;
+        if ru < 32 && cu < 10 {
+            b.data[ru] |= 1u16 << cu;
+            if (ru + 1) as u8 > max_r {
+                max_r = (ru + 1) as u8;
+            }
+            if cc == 'G' && (ru + 1) as u8 > max_g {
+                max_g = (ru + 1) as u8;
+            }
+        }
+    }
+    for r in 0..max_r as usize {
+        b.data[r] |= 0xFC00;
+    }
+    b.rows = max_r;
+    b.garbage_rows = max_g;
+    b
+}
+
+fn hole_of_row_u16(row: u16) -> u8 {
+    let m = (!row) & 0x3FF;
+    if m != 0 {
+        m.trailing_zeros() as u8
+    } else {
+        0
+    }
+}
+
+fn cmd_pack_m5005(dir: &str, out_json: &str) {
+    let t0 = Instant::now();
+    let mut files: Vec<PathBuf> = fs::read_dir(dir)
+        .expect("read m5005 dir")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+        .collect();
+    files.sort();
+
+    let fst = FastShapeTable::new_srs();
+    let mut pgen = FastPlaceGen::new();
+    let mut places = Vec::with_capacity(128);
+
+    let mut games: Vec<CompactGame> = Vec::new();
+    let mut skipped = 0usize;
+
+    for p in &files {
+        let raw = fs::read_to_string(p).expect("read m5005 replay");
+        let rep: M5005Replay = match serde_json::from_str(&raw) {
+            Ok(v) => v,
+            Err(_) => {
+                skipped += 1;
+                continue;
+            }
+        };
+        if !rep.record.completed_100l || rep.moves.is_empty() {
+            skipped += 1;
+            continue;
+        }
+
+        let mut game_cfg = BSConfig::default();
+        game_cfg.garbage.total_lines = Some(100);
+        game_cfg.prng_seed = Some(rep.record.seed);
+        let mut st = Stacker::new(Ruleset::guideline().into(), game_cfg);
+
+        let b0 = stacker_to_fastboard(&st);
+        let mut init_holes: Vec<u8> = Vec::with_capacity(b0.garbage_rows as usize);
+        for r in 0..b0.garbage_rows as usize {
+            init_holes.push(hole_of_row_u16(b0.data[r]));
+        }
+
+        let mut pieces = String::new();
+        let mut q_recorded = 0usize;
+        let mut hold: Option<u8> = None;
+        let mut q_pos = 0usize;
+        let mut spawn_holes: Vec<u8> = Vec::new();
+        let mut moves: Vec<[u8; 6]> = Vec::with_capacity(rep.moves.len());
+        let mut all_ok = true;
+
+        for mv in &rep.moves {
+            let snap = match st.snapshot() {
+                Some(s) => s,
+                None => {
+                    all_ok = false;
+                    break;
+                }
+            };
+            while q_recorded < q_pos + snap.queue.len() {
+                let idx = q_recorded - q_pos;
+                pieces.push(snap.queue[idx].as_char());
+                q_recorded += 1;
+            }
+            let b_before = stacker_to_fastboard(&st);
+            let cur0 = Some(color_to_idx(snap.queue[0]) as u8);
+            let c_h0 = if hold.is_some() {
+                hold
+            } else {
+                snap.queue.get(1).map(|&c| color_to_idx(c) as u8)
+            };
+
+            let mut inputs: Vec<Input> = mv.inputs.iter().map(|s| parse_input_str(s)).collect();
+            let hd = inputs.pop();
+            if hd != Some(Input::HD) {
+                all_ok = false;
+                break;
+            }
+            let did_hold = inputs.first() == Some(&Input::Hold);
+            st.run(inputs);
+            let (lines, ds) = st.hard_drop();
+            let b_after_spawn = stacker_to_fastboard(&st);
+
+            let g_after_clear = b_before.garbage_rows.saturating_sub(ds as u8);
+            let spawned = b_after_spawn.garbage_rows.saturating_sub(g_after_clear);
+            for k in 0..spawned as usize {
+                // spawn_garbage_rows puts oldest spawned at data[num-1-k]
+                spawn_holes.push(hole_of_row_u16(b_after_spawn.data[spawned as usize - 1 - k]));
+            }
+
+            // Reconstruct pre-spawn target board by shifting down `spawned` rows
+            let mut target_pre = FastBoard::empty();
+            let sp = spawned as usize;
+            let pre_rows = (b_after_spawn.rows as usize).saturating_sub(sp);
+            for r in 0..pre_rows {
+                target_pre.data[r] = b_after_spawn.data[r + sp];
+            }
+            target_pre.rows = pre_rows as u8;
+            target_pre.garbage_rows = g_after_clear;
+
+            pgen.generate_for_state(&fst, &b_before, cur0, c_h0, &mut places);
+            let mut found: Option<[u8; 6]> = None;
+            for &fp in &places {
+                if fp.did_hold != did_hold {
+                    continue;
+                }
+                let mut b2 = b_before;
+                let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                if l2 as usize == lines && ds2 as usize == ds && boards_equal(&b2, &target_pre) {
+                    found = Some([
+                        fp.did_hold as u8,
+                        fp.color_idx,
+                        fp.tf.2 as u8,
+                        fp.norm_i as u8,
+                        fp.norm_j as u8,
+                        spawned,
+                    ]);
+                    break;
+                }
+            }
+            if let Some(m) = found {
+                moves.push(m);
+            } else {
+                all_ok = false;
+                break;
+            }
+
+            if hold.is_some() {
+                if did_hold {
+                    hold = cur0;
+                    q_pos += 1;
+                } else {
+                    q_pos += 1;
+                }
+            } else if did_hold {
+                hold = cur0;
+                q_pos += 2;
+            } else {
+                q_pos += 1;
+            }
+        }
+
+        if all_ok {
+            games.push(CompactGame {
+                id: rep.record.seed as u32,
+                init_holes,
+                spawn_holes,
+                pieces,
+                moves,
+            });
+        } else {
+            skipped += 1;
+        }
+    }
+
+    let s = serde_json::to_string(&games).expect("serialize");
+    fs::write(out_json, &s).expect("write m5005 compact json");
+    println!(
+        "Packed {} exact m5005 elite games (skipped={}) -> {} ({:.1} KB) in {:.1}s",
+        games.len(),
+        skipped,
+        out_json,
+        s.len() as f64 / 1024.0,
+        t0.elapsed().as_secs_f64()
+    );
+}
+
+fn append_games_to_bfds(
+    games: &[CompactGame],
+    val_mod10: bool,
+    repeat_train: usize,
+    bc4_opt: Option<&SpatialValueModel>,
+    fst: &FastShapeTable,
+    pgen: &mut FastPlaceGen,
+    places: &mut Vec<blockfish::ai::fast::FastPlace>,
+    body: &mut Vec<u8>,
+    n_decs: &mut u32,
+    n_val: &mut u32,
+) {
+    for (gi, g) in games.iter().enumerate() {
+        let is_val = val_mod10 && ((gi % 10) == 0);
+        let reps = if is_val { 1 } else { repeat_train };
+        for _ in 0..reps {
+            let q: Vec<u8> = g
+                .pieces
+                .chars()
+                .map(|c| color_to_idx(Color::try_from(c).unwrap()) as u8)
+                .collect();
+            let mut b = FastBoard::empty();
+            for (r, &h) in g.init_holes.iter().enumerate() {
+                b.data[r] = 0xFFFFu16 & !(1u16 << h);
+            }
+            b.rows = g.init_holes.len() as u8;
+            b.garbage_rows = g.init_holes.len() as u8;
+
+            let mut rem_g = 100u16;
+            let mut hold: Option<u8> = None;
+            let mut q_pos = 0usize;
+            let mut hole_cur = 0usize;
+            let mut bt = BagTracker::new();
+            let n_pcs = g.moves.len();
+
+            for (step, &mv) in g.moves.iter().enumerate() {
+                let h_c = hold.map(|i| idx_to_color(i as usize));
+                let vis_end = (q_pos + 6).min(q.len());
+                let vis_q = &q[q_pos..vis_end];
+                let vis_c: Vec<Color> = vis_q.iter().map(|&i| idx_to_color(i as usize)).collect();
+                let bag_mask = bt.observe(h_c, &vis_c);
+
+                let cur0 = vis_q.first().copied();
+                let c_h0 = if hold.is_some() { hold } else { vis_q.get(1).copied() };
+
+                let skip_endgame = rem_g <= 7 && rem_g == b.garbage_rows as u16;
+                pgen.generate_for_state(fst, &b, cur0, c_h0, places);
+
+                let mut target_idx: Option<usize> = None;
+                let mut chosen_res: Option<(FastBoard, u8, u8)> = None;
+
+                for (pi, &fp) in places.iter().enumerate() {
+                    if fp.did_hold as u8 == mv[0]
+                        && fp.color_idx == mv[1]
+                        && fp.tf.2 as u8 == mv[2]
+                        && fp.norm_i as u8 == mv[3]
+                        && fp.norm_j as u8 == mv[4]
+                    {
+                        target_idx = Some(pi);
+                        let mut b2 = b;
+                        let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                        let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                        chosen_res = Some((b2, l2, ds2));
+                        break;
+                    }
+                }
+
+                if !skip_endgame && places.len() >= 2 && places.len() <= 255 {
+                    if let Some(ti) = target_idx {
+                        let rem_pcs = n_pcs.saturating_sub(step) as u16;
+                        let nm = places.len() as u8;
+                        let flags = if is_val { 1u8 } else { 0u8 };
+                        body.extend_from_slice(&g.id.to_le_bytes());
+                        body.extend_from_slice(&(step as u16).to_le_bytes());
+                        body.extend_from_slice(&rem_pcs.to_le_bytes());
+                        body.push(nm);
+                        body.push(ti as u8);
+                        body.push(flags);
+                        body.push(0u8);
+
+                        for &fp in places.iter() {
+                            let mut b2 = b;
+                            let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                            let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                            let rem2 = rem_g.saturating_sub(ds2 as u16);
+                            let (held2, q_start) = if hold.is_some() {
+                                if fp.did_hold { (cur0, 1usize) } else { (hold, 1usize) }
+                            } else if fp.did_hold {
+                                (cur0, 2usize)
+                            } else {
+                                (None, 1usize)
+                            };
+                            let mut next5 = [7u8; 5];
+                            for k in 0..5 {
+                                if q_start + k < vis_q.len() {
+                                    next5[k] = vis_q[q_start + k];
+                                }
+                            }
+                            pack_move_rec(body, &b2, rem2, held2, next5, bag_mask, l2, ds2);
+                            if let Some(bc4) = bc4_opt {
+                                let rem_vis = if q_start < vis_q.len() { &vis_q[q_start..] } else { &[] };
+                                let in_hand2 = held2.or_else(|| rem_vis.first().copied());
+                                let avail2 = avail_mask_from_vis(held2, rem_vis, bag_mask);
+                                let base_v = bc4.evaluate_board_with_bag(&b2, rem2, in_hand2, avail2) as f32 * 0.01;
+                                body.extend_from_slice(&base_v.to_le_bytes());
+                            }
+                        }
+                        *n_decs += 1;
+                        if is_val {
+                            *n_val += 1;
+                        }
+                    }
+                }
+
+                let (mut b_next, _l, ds) = chosen_res.expect("replay move must match");
+                rem_g = rem_g.saturating_sub(ds as u16);
+                if hold.is_some() {
+                    if mv[0] != 0 { hold = cur0; q_pos += 1; } else { q_pos += 1; }
+                } else if mv[0] != 0 {
+                    hold = cur0; q_pos += 2;
+                } else {
+                    q_pos += 1;
+                }
+                spawn_garbage_rows(&mut b_next, mv[5] as usize, &g.spawn_holes, &mut hole_cur);
+                b = b_next;
+            }
+        }
+    }
+}
+
+fn cmd_bfds_mix(polaris_json: &str, m5005_json: &str, out_bin: &str, polaris_rep: usize) {
+    let t0 = Instant::now();
+    let p_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(polaris_json).expect("read polaris")).expect("parse polaris");
+    let m_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(m5005_json).expect("read m5005")).expect("parse m5005");
+
+    let fst = FastShapeTable::new_srs();
+    let mut pgen = FastPlaceGen::new();
+    let mut places = Vec::with_capacity(128);
+    let mut body: Vec<u8> = Vec::with_capacity(192 * 1024 * 1024);
+    let mut n_decs = 0u32;
+    let mut n_val = 0u32;
+
+    // Polaris: 10% held-out val (gi % 10 == 0), train games repeated `polaris_rep` times
+    append_games_to_bfds(&p_games, true, polaris_rep, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    // m5005 elite: 100% train (val stays strictly Polaris-only for apples-to-apples val_ce!)
+    append_games_to_bfds(&m_games, false, 1, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+
+    let total_games = (p_games.len() + m_games.len()) as u32;
+    let f = File::create(out_bin).expect("create bfds");
+    let mut w = BufWriter::new(f);
+    w.write_all(b"BFDS0001").unwrap();
+    w.write_all(&total_games.to_le_bytes()).unwrap();
+    w.write_all(&n_decs.to_le_bytes()).unwrap();
+    w.write_all(&body).unwrap();
+    w.flush().unwrap();
+    println!(
+        "Exported BFDS0001 (mix polaris={}x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        p_games.len(),
+        polaris_rep,
+        m_games.len(),
+        n_decs,
+        n_decs - n_val,
+        n_val,
+        out_bin,
+        (16 + body.len()) as f64 / 1e6,
+        t0.elapsed().as_secs_f64()
+    );
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("pack") => cmd_pack(&args[2], &args[3]),
+        Some("pack_m5005") => cmd_pack_m5005(&args[2], &args[3]),
         Some("bfds") => cmd_bfds(&args[2], &args[3], None),
         Some("bfds2") => {
             let model_path = args.get(4).map(|s| s.as_str()).unwrap_or("models/spatial_bc4.txt");
@@ -444,6 +847,10 @@ fn main() {
             bc4.prepare_fast();
             cmd_bfds(&args[2], &args[3], Some(&bc4));
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|bfds|bfds2> <in> <out> [bc4_model]"),
+        Some("bfds_mix") => {
+            let rep: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2);
+            cmd_bfds_mix(&args[2], &args[3], &args[4], rep);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_m5005|bfds|bfds2|bfds_mix> ..."),
     }
 }
