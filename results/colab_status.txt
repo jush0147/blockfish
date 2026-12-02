@@ -1,6 +1,5 @@
-RUNNING commit=5eb911a8 heartbeat=2026-12-02T01:42:43Z cores=8
+RUNNING commit=5eb911a8 heartbeat=2026-12-02T01:44:46Z cores=8
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
     Finished `release` profile [optimized] target(s) in 20.65s
 Exported BFDS0001 (mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.3s
 --- [1/2] Training BlockfishResNet C=48 B=4 (--unified, 9 ep, bs=128) ---
@@ -15,3 +14,4 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 600/773 | 62.0s | tr_ce=0.5573]
   [ep 1 | batch 750/773 | 77.2s | tr_ce=0.5467]
 ep  1/9 | lr=0.00194 | tr_ce=0.5463 tr_top1=82.66% tr_vmae=2.92 | val_ce=0.8878 val_top1=72.97% val_top3=93.04% val_vmae=2.38 | 80.7s *BEST*
+ep  2/9 | lr=0.00177 | tr_ce=0.4875 tr_top1=84.11% tr_vmae=2.55 | val_ce=0.8607 val_top1=72.88% val_top3=93.51% val_vmae=2.40 | 78.7s *BEST*
