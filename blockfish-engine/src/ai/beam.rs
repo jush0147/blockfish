@@ -210,6 +210,11 @@ pub struct BeamConfig {
     /// If true, zero out 1-ply `(lines, ds)` transition fields when packing boards for ResNet
     /// (for pure post-spawn Markov state value models trained with `bfds_mix3_post`).
     pub resnet_no_trans: bool,
+    /// Optional 1-ply pre-spawn ResNet root-proposal rescue (`0` = disabled).
+    /// When `> 0`, scores all ~45 legal root placements with 1 tiny GPU batch and ensures
+    /// the top `resnet_root_propose` ResNet moves enter `active_roots` for 8-ply CRN-PIMC
+    /// even if Stage-1 BC-4 pruned them.
+    pub resnet_root_propose: usize,
 }
 
 impl Default for BeamConfig {
@@ -272,6 +277,7 @@ impl Default for BeamConfig {
             resnet_blend_pct: 0,
             resnet_is_residual: false,
             resnet_no_trans: false,
+            resnet_root_propose: 0,
         }
     }
 }
@@ -1289,6 +1295,54 @@ impl BeamSearcher {
                     }
                 } else {
                     break;
+                }
+            }
+
+            // Optional 1-ply pre-spawn ResNet root-proposal rescue: prevents Stage-1 BC-4 from
+            // pruning high-value Polaris-style root moves before 8-ply CRN-PIMC evaluates them.
+            if cfg.resnet_root_propose > 0 && cfg.resnet_sock.is_some() && !self.root_places.is_empty() {
+                let sock = cfg.resnet_sock.as_deref().unwrap();
+                self.resnet_pack.clear();
+                for &fp in &self.root_places {
+                    let mut b2 = root_board;
+                    let o = &self.fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                    let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                    let rem2 = rem_g0.saturating_sub(ds2 as u16);
+                    let (held2, q_start) = if hold0.is_some() {
+                        if fp.did_hold { (cur0, 1usize) } else { (hold0, 1usize) }
+                    } else if fp.did_hold {
+                        (cur0, 2usize)
+                    } else {
+                        (None, 1usize)
+                    };
+                    let mut next5 = [7u8; 5];
+                    for k in 0..5 {
+                        if q_start + k < q_len {
+                            next5[k] = q[q_start + k];
+                        }
+                    }
+                    let (rl, rds) = if cfg.resnet_no_trans { (0u8, 0u8) } else { (l2, ds2) };
+                    Self::pack_resnet_rec(&mut self.resnet_pack, &b2, rem2, held2, next5, bag_mask, rl, rds);
+                }
+                let r_out = self.eval_resnet_packed(sock);
+                let mut order: Vec<(usize, f32)> = r_out
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &(_logit, val))| (i, val))
+                    .collect();
+                order.sort_unstable_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+                let rescue_k = cfg.resnet_root_propose.min(order.len());
+                for &(r_idx, _) in &order[..rescue_k] {
+                    let r_u16 = r_idx as u16;
+                    let ci = if let Some(pos) = candidates.iter().position(|&(idx, _)| idx == r_u16) {
+                        pos
+                    } else {
+                        candidates.push((r_u16, best_s1 + cfg.root_pimc_margin * 2));
+                        candidates.len() - 1
+                    };
+                    if !active_roots.iter().any(|&(a_ci, _)| a_ci == ci) {
+                        active_roots.push((ci, candidates[ci].1));
+                    }
                 }
             }
 

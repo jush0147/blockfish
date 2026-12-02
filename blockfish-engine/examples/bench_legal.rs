@@ -1265,6 +1265,10 @@ fn main() {
             let no_trans = std::env::var("RESNET_NO_TRANS")
                 .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
+            let root_prop: usize = std::env::var("RESNET_ROOT_PROPOSE")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
             let mut c_m3 = c_base.clone();
             c_m3.spatial_model = Some(sm_full.clone());
             c_m3.spatial_rerank_only = false;
@@ -1282,11 +1286,13 @@ fn main() {
             c_m3.resnet_blend_pct = blend_pct;
             c_m3.resnet_is_residual = is_res;
             c_m3.resnet_no_trans = no_trans;
+            c_m3.resnet_root_propose = root_prop;
             let lbl = format!(
-                "fullmlp_2stage_w16_resnet_a{}{}{}",
+                "fullmlp_2stage_w16_resnet_a{}{}{}{}",
                 blend_pct,
                 if is_res { "_res" } else { "" },
-                if no_trans { "_post" } else { "" }
+                if no_trans { "_post" } else { "" },
+                if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() }
             );
             eval_seeds(&lbl, &seeds, &c_m3);
         }
