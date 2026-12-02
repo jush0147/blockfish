@@ -1,17 +1,1 @@
-RUNNING commit=310b099d heartbeat=2026-12-01T23:27:55Z cores=12
---- tail /tmp/colab_run.log ---
-  seeds: [101:180, 102:185, 103:186, 104:182, 105:188]
---- [2/5] Strict Paired dev20 (30001..=30020): BC-4 Baseline (a=0%) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16, n_seeds=20, full_has_mlp=true, ah=64x32) ===
-  [seed 30008] pcs=180 nds=61 0ds=80 (cov=31 O=16 nar= 3 wide=27 end= 3) cov_nxt=17.0% | 571.0s
-  [seed 30010] pcs=182 nds=62 0ds=82 (cov=27 O=20 nar= 4 wide=31 end= 0) cov_nxt=16.0% | 595.2s
-  [seed 30009] pcs=173 nds=58 0ds=73 (cov=22 O=19 nar=11 wide=20 end= 1) cov_nxt=16.0% | 596.9s
-  [seed 30006] pcs=185 nds=63 0ds=85 (cov=24 O=19 nar= 6 wide=32 end= 4) cov_nxt=18.0% | 613.0s
-  [seed 30007] pcs=189 nds=64 0ds=89 (cov=29 O=17 nar=10 wide=30 end= 3) cov_nxt=17.0% | 616.6s
-  [seed 30004] pcs=190 nds=65 0ds=90 (cov=24 O=18 nar= 6 wide=34 end= 8) cov_nxt=19.0% | 636.3s
-  [seed 30003] pcs=196 nds=67 0ds=96 (cov=37 O=18 nar=16 wide=19 end= 6) cov_nxt=18.0% | 640.8s
-  [seed 30011] pcs=182 nds=61 0ds=82 (cov=33 O=15 nar= 5 wide=24 end= 5) cov_nxt=19.0% | 641.6s
-  [seed 30001] pcs=183 nds=62 0ds=83 (cov=31 O=19 nar= 8 wide=22 end= 3) cov_nxt=17.0% | 693.4s
-  [seed 30002] pcs=191 nds=66 0ds=91 (cov=35 O=15 nar= 5 wide=34 end= 2) cov_nxt=18.0% | 696.6s
-  [seed 30005] pcs=193 nds=66 0ds=93 (cov=30 O=18 nar= 4 wide=36 end= 5) cov_nxt=21.0% | 702.6s
-  [seed 30012] pcs=196 nds=67 0ds=96 (cov=30 O=18 nar=13 wide=29 end= 6) cov_nxt=20.0% | 703.7s
+RUNNING commit=6b76a030 started=2026-12-02T00:51:04Z cores=8
