@@ -1,1 +1,17 @@
-RUNNING commit=7cc19ed4 started=2026-12-02T07:37:10Z cores=2
+RUNNING commit=7cc19ed4 heartbeat=2026-12-02T07:39:11Z cores=2
+--- tail /tmp/colab_run.log ---
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 44.44s
+Exported BFDS0001 (post_spawn=true, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_post.bin (206.2 MB) in 1.5s
+--- [1/3] Training Post-Spawn Pure-State BlockfishResNet C=48 B=4 (9 ep, vw=0.20) ---
+Device: cuda | amp_dtype=torch.float16 | order_blind=False
+GPU: Tesla T4
+Loading /tmp/mix3_post.bin: 428 games, 101033 decisions (206.2 MB raw)...
+Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
+BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
+  [ep 1 | batch 150/773 | 16.5s | tr_ce=0.6842]
+  [ep 1 | batch 300/773 | 30.8s | tr_ce=0.6231]
+  [ep 1 | batch 450/773 | 45.4s | tr_ce=0.5974]
+  [ep 1 | batch 600/773 | 60.2s | tr_ce=0.5770]
