@@ -1,47 +1,48 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #61-GPU (TRAIN-ONLY ~7 min!): 8-PLY SEARCH-VALUE DISTILLATION!"
-echo "   Init: Champion models/polaris195_m5005_resnet_c48b4_u.pt (C=48 B=4)"
-echo "   Joint training:"
-echo "     - 195 Polaris x2 + 233 m5005 (BFDS0001)"
-echo "     - data/champ_sv_b01.bin (BFSV0001: 1,298 clean decs / 9,500 cands)"
-echo "       Shift-invariant Soft-KL (tau_s=0.50) + Clipped Relative Margin (w=0.30)"
-echo "   Out: models/polaris195_sv1_c48b4_u.pt (joint val_ce + vw*val_vmae selection)"
+echo " Colab Run #62-GPU (EVAL-ONLY ~10 min!): 8-Ply SV-Distilled Gen-2!"
+echo "   Model: models/polaris195_sv1_c48b4_u.pt (Ep 1: val_ce=0.8647, top1=72.64%, vmae=2.33)"
+echo "   Locked Champion search: beam.rs fullmlp_2stage_w16 (H=8, W=16, B=28, CVAR=25, a=80%)"
+echo "   Baselines on 101..=105:"
+echo "     BC-4 (a=0%)                      : 184.20 [184, 184, 176, 184, 193]"
+echo "     Champion (polaris195_m5005)      : 180.80 [175, 182, 182, 183, 182]"
+echo "   (If competitive, next step validates on UNTOUCHED 30013..=30020!)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo " Cores: $(nproc) | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
 
-echo "--- [0/2] Building export_polaris_bfds & exporting BFDS0001 ---"
+echo "--- [0/1] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
-./target/release/examples/export_polaris_bfds bfds_mix3 \
-  scripts/polaris195_compact.json \
-  scripts/polaris_extra71_compact.json \
-  scripts/m5005_elite_compact.json \
-  /tmp/mix3_bfds.bin 2
-trap 'rm -f /tmp/mix3_bfds.bin' EXIT
+  --example bench_legal
 
-echo "--- [1/2] Fine-tuning Champion with 8-ply Search-Value Distillation (5 ep) ---"
 CKPT=models/polaris195_sv1_c48b4_u.pt
-python3 scripts/train_distill_sv.py \
-  --data /tmp/mix3_bfds.bin \
-  --sv data/champ_sv_b01.bin \
-  --init-ckpt models/polaris195_m5005_resnet_c48b4_u.pt \
-  --out "$CKPT" \
-  --epochs 5 --batch-size 128 --sv-batch-size 64 --max-neg 15 \
-  --lr 0.0003 --wd 0.001 --val-weight 0.05 --sv-weight 0.50 --tau-s 0.50 --margin-w 0.30
-
-echo "--- [2/2] Staging & persisting distilled checkpoint ($CKPT) ---"
 ls -lh "$CKPT"
-git add -f "$CKPT"
-if git commit -m "ckpt(distill): save 8-ply search-value distilled C=48 B=4 from Run #61 [skip ci]"; then
-  if git pull --rebase origin HEAD && git push origin HEAD; then
-    echo "PUSH STATUS: SUCCESS ($CKPT persisted to GitHub)"
-  else
-    echo "PUSH STATUS: DIRECT PUSH FAILED (worker will retry on exit)"
-  fi
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 40); do
+  [ -S "$SOCK" ] && break
+  sleep 0.5
+done
+
+if [ "$NCORES" -ge 5 ]; then
+  N_SEEDS=5
+elif [ "$NCORES" -ge 4 ]; then
+  N_SEEDS=4
+else
+  N_SEEDS=2
 fi
-echo "=== Colab Run #61-GPU COMPLETE ==="
+
+echo "--- [1/1] Locked beam.rs eval: 101.. (n=${N_SEEDS}, a=80%, H=8, CVAR=25) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 101
+
+kill $SRV_PID 2>/dev/null || true
+wait $SRV_PID 2>/dev/null || true
+echo "=== Colab Run #62-GPU COMPLETE ==="
