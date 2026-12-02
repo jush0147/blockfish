@@ -1,7 +1,5 @@
-RUNNING commit=cac4b7fd heartbeat=2026-12-02T02:35:28Z cores=2
+RUNNING commit=cac4b7fd heartbeat=2026-12-02T02:37:30Z cores=2
 --- tail /tmp/colab_run.log ---
-     |
-1292 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
      |                                                                   +++++
 help: or add a "{}" format string to use the message literally
      |
@@ -15,3 +13,5 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) 
 --- [1/2] Lockstep beam.rs fullmlp_2stage_w16 (a=80%) on 101..=105 ---
   (Baseline BC-4: 184.20 [184,184,176,184,193]; Run #42 0.8322 a=65%: 183.60 [176,185,184,185,188])
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 101] pcs=175 nds=59 0ds=75 (cov=25 O=21 nar= 4 wide=21 end= 4) cov_nxt=11.0% | 690.0s
+  [seed 102] pcs=182 nds=61 0ds=82 (cov=31 O=18 nar= 6 wide=23 end= 4) cov_nxt=19.0% | 708.3s
