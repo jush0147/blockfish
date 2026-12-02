@@ -1,6 +1,5 @@
-RUNNING commit=5e3c4462 heartbeat=2026-12-02T14:14:28Z cores=8
+RUNNING commit=5e3c4462 heartbeat=2026-12-02T14:16:31Z cores=8
 --- tail /tmp/colab_run.log ---
---- [1/2] Training Value-Calibrated BlockfishResNet C=48 B=4 (temp=0.20, vw=0.25, 9 ep) ---
 Device: cuda | amp_dtype=torch.float16 | order_blind=False
 GPU: Tesla T4
 Loading /tmp/mix3_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
@@ -15,3 +14,4 @@ ep  1/9 | lr=0.00194 | tr_ce=0.5737 tr_top1=82.23% tr_vmae=2.71 | val_ce=0.9100 
 ep  2/9 | lr=0.00177 | tr_ce=0.4996 tr_top1=83.70% tr_vmae=2.53 | val_ce=0.8634 val_top1=72.92% val_top3=93.00% val_vmae=2.41 | 80.1s *BEST*
 ep  3/9 | lr=0.00151 | tr_ce=0.4761 tr_top1=84.30% tr_vmae=2.51 | val_ce=0.8590 val_top1=73.11% val_top3=93.74% val_vmae=2.36 | 79.8s *BEST*
 ep  4/9 | lr=0.00119 | tr_ce=0.4577 tr_top1=84.74% tr_vmae=2.50 | val_ce=0.8403 val_top1=73.48% val_top3=93.51% val_vmae=2.36 | 79.7s *BEST*
+ep  5/9 | lr=0.00085 | tr_ce=0.4379 tr_top1=85.35% tr_vmae=2.49 | val_ce=0.8227 val_top1=73.81% val_top3=94.21% val_vmae=2.42 | 79.7s *BEST*
