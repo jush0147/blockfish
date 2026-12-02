@@ -1,6 +1,5 @@
-RUNNING commit=7157e7cd heartbeat=2026-12-02T05:18:33Z cores=2
+RUNNING commit=7157e7cd heartbeat=2026-12-02T05:20:36Z cores=2
 --- tail /tmp/colab_run.log ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
 GPU: Tesla T4
 Loading /tmp/mix3_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
 Loaded 4,659,390 moves in 0.49s (train_decs=98,891, val_decs=2,142)
@@ -15,3 +14,4 @@ ep  2/9 | lr=0.00177 | tr_ce=0.4870 tr_top1=84.08% tr_vmae=2.55 | val_ce=0.8468 
 ep  3/9 | lr=0.00151 | tr_ce=0.4592 tr_top1=84.78% tr_vmae=2.53 | val_ce=0.8307 val_top1=73.76% val_top3=94.35% val_vmae=2.40 | 102.6s *BEST*
 ep  4/9 | lr=0.00119 | tr_ce=0.4400 tr_top1=85.17% tr_vmae=2.51 | val_ce=0.8027 val_top1=74.51% val_top3=94.07% val_vmae=2.35 | 102.7s *BEST*
 ep  5/9 | lr=0.00085 | tr_ce=0.4199 tr_top1=85.84% tr_vmae=2.50 | val_ce=0.7649 val_top1=75.30% val_top3=95.05% val_vmae=2.50 | 102.8s *BEST*
+ep  6/9 | lr=0.00053 | tr_ce=0.3980 tr_top1=86.39% tr_vmae=2.50 | val_ce=0.7599 val_top1=75.49% val_top3=94.63% val_vmae=2.39 | 102.7s *BEST*
