@@ -1,7 +1,5 @@
-RUNNING commit=5eb911a8 heartbeat=2026-12-02T01:48:52Z cores=8
+RUNNING commit=5eb911a8 heartbeat=2026-12-02T01:50:54Z cores=8
 --- tail /tmp/colab_run.log ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
-GPU: Tesla T4
 Loading /tmp/mix3_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
 Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
 BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
@@ -15,3 +13,5 @@ ep  2/9 | lr=0.00177 | tr_ce=0.4875 tr_top1=84.11% tr_vmae=2.55 | val_ce=0.8607 
 ep  3/9 | lr=0.00151 | tr_ce=0.4622 tr_top1=84.73% tr_vmae=2.53 | val_ce=0.8678 val_top1=72.92% val_top3=93.60% val_vmae=2.37 | 78.5s
 ep  4/9 | lr=0.00119 | tr_ce=0.4431 tr_top1=85.13% tr_vmae=2.51 | val_ce=0.8344 val_top1=73.30% val_top3=93.46% val_vmae=2.36 | 78.8s *BEST*
 ep  5/9 | lr=0.00085 | tr_ce=0.4219 tr_top1=85.66% tr_vmae=2.50 | val_ce=0.8103 val_top1=73.81% val_top3=93.70% val_vmae=2.44 | 78.5s *BEST*
+ep  6/9 | lr=0.00053 | tr_ce=0.3983 tr_top1=86.35% tr_vmae=2.50 | val_ce=0.8183 val_top1=73.95% val_top3=93.79% val_vmae=2.38 | 78.5s
+ep  7/9 | lr=0.00027 | tr_ce=0.3731 tr_top1=87.16% tr_vmae=2.48 | val_ce=0.8146 val_top1=74.09% val_top3=93.98% val_vmae=2.36 | 78.4s
