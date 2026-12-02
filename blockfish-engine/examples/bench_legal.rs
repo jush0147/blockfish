@@ -1,6 +1,10 @@
 use block_stacker::{Config as BSConfig, Ruleset, Stacker};
 use blockfish::{
-    ai::{cheese_val::FEAT_DIM, BeamConfig, FastAI, LearnedValueModel, SpatialValueModel},
+    ai::{
+        cheese_val::FEAT_DIM,
+        fast::{color_to_idx, FastBoard, FastShapeTable},
+        BagTracker, BeamConfig, FastAI, LearnedValueModel, SpatialValueModel,
+    },
     Input, StackerExt as _,
 };
 use std::fs::File;
@@ -84,6 +88,63 @@ struct GameStats {
     zds_open_wide: usize,
     avg_stack_cells: f64,
     compact_json: Option<String>,
+    sv_bytes: Vec<u8>,
+    sv_decs: u32,
+}
+
+fn stacker_to_fastboard(stacker: &Stacker) -> FastBoard {
+    let mut b = FastBoard::empty();
+    let mut max_r = 0u8;
+    let mut max_g = 0u8;
+    for ((r, c), cc) in stacker.matrix() {
+        let ru = r as usize;
+        let cu = c as usize;
+        if ru < 32 && cu < 10 {
+            b.data[ru] |= 1u16 << cu;
+            if (ru + 1) as u8 > max_r {
+                max_r = (ru + 1) as u8;
+            }
+            if cc == 'G' && (ru + 1) as u8 > max_g {
+                max_g = (ru + 1) as u8;
+            }
+        }
+    }
+    for r in 0..max_r as usize {
+        b.data[r] |= 0xFC00;
+    }
+    b.rows = max_r;
+    b.garbage_rows = max_g;
+    b
+}
+
+#[inline]
+fn pack_sv_move_rec(
+    out: &mut Vec<u8>,
+    b: &FastBoard,
+    rem_g: u16,
+    held: Option<u8>,
+    next5: [u8; 5],
+    bag_mask: u8,
+    lines: u8,
+    ds_d: u8,
+    v_search: f32,
+) {
+    let mut rec = [0u8; 48];
+    for r in 0..16 {
+        let le = (b.data[r] & 0x3FF).to_le_bytes();
+        rec[2 * r] = le[0];
+        rec[2 * r + 1] = le[1];
+    }
+    rec[32] = b.rows;
+    rec[33] = b.garbage_rows;
+    rec[34] = rem_g.min(255) as u8;
+    rec[35] = held.unwrap_or(7);
+    rec[36..41].copy_from_slice(&next5);
+    rec[41] = bag_mask;
+    rec[42] = lines;
+    rec[43] = ds_d;
+    rec[44..48].copy_from_slice(&v_search.to_le_bytes());
+    out.extend_from_slice(&rec);
 }
 
 fn stacker_row_hole(stacker: &Stacker, target_r: u16) -> u8 {
@@ -152,6 +213,10 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
     let mut cells_sum = 0usize;
 
     let record_compact = std::env::var("DUMP_COMPACT_JSON").is_ok();
+    let record_sv = std::env::var("DUMP_SV_BIN").is_ok();
+    let sv_fst = if record_sv { Some(FastShapeTable::new_srs()) } else { None };
+    let mut sv_bt = BagTracker::new();
+    let mut sv_pending: Vec<(u16, Vec<u8>, u8)> = Vec::new();
     let mut init_holes: Vec<u8> = Vec::new();
     let mut spawn_holes: Vec<u8> = Vec::new();
     let mut rec_pieces = String::new();
@@ -184,11 +249,58 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
             .hold
             .or_else(|| snap.queue.get(1).copied())
             .map(|c| c.as_char());
+        let sv_b_before = if record_sv { Some(stacker_to_fastboard(&stacker)) } else { None };
+        let sv_bag_mask = if record_sv { sv_bt.observe(snap.hold, &snap.queue) } else { 0x7F };
 
         let res = match ai.best_move(&snap, Some(g_rows), Some(rem_g)) {
             Some(r) => r,
             None => break,
         };
+        if let (Some(fst), Some(b_before)) = (&sv_fst, &sv_b_before) {
+            let reranked = ai.last_pimc_reranked();
+            let valid: Vec<_> = reranked
+                .iter()
+                .copied()
+                .filter(|&(_, sc)| sc > -1000 && sc < 100_000)
+                .collect();
+            if valid.len() >= 2 && valid.len() <= 32 {
+                let hold0 = snap.hold.map(|c| color_to_idx(c) as u8);
+                let cur0 = Some(color_to_idx(snap.queue[0]) as u8);
+                let vis_u8: Vec<u8> = snap.queue.iter().map(|&c| color_to_idx(c) as u8).collect();
+                let mut cand_buf = Vec::with_capacity(valid.len() * 48);
+                for (rfp, rsc) in &valid {
+                    let mut b2 = *b_before;
+                    let o = &fst.shapes[rfp.color_idx as usize].orients[rfp.tf.2 as usize];
+                    let (l2, ds2, _) = b2.place_and_sift(o, rfp.norm_i, rfp.norm_j);
+                    let rem2 = rem_g.saturating_sub(ds2 as u16);
+                    let (held2, q_start) = if hold0.is_some() {
+                        if rfp.did_hold { (cur0, 1usize) } else { (hold0, 1usize) }
+                    } else if rfp.did_hold {
+                        (cur0, 2usize)
+                    } else {
+                        (None, 1usize)
+                    };
+                    let mut next5 = [7u8; 5];
+                    for k in 0..5 {
+                        if q_start + k < vis_u8.len() {
+                            next5[k] = vis_u8[q_start + k];
+                        }
+                    }
+                    pack_sv_move_rec(
+                        &mut cand_buf,
+                        &b2,
+                        rem2,
+                        held2,
+                        next5,
+                        sv_bag_mask,
+                        l2,
+                        ds2,
+                        (*rsc as f32) * 0.01,
+                    );
+                }
+                sv_pending.push((st.pieces as u16, cand_buf, valid.len() as u8));
+            }
+        }
         let fp = res.best_place;
         let mut inputs = res.inputs;
         assert_eq!(inputs.pop(), Some(Input::HD));
@@ -258,21 +370,36 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
     st.topout = ds_total < 100;
     if st.topout {
         st.pieces = 400;
-    } else if record_compact {
-        let ih: Vec<String> = init_holes.iter().map(|x| x.to_string()).collect();
-        let sh: Vec<String> = spawn_holes.iter().map(|x| x.to_string()).collect();
-        let mv: Vec<String> = rec_moves
-            .iter()
-            .map(|m| format!("[{},{},{},{},{},{}]", m[0], m[1], m[2], m[3], m[4], m[5]))
-            .collect();
-        st.compact_json = Some(format!(
-            "{{\"id\":{},\"init_holes\":[{}],\"spawn_holes\":[{}],\"pieces\":\"{}\",\"moves\":[{}]}}",
-            seed,
-            ih.join(","),
-            sh.join(","),
-            rec_pieces,
-            mv.join(",")
-        ));
+    } else {
+        if record_compact {
+            let ih: Vec<String> = init_holes.iter().map(|x| x.to_string()).collect();
+            let sh: Vec<String> = spawn_holes.iter().map(|x| x.to_string()).collect();
+            let mv: Vec<String> = rec_moves
+                .iter()
+                .map(|m| format!("[{},{},{},{},{},{}]", m[0], m[1], m[2], m[3], m[4], m[5]))
+                .collect();
+            st.compact_json = Some(format!(
+                "{{\"id\":{},\"init_holes\":[{}],\"spawn_holes\":[{}],\"pieces\":\"{}\",\"moves\":[{}]}}",
+                seed,
+                ih.join(","),
+                sh.join(","),
+                rec_pieces,
+                mv.join(",")
+            ));
+        }
+        if record_sv && !sv_pending.is_empty() {
+            for (step, cand_buf, n_cands) in sv_pending {
+                let rem_pcs = (st.pieces as u16).saturating_sub(step);
+                st.sv_bytes.extend_from_slice(&(seed as u32).to_le_bytes());
+                st.sv_bytes.extend_from_slice(&step.to_le_bytes());
+                st.sv_bytes.extend_from_slice(&rem_pcs.to_le_bytes());
+                st.sv_bytes.push(n_cands);
+                st.sv_bytes.push(0u8);
+                st.sv_bytes.extend_from_slice(&0u16.to_le_bytes());
+                st.sv_bytes.extend_from_slice(&cand_buf);
+                st.sv_decs += 1;
+            }
+        }
     }
     st.avg_stack_cells = cells_sum as f64 / st.pieces.max(1) as f64;
     st
@@ -343,6 +470,30 @@ fn eval_seeds(label: &str, seeds: &[u64], cfg: &BeamConfig) -> Vec<GameStats> {
             items.len(),
             dump_path,
             body.len() as f64 / 1024.0
+        );
+    }
+    if let Ok(sv_path) = std::env::var("DUMP_SV_BIN") {
+        if let Some(parent) = std::path::Path::new(&sv_path).parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let n_games: u32 = stats.iter().filter(|s| s.sv_decs > 0).count() as u32;
+        let n_decs: u32 = stats.iter().map(|s| s.sv_decs).sum();
+        let mut out = Vec::with_capacity(16 + stats.iter().map(|s| s.sv_bytes.len()).sum::<usize>());
+        out.extend_from_slice(b"BFSV0001");
+        out.extend_from_slice(&n_games.to_le_bytes());
+        out.extend_from_slice(&n_decs.to_le_bytes());
+        for s in &stats {
+            out.extend_from_slice(&s.sv_bytes);
+        }
+        std::fs::write(&sv_path, &out).expect("write DUMP_SV_BIN");
+        println!(
+            "  DUMP_SV_BIN: saved {} games, {} search-value decisions -> {} ({:.1} KB)",
+            n_games,
+            n_decs,
+            sv_path,
+            out.len() as f64 / 1024.0
         );
     }
     let dt = t0.elapsed().as_secs_f64();
