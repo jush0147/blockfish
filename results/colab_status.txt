@@ -1,12 +1,5 @@
-RUNNING commit=a4920914 heartbeat=2026-12-02T03:54:00Z cores=8
+RUNNING commit=a4920914 heartbeat=2026-12-02T03:56:03Z cores=8
 --- tail /tmp/colab_run.log ---
-help: add the missing arguments
-     |
-1292 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1292 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
@@ -15,3 +8,10 @@ warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fi
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8103
 --- [1/2] >=4 cores: running 103..=105 (3 seeds, 1 wave ~11 min) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=182 nds=62 0ds=82 (cov=32 O=18 nar= 4 wide=20 end= 8) cov_nxt=24.0% | 486.7s
+  [seed 104] pcs=183 nds=62 0ds=83 (cov=38 O=18 nar= 6 wide=16 end= 5) cov_nxt=22.0% | 517.7s
+  [seed 105] pcs=182 nds=62 0ds=82 (cov=43 O=12 nar= 3 wide=21 end= 3) cov_nxt=23.0% | 537.2s
+fullmlp_2stage_w16_resnet_a80 n= 3 mean=182.33 min=182 max=183 <=166: 0 top= 0 | nds=62.00 0ds=82.33 (cov=37.7 O=16.0 nar=4.3 wide=19.0 g0=0.0 end=5.3) cov_nxt=23.0% avg_c=11.6 | 537.2s
+  seeds: [103:182, 104:183, 105:182]
+--- [2/2] Running 102015 (1 seed) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
