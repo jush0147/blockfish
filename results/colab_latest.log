@@ -1,16 +1,16 @@
 ================================================================
- Colab Run #47-GPU (TRAIN-ONLY ~12 min, ZERO timeout risk!)
-   2x FREE DATA via Exact Tetris Horizontal Mirror (--hflip)!
-     c -> 9-c, S<->Z, J<->L (856 effective Legal p=5 games!)
-   Model: BlockfishResNet C=64 B=4 (~370k params, --unified --hflip)
-   Baseline to beat on exact same 2,142 Polaris-only val:
-     Run #43 (C=48 B=4, no hflip): val_ce=0.8103, top1=74.09%, top3=93.98%
-     (which JUST beat BC-4 by -3.77 pcs/game across 13 paired seeds!)
-   Persistently saved -> models/polaris195_m5005_hflip_c64b4_u.pt
- Cores: 2 | RAM: 12Gi
-Tesla T4, 15360 MiB
+ Colab Run #48-GPU (SAFE 1-WAVE <= 13 min!): Real Legal Gameplay Test!
+   Model: models/polaris195_m5005_hflip_c64b4_u.pt
+          (val_ce=0.7258!! top1=76.14%!! top3=95.19%!!)
+   Engine: Lockstep beam.rs fullmlp_2stage_w16 (a=80% convex blend)
+   Baselines on 101..=105:
+     BC-4 (a=0%)              : 184.20 [184,184,176,184,193]
+     C=48 B=4 (val_ce=0.8103) : 180.80 [175,182,182,183,182]
+   (test20 40001..=40020 STRICTLY SEALED)
+   Cores: 12 | RAM: 52Gi
+NVIDIA L4, 23034 MiB
 ================================================================
---- [0/2] Building export_polaris_bfds & exporting 101k-decision BFDS0001 ---
+--- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -22,55 +22,55 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded cfg-if v0.1.10
-  Downloaded autocfg v1.0.1
   Downloaded itoa v0.4.6
-  Downloaded rand_chacha v0.2.2
-  Downloaded thiserror v1.0.22
+  Downloaded cfg-if v0.1.10
   Downloaded rand_pcg v0.2.1
+  Downloaded red_union_find v0.2.5
+  Downloaded rand_chacha v0.2.2
+  Downloaded autocfg v1.0.1
   Downloaded thiserror-impl v1.0.22
   Downloaded unicode-xid v0.2.1
-  Downloaded rand_core v0.5.1
-  Downloaded red_union_find v0.2.5
   Downloaded getrandom v0.1.15
   Downloaded num-integer v0.1.44
-  Downloaded num-traits v0.2.14
+  Downloaded proc-macro2 v1.0.24
   Downloaded ppv-lite86 v0.2.10
-  Downloaded quote v1.0.7
+  Downloaded thiserror v1.0.22
+  Downloaded num-traits v0.2.14
+  Downloaded rand_core v0.5.1
   Downloaded log v0.4.11
   Downloaded ryu v1.0.5
-  Downloaded serde v1.0.118
-  Downloaded proc-macro2 v1.0.24
+  Downloaded quote v1.0.7
   Downloaded serde_derive v1.0.118
+  Downloaded serde v1.0.118
   Downloaded serde_json v1.0.60
   Downloaded rand v0.7.3
   Downloaded syn v1.0.48
   Downloaded libc v0.2.119
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
    Compiling syn v1.0.48
-   Compiling cfg-if v0.1.10
+   Compiling libc v0.2.119
    Compiling autocfg v1.0.1
-   Compiling quote v1.0.7
+   Compiling cfg-if v0.1.10
    Compiling getrandom v0.1.15
    Compiling serde_derive v1.0.118
-   Compiling rand_core v0.5.1
-   Compiling num-traits v0.2.14
-   Compiling serde v1.0.118
    Compiling ryu v1.0.5
-   Compiling num-integer v0.1.44
-   Compiling serde_json v1.0.60
+   Compiling serde v1.0.118
    Compiling ppv-lite86 v0.2.10
-   Compiling rand_chacha v0.2.2
+   Compiling serde_json v1.0.60
    Compiling itoa v0.4.6
    Compiling log v0.4.11
-   Compiling thiserror-impl v1.0.22
-   Compiling rand v0.7.3
-   Compiling rand_pcg v0.2.1
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling thiserror v1.0.22
+   Compiling num-traits v0.2.14
+   Compiling num-integer v0.1.44
+   Compiling quote v1.0.7
+   Compiling rand_core v0.5.1
+   Compiling rand_chacha v0.2.2
+   Compiling rand_pcg v0.2.1
+   Compiling rand v0.7.3
    Compiling red_union_find v0.2.5
+   Compiling thiserror-impl v1.0.22
+   Compiling thiserror v1.0.22
    Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
@@ -159,41 +159,51 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: field `lines_remaining_before` is never read
-  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
-   |
-18 | struct Placement {
-   |        --------- field in this struct
-...
-26 |     lines_remaining_before: u16,
-   |     ^^^^^^^^^^^^^^^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: unused variable: `e`
+    --> blockfish-engine/examples/bench_legal.rs:1292:34
+     |
+1292 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
+     |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+help: string interpolation only works in `format!` invocations
+     |
+1292 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
+     |                                            ++++++++                       +
+help: if this is intentional, prefix it with an underscore
+     |
+1292 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
+     |                                  +
 
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
-    Finished `release` profile [optimized] target(s) in 43.52s
-Exported BFDS0001 (mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.4s
---- [1/2] Training BlockfishResNet C=64 B=4 (--unified --hflip, 9 ep, bs=128) ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
-GPU: Tesla T4
-Loading /tmp/mix3_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.49s (train_decs=98,891, val_decs=2,142)
-BlockfishResNet(C=64, B=4, unified=True, temp=0.35) | params=367,105
-  [ep 1 | batch 150/773 | 20.5s | tr_ce=0.6623]
-  [ep 1 | batch 300/773 | 38.9s | tr_ce=0.6058]
-  [ep 1 | batch 450/773 | 57.4s | tr_ce=0.5811]
-  [ep 1 | batch 600/773 | 76.4s | tr_ce=0.5620]
-  [ep 1 | batch 750/773 | 95.7s | tr_ce=0.5501]
-ep  1/9 | lr=0.00194 | tr_ce=0.5498 tr_top1=82.56% tr_vmae=2.87 | val_ce=0.8867 val_top1=73.62% val_top3=93.46% val_vmae=2.50 | 100.4s *BEST*
-ep  2/9 | lr=0.00177 | tr_ce=0.4870 tr_top1=84.08% tr_vmae=2.55 | val_ce=0.8468 val_top1=72.88% val_top3=93.18% val_vmae=2.42 | 102.6s *BEST*
-ep  3/9 | lr=0.00151 | tr_ce=0.4592 tr_top1=84.78% tr_vmae=2.53 | val_ce=0.8307 val_top1=73.76% val_top3=94.35% val_vmae=2.40 | 102.6s *BEST*
-ep  4/9 | lr=0.00119 | tr_ce=0.4400 tr_top1=85.17% tr_vmae=2.51 | val_ce=0.8027 val_top1=74.51% val_top3=94.07% val_vmae=2.35 | 102.7s *BEST*
-ep  5/9 | lr=0.00085 | tr_ce=0.4199 tr_top1=85.84% tr_vmae=2.50 | val_ce=0.7649 val_top1=75.30% val_top3=95.05% val_vmae=2.50 | 102.8s *BEST*
-ep  6/9 | lr=0.00053 | tr_ce=0.3980 tr_top1=86.39% tr_vmae=2.50 | val_ce=0.7599 val_top1=75.49% val_top3=94.63% val_vmae=2.39 | 102.7s *BEST*
-ep  7/9 | lr=0.00027 | tr_ce=0.3783 tr_top1=86.91% tr_vmae=2.48 | val_ce=0.7348 val_top1=76.10% val_top3=94.77% val_vmae=2.35 | 102.7s *BEST*
-ep  8/9 | lr=0.00010 | tr_ce=0.3624 tr_top1=87.44% tr_vmae=2.47 | val_ce=0.7397 val_top1=76.14% val_top3=94.68% val_vmae=2.38 | 102.5s
-ep  9/9 | lr=0.00004 | tr_ce=0.3486 tr_top1=87.82% tr_vmae=2.47 | val_ce=0.7258 val_top1=76.05% val_top3=95.19% val_vmae=2.37 | 102.9s *BEST*
-DONE! Best val_ce=0.7258 saved to models/polaris195_m5005_hflip_c64b4_u.pt
---- [2/2] Verifying & staging persistent checkpoint (models/polaris195_m5005_hflip_c64b4_u.pt) ---
--rw-r--r-- 1 root root 1.5M Dec  2 05:24 models/polaris195_m5005_hflip_c64b4_u.pt
-=== Colab Run #47-GPU COMPLETE (checkpoint staged at models/polaris195_m5005_hflip_c64b4_u.pt) ===
+warning: panic message contains unused formatting placeholders
+    --> blockfish-engine/examples/bench_legal.rs:1292:50
+     |
+1292 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
+     |                                                  ^^^^^^^^^^^  ^^^
+     |
+     = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
+     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
+     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: add the missing arguments
+     |
+1292 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1292 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 20.74s
+-rw-r--r-- 1 root root 1.5M Dec  2 05:42 models/polaris195_m5005_hflip_c64b4_u.pt
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=64 B=4 val_ce=0.7258
+--- [1/1] Running strictly 1 wave: 101.. (n=5, a=80%, ~11-13 min) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=179 nds=61 0ds=79 (cov=29 O=16 nar= 4 wide=25 end= 5) cov_nxt=17.0% | 561.2s
+  [seed 105] pcs=181 nds=61 0ds=81 (cov=22 O=19 nar=13 wide=21 end= 6) cov_nxt=14.0% | 596.4s
+  [seed 102] pcs=183 nds=62 0ds=83 (cov=26 O=21 nar=11 wide=21 end= 4) cov_nxt=18.0% | 599.7s
+  [seed 101] pcs=182 nds=61 0ds=82 (cov=32 O=19 nar= 6 wide=22 end= 3) cov_nxt=18.0% | 605.5s
+  [seed 104] pcs=191 nds=65 0ds=91 (cov=41 O=16 nar= 9 wide=24 end= 1) cov_nxt=21.0% | 628.6s
+fullmlp_2stage_w16_resnet_a80 n= 5 mean=183.20 min=179 max=191 <=166: 0 top= 0 | nds=62.00 0ds=83.20 (cov=30.0 O=18.2 nar=8.6 wide=22.6 g0=0.0 end=3.8) cov_nxt=17.6% avg_c=12.6 | 628.6s
+  seeds: [101:182, 102:183, 103:179, 104:191, 105:181]
+=== Colab Run #48-GPU COMPLETE ===
