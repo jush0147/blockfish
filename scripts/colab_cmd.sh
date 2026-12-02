@@ -3,11 +3,13 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #58-GPU (GEN-2 EXPERT ITERATION SELF-PLAY + <=161 HUNT!)"
-echo "   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (C=48 B=4, a=80%, H=8, CVAR=25)"
-echo "   Fresh training seeds: 200001.. (disjoint from dev20 & sealed test20!)"
-echo "   Dumps exact CompactGame JSON -> data/champ_selfplay_b01.json"
-echo "   (Strict 1 wave <= 13 min, explicit git push status check)"
+echo " Colab Run #59-GPU (STRATEGY FUSION PROBE, ~12 min on 8-core!)"
+echo "   Run #55 proved H=8 -> H=10 regressed by +6.00 pcs (180.80 -> 186.80)."
+echo "   Hypothesis: With strong 2D Ordered Next-5 ResNet, shorter horizon"
+echo "   (H=6 or H=5, within real Next-5!) reduces Strategy Fusion & speeds up 1.6x."
+echo "   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (a=80%, W=16, B=28, CVAR=25)"
+echo "   Baseline (H=8) on 101..=105: 180.80 [175, 182, 182, 183, 182]"
+echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
@@ -28,31 +30,24 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-if [ "$NCORES" -ge 8 ]; then
-  N_SEEDS=8
+if [ "$NCORES" -ge 5 ]; then
+  N_SEEDS=5
 elif [ "$NCORES" -ge 4 ]; then
   N_SEEDS=4
 else
   N_SEEDS=2
 fi
 
-OUT_JSON=data/champ_selfplay_b01.json
-echo "--- [1/2] Champion self-play batch 1: seeds 200001.. (n=${N_SEEDS}, strictly 1 wave) ---"
-DUMP_COMPACT_JSON="$OUT_JSON" RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
-  ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 200001
+echo "--- [1/2] Single-variable A/B: PIMC_H=6 (n=${N_SEEDS}, 101..) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=6 ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 101
 
-echo "--- [2/2] Persisting self-play batch ($OUT_JSON) with verified push ---"
-ls -lh "$OUT_JSON"
-git add -f "$OUT_JSON"
-if git commit -m "data(selfplay): save Champion Gen-1 self-play batch 1 (seeds 200001.., n=${N_SEEDS}) [skip ci]"; then
-  if git pull --rebase origin HEAD && git push origin HEAD; then
-    echo "PUSH STATUS: SUCCESS ($OUT_JSON persisted to GitHub)"
-  else
-    echo "PUSH STATUS: DIRECT PUSH FAILED (worker will retry on exit)"
-  fi
+if [ "$NCORES" -ge 5 ]; then
+  echo "--- [2/2] Single-variable A/B: PIMC_H=5 (exact Next-5 horizon, n=${N_SEEDS}, 101..) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=5 ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 101
 fi
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #58-GPU COMPLETE ==="
+echo "=== Colab Run #59-GPU COMPLETE ==="
