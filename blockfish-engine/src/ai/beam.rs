@@ -207,6 +207,9 @@ pub struct BeamConfig {
     /// If true, treat ResNet `val` output as a bounded residual `delta` added to BC-4 instead of
     /// an absolute value convex-blended with BC-4.
     pub resnet_is_residual: bool,
+    /// If true, zero out 1-ply `(lines, ds)` transition fields when packing boards for ResNet
+    /// (for pure post-spawn Markov state value models trained with `bfds_mix3_post`).
+    pub resnet_no_trans: bool,
 }
 
 impl Default for BeamConfig {
@@ -268,6 +271,7 @@ impl Default for BeamConfig {
             resnet_sock: None,
             resnet_blend_pct: 0,
             resnet_is_residual: false,
+            resnet_no_trans: false,
         }
     }
 }
@@ -4146,8 +4150,11 @@ impl BeamSearcher {
                     } else {
                         end_bag
                     };
-                    let ch_lines = (ch.first_idx & 0xFF) as u8;
-                    let ch_ds = (ch.first_idx >> 8) as u8;
+                    let (ch_lines, ch_ds) = if cfg.resnet_no_trans {
+                        (0u8, 0u8)
+                    } else {
+                        ((ch.first_idx & 0xFF) as u8, (ch.first_idx >> 8) as u8)
+                    };
                     Self::pack_resnet_rec(
                         &mut self.resnet_pack,
                         &ch.board,

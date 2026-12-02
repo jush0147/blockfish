@@ -687,10 +687,34 @@ fn cmd_pack_m5005(dir: &str, out_json: &str) {
     );
 }
 
+fn spawn_crn_cheese(b: &mut FastBoard, rem_g: u16, lines_cleared: u8, crn_holes: &[u8; 10]) {
+    let target_g: usize = if lines_cleared > 0 { 4 } else { 9 };
+    let g = b.garbage_rows as usize;
+    let unspawned = (rem_g as usize).saturating_sub(g);
+    let num = target_g.saturating_sub(g).min(unspawned);
+    if num == 0 {
+        return;
+    }
+    let old_rows = b.rows as usize;
+    if old_rows + num >= 32 {
+        return;
+    }
+    for r in (0..old_rows).rev() {
+        b.data[r + num] = b.data[r];
+    }
+    for k in 0..num {
+        let h = crn_holes[k.min(9)];
+        b.data[num - 1 - k] = 0xFC00 | (0x3FF & !(1u16 << h));
+    }
+    b.rows = (old_rows + num) as u8;
+    b.garbage_rows = (g + num) as u8;
+}
+
 fn append_games_to_bfds(
     games: &[CompactGame],
     val_mod10: bool,
     repeat_train: usize,
+    post_spawn: bool,
     bc4_opt: Option<&SpatialValueModel>,
     fst: &FastShapeTable,
     pgen: &mut FastPlaceGen,
@@ -699,6 +723,7 @@ fn append_games_to_bfds(
     n_decs: &mut u32,
     n_val: &mut u32,
 ) {
+    let mut rng: u64 = 0x9E3779B97F4A7C15;
     for (gi, g) in games.iter().enumerate() {
         let is_val = val_mod10 && ((gi % 10) == 0);
         let reps = if is_val { 1 } else { repeat_train };
@@ -754,6 +779,29 @@ fn append_games_to_bfds(
                     }
                 }
 
+                // Generate legal CRN non-adjacent random spawn holes for this decision (ZERO future peeking!)
+                let mut crn_holes = [0u8; 10];
+                if post_spawn {
+                    let mut prev_h: u8 = if b.garbage_rows > 0 {
+                        let m = (!b.data[0]) & 0x3FF;
+                        if m != 0 { m.trailing_zeros() as u8 } else { 10 }
+                    } else {
+                        10
+                    };
+                    for k in 0..10 {
+                        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                        let h = if prev_h < 10 {
+                            let mut x = ((rng >> 33) as u8) % 9;
+                            if x >= prev_h { x += 1; }
+                            x
+                        } else {
+                            ((rng >> 33) as u8) % 10
+                        };
+                        crn_holes[k] = h;
+                        prev_h = h;
+                    }
+                }
+
                 if !skip_endgame && places.len() >= 2 && places.len() <= 255 {
                     if let Some(ti) = target_idx {
                         let rem_pcs = n_pcs.saturating_sub(step) as u16;
@@ -772,6 +820,9 @@ fn append_games_to_bfds(
                             let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
                             let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
                             let rem2 = rem_g.saturating_sub(ds2 as u16);
+                            if post_spawn && rem2 > 0 {
+                                spawn_crn_cheese(&mut b2, rem2, l2, &crn_holes);
+                            }
                             let (held2, q_start) = if hold.is_some() {
                                 if fp.did_hold { (cur0, 1usize) } else { (hold, 1usize) }
                             } else if fp.did_hold {
@@ -785,7 +836,8 @@ fn append_games_to_bfds(
                                     next5[k] = vis_q[q_start + k];
                                 }
                             }
-                            pack_move_rec(body, &b2, rem2, held2, next5, bag_mask, l2, ds2);
+                            let (rec_l, rec_ds) = if post_spawn { (0u8, 0u8) } else { (l2, ds2) };
+                            pack_move_rec(body, &b2, rem2, held2, next5, bag_mask, rec_l, rec_ds);
                             if let Some(bc4) = bc4_opt {
                                 let rem_vis = if q_start < vis_q.len() { &vis_q[q_start..] } else { &[] };
                                 let in_hand2 = held2.or_else(|| rem_vis.first().copied());
@@ -839,6 +891,7 @@ fn cmd_bfds_mix(
     m5005_json: &str,
     out_bin: &str,
     polaris_rep: usize,
+    post_spawn: bool,
 ) {
     let t0 = Instant::now();
     let p_games: Vec<CompactGame> =
@@ -859,13 +912,13 @@ fn cmd_bfds_mix(
     let mut n_val = 0u32;
 
     // Polaris main (124): 10% held-out val (gi % 10 == 0), train repeated `polaris_rep` times
-    append_games_to_bfds(&p_games, true, polaris_rep, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&p_games, true, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
     // Polaris extra (71): 100% train, repeated `polaris_rep` times (keeps val set 100% unchanged!)
     if !e_games.is_empty() {
-        append_games_to_bfds(&e_games, false, polaris_rep, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(&e_games, false, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
     }
     // m5005 elite (233): 100% train
-    append_games_to_bfds(&m_games, false, 1, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&m_games, false, 1, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
 
     let total_games = (p_games.len() + e_games.len() + m_games.len()) as u32;
     let f = File::create(out_bin).expect("create bfds");
@@ -876,7 +929,8 @@ fn cmd_bfds_mix(
     w.write_all(&body).unwrap();
     w.flush().unwrap();
     println!(
-        "Exported BFDS0001 (mix polaris={}+{} x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        "Exported BFDS0001 (post_spawn={}, mix polaris={}+{} x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        post_spawn,
         p_games.len(),
         e_games.len(),
         polaris_rep,
@@ -1064,12 +1118,16 @@ fn main() {
         }
         Some("bfds_mix") => {
             let rep: usize = args.get(5).and_then(|s| s.parse().ok()).unwrap_or(2);
-            cmd_bfds_mix(&args[2], None, &args[3], &args[4], rep);
+            cmd_bfds_mix(&args[2], None, &args[3], &args[4], rep, false);
         }
         Some("bfds_mix3") => {
             let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2);
-            cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep);
+            cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep, false);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3> ..."),
+        Some("bfds_mix3_post") => {
+            let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2);
+            cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep, true);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post> ..."),
     }
 }
