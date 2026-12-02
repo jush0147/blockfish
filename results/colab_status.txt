@@ -1,17 +1,1 @@
-RUNNING commit=7cc19ed4 heartbeat=2026-12-02T08:01:36Z cores=2
---- tail /tmp/colab_run.log ---
-ep  2/9 | lr=0.00177 | tr_ce=0.4977 tr_top1=83.79% tr_vmae=2.55 | val_ce=0.8509 val_top1=73.44% val_top3=93.56% val_vmae=2.44 | 81.5s *BEST*
-ep  3/9 | lr=0.00151 | tr_ce=0.4714 tr_top1=84.46% tr_vmae=2.53 | val_ce=0.8579 val_top1=72.88% val_top3=93.74% val_vmae=2.40 | 81.1s
-ep  4/9 | lr=0.00119 | tr_ce=0.4525 tr_top1=84.89% tr_vmae=2.52 | val_ce=0.8421 val_top1=73.67% val_top3=94.02% val_vmae=2.38 | 81.0s *BEST*
-ep  5/9 | lr=0.00085 | tr_ce=0.4309 tr_top1=85.58% tr_vmae=2.50 | val_ce=0.8224 val_top1=73.90% val_top3=93.93% val_vmae=2.44 | 80.6s *BEST*
-ep  6/9 | lr=0.00053 | tr_ce=0.4079 tr_top1=86.18% tr_vmae=2.49 | val_ce=0.8277 val_top1=73.44% val_top3=94.07% val_vmae=2.37 | 81.0s
-ep  7/9 | lr=0.00027 | tr_ce=0.3854 tr_top1=86.78% tr_vmae=2.48 | val_ce=0.8134 val_top1=73.72% val_top3=93.84% val_vmae=2.37 | 81.2s *BEST*
-ep  8/9 | lr=0.00010 | tr_ce=0.3611 tr_top1=87.54% tr_vmae=2.47 | val_ce=0.8147 val_top1=74.14% val_top3=94.07% val_vmae=2.39 | 81.2s
-ep  9/9 | lr=0.00004 | tr_ce=0.3407 tr_top1=88.19% tr_vmae=2.46 | val_ce=0.8164 val_top1=74.51% val_top3=93.79% val_vmae=2.39 | 81.4s
-DONE! Best val_ce=0.8134 saved to models/polaris195_m5005_postspawn_c48b4_u.pt
--rw-r--r-- 1 root root 856K Dec  2 07:47 models/polaris195_m5005_postspawn_c48b4_u.pt
---- [2/3] Starting GPU Eval Server (models/polaris195_m5005_postspawn_c48b4_u.pt) ---
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8134
---- [3/3] Lockstep beam.rs fullmlp_2stage_w16 (a=80%, RESNET_NO_TRANS=1) on 101.. (n=2) ---
-  Baselines on 101..=105: BC-4=184.20 | Pre-Spawn C=48=180.80 | C=64+HFlip=183.20
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=2, full_has_mlp=true, ah=64x32) ===
+DONE commit=7cc19ed4 exit=0 finished=2026-12-02T08:03:03Z
