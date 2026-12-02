@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #44-GPU (EVAL-ONLY ~12 min, ZERO timeout risk!)"
-echo "   Model: models/polaris195_m5005_resnet_c48b4_u.pt (val_ce=0.8103!)"
-echo "   Engine: Lockstep beam.rs fullmlp_2stage_w16 (w=16 h=8 b=28 r=12 k=56)"
-echo "   Blend: alpha=80% (20% BC-4 + 80% 2D ResNet, exact convex blend)"
-echo "   Seeds: 101..=105 (vs BC-4 184.20) + 102015 (vs BC-4 168)"
-echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo " Cores: $(nproc) | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo " Colab Run #45-GPU (AUTO-ADAPTIVE 1-WAVE <= 12 min!)"
+echo "   Model: models/polaris195_m5005_resnet_c48b4_u.pt (val_ce=0.8103)"
+echo "   Already completed in Run #44: 101=175 (-9 vs BC-4!), 102=182 (-2!)"
+echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
 
@@ -28,16 +26,19 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-echo "--- [1/2] Lockstep beam.rs fullmlp_2stage_w16 (a=80%) on 101..=105 ---"
-echo "  (Baseline BC-4: 184.20 [184,184,176,184,193]; Run #42 0.8322 a=65%: 183.60 [176,185,184,185,188])"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
-
-echo "--- [2/2] Lockstep beam.rs fullmlp_2stage_w16 (a=80%) on 102015 ---"
-echo "  (Baseline BC-4: 168)"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 1 102015
+if [ "$NCORES" -ge 4 ]; then
+  echo "--- [1/2] >=4 cores: running 103..=105 (3 seeds, 1 wave ~11 min) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 3 103
+  echo "--- [2/2] Running 102015 (1 seed) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 1 102015
+else
+  echo "--- [1/1] 2 cores detected: running 103..=104 (2 seeds, strictly 1 wave ~11 min!) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 2 103
+fi
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #44-GPU COMPLETE ==="
+echo "=== Colab Run #45-GPU COMPLETE ==="
