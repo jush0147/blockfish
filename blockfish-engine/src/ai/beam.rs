@@ -4525,8 +4525,11 @@ impl BeamSearcher {
                         } else {
                             end_bag
                         };
-                        let ch_lines = (ch.first_idx & 0xFF) as u8;
-                        let ch_ds = (ch.first_idx >> 8) as u8;
+                        let (ch_lines, ch_ds) = if cfg.resnet_no_trans {
+                            (0u8, 0u8)
+                        } else {
+                            ((ch.first_idx & 0xFF) as u8, (ch.first_idx >> 8) as u8)
+                        };
                         Self::pack_resnet_rec(
                             &mut self.resnet_pack,
                             &ch.board,
