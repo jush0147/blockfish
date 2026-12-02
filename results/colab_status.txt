@@ -1,6 +1,5 @@
-RUNNING commit=395626c2 heartbeat=2026-12-02T19:47:22Z cores=8
+RUNNING commit=395626c2 heartbeat=2026-12-02T19:49:25Z cores=8
 --- tail /tmp/colab_run.log ---
-   |     ^^^^^^^^^^^^^^^^^^^^^^
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
@@ -15,3 +14,4 @@ Loaded BFSV0001 (1 files): kept=1,298 decs (9,001 cands), dropped=70 outliers in
 INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8103 val_top1=73.81% val_top3=93.70% val_vmae=2.44
 ep  1/5 | lr=0.00027 | tr_ce=0.4203 sv_kl=0.3883 sv_mg=0.6390 | val_ce=0.8647 val_top1=72.64% val_top3=93.00% val_vmae=2.33 | 94.2s *BEST*
 ep  2/5 | lr=0.00020 | tr_ce=0.3950 sv_kl=0.1464 sv_mg=0.4651 | val_ce=0.8674 val_top1=72.83% val_top3=92.06% val_vmae=2.33 | 99.2s
+ep  3/5 | lr=0.00011 | tr_ce=0.3694 sv_kl=0.0803 sv_mg=0.3748 | val_ce=0.8797 val_top1=72.69% val_top3=92.25% val_vmae=2.33 | 99.1s
