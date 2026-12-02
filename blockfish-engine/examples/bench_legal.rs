@@ -83,6 +83,17 @@ struct GameStats {
     zds_open_nar: usize,
     zds_open_wide: usize,
     avg_stack_cells: f64,
+    compact_json: Option<String>,
+}
+
+fn stacker_row_hole(stacker: &Stacker, target_r: u16) -> u8 {
+    let mut occ = [false; 10];
+    for ((r, c), _) in stacker.matrix() {
+        if r == target_r && c < 10 {
+            occ[c as usize] = true;
+        }
+    }
+    (0..10u8).find(|&c| !occ[c as usize]).unwrap_or(0)
 }
 
 fn h1_info(stacker: &Stacker) -> (Option<u16>, usize, usize, usize) {
@@ -140,9 +151,30 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
     let mut ds_total = 0usize;
     let mut cells_sum = 0usize;
 
+    let record_compact = std::env::var("DUMP_COMPACT_JSON").is_ok();
+    let mut init_holes: Vec<u8> = Vec::new();
+    let mut spawn_holes: Vec<u8> = Vec::new();
+    let mut rec_pieces = String::new();
+    let mut rec_moves: Vec<[u8; 6]> = Vec::new();
+    let mut q_recorded = 0usize;
+    let mut q_pos = 0usize;
+    let mut rec_has_hold = false;
+    if record_compact {
+        let g0 = garbage_rows(&stacker);
+        for r in 0..g0 {
+            init_holes.push(stacker_row_hole(&stacker, r));
+        }
+    }
+
     while ds_total < 100 && stacker.current_piece_type().is_some() {
         let snap = stacker.snapshot().unwrap();
         assert!(snap.queue.len() <= 6, "illegal preview length");
+        if record_compact {
+            while q_recorded < q_pos + snap.queue.len() {
+                rec_pieces.push(snap.queue[q_recorded - q_pos].as_char());
+                q_recorded += 1;
+            }
+        }
         let g_rows = garbage_rows(&stacker);
         let rem_g = 100usize.saturating_sub(ds_total) as u16;
         let (_, blocks_over, chute_min, cells_above) = h1_info(&stacker);
@@ -157,6 +189,7 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
             Some(r) => r,
             None => break,
         };
+        let fp = res.best_place;
         let mut inputs = res.inputs;
         assert_eq!(inputs.pop(), Some(Input::HD));
         let did_hold = inputs.first() == Some(&Input::Hold);
@@ -167,6 +200,30 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
         };
         stacker.run(inputs);
         let (lines, ds) = stacker.hard_drop();
+        if record_compact {
+            let g_after_clear = g_rows.saturating_sub(ds as u16);
+            let g_after_spawn = garbage_rows(&stacker);
+            let spawned = g_after_spawn.saturating_sub(g_after_clear) as usize;
+            for k in 0..spawned {
+                spawn_holes.push(stacker_row_hole(&stacker, (spawned - 1 - k) as u16));
+            }
+            rec_moves.push([
+                fp.did_hold as u8,
+                fp.color_idx,
+                fp.tf.2 as u8,
+                fp.norm_i as u8,
+                fp.norm_j as u8,
+                spawned as u8,
+            ]);
+            if rec_has_hold {
+                q_pos += 1;
+            } else if did_hold {
+                rec_has_hold = true;
+                q_pos += 2;
+            } else {
+                q_pos += 1;
+            }
+        }
         st.pieces += 1;
         ds_total += ds;
         st.nds += lines.saturating_sub(ds);
@@ -201,6 +258,21 @@ fn play_legal_seed(seed: u64, cfg: &BeamConfig) -> GameStats {
     st.topout = ds_total < 100;
     if st.topout {
         st.pieces = 400;
+    } else if record_compact {
+        let ih: Vec<String> = init_holes.iter().map(|x| x.to_string()).collect();
+        let sh: Vec<String> = spawn_holes.iter().map(|x| x.to_string()).collect();
+        let mv: Vec<String> = rec_moves
+            .iter()
+            .map(|m| format!("[{},{},{},{},{},{}]", m[0], m[1], m[2], m[3], m[4], m[5]))
+            .collect();
+        st.compact_json = Some(format!(
+            "{{\"id\":{},\"init_holes\":[{}],\"spawn_holes\":[{}],\"pieces\":\"{}\",\"moves\":[{}]}}",
+            seed,
+            ih.join(","),
+            sh.join(","),
+            rec_pieces,
+            mv.join(",")
+        ));
     }
     st.avg_stack_cells = cells_sum as f64 / st.pieces.max(1) as f64;
     st
@@ -254,6 +326,25 @@ fn eval_seeds(label: &str, seeds: &[u64], cfg: &BeamConfig) -> Vec<GameStats> {
     });
 
     let stats: Vec<GameStats> = results.into_iter().map(|x| x.unwrap()).collect();
+    if let Ok(dump_path) = std::env::var("DUMP_COMPACT_JSON") {
+        let items: Vec<&str> = stats
+            .iter()
+            .filter_map(|s| s.compact_json.as_deref())
+            .collect();
+        if let Some(parent) = std::path::Path::new(&dump_path).parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let body = format!("[{}]", items.join(","));
+        std::fs::write(&dump_path, &body).expect("write DUMP_COMPACT_JSON");
+        println!(
+            "  DUMP_COMPACT_JSON: saved {} completed games -> {} ({:.1} KB)",
+            items.len(),
+            dump_path,
+            body.len() as f64 / 1024.0
+        );
+    }
     let dt = t0.elapsed().as_secs_f64();
     let n = stats.len() as f64;
     let tops = stats.iter().filter(|s| s.topout).count();
