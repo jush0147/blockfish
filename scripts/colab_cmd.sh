@@ -1,47 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #46-GPU (AUTO-ADAPTIVE 1-WAVE <= 10 min!)"
-echo "   Model: models/polaris195_m5005_resnet_c48b4_u.pt (val_ce=0.8103)"
-echo "   101..=105 ALREADY PROVEN: 180.80 (-3.40 vs BC-4 184.20!, max 193->183)"
-echo "   Now: Strict Paired dev20 A/B vs BC-4 (Run #41 recorded exact scores!)"
-echo "     BC-4 30001..=30008 (n=8): mean=187.13 [183,191,196,190,193,185,189,180]"
-echo "     BC-4 30001..=30004 (n=4): mean=190.00 [183,191,196,190]"
-echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo " Colab Run #47-GPU (TRAIN-ONLY ~12 min, ZERO timeout risk!)"
+echo "   2x FREE DATA via Exact Tetris Horizontal Mirror (--hflip)!"
+echo "     c -> 9-c, S<->Z, J<->L (856 effective Legal p=5 games!)"
+echo "   Model: BlockfishResNet C=64 B=4 (~370k params, --unified --hflip)"
+echo "   Baseline to beat on exact same 2,142 Polaris-only val:"
+echo "     Run #43 (C=48 B=4, no hflip): val_ce=0.8103, top1=74.09%, top3=93.98%"
+echo "     (which JUST beat BC-4 by -3.77 pcs/game across 13 paired seeds!)"
+echo "   Persistently saved -> models/polaris195_m5005_hflip_c64b4_u.pt"
+echo " Cores: $(nproc) | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
 
-echo "--- [0/1] Building bench_legal ---"
+echo "--- [0/2] Building export_polaris_bfds & exporting 101k-decision BFDS0001 ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example bench_legal
+  --example export_polaris_bfds
+./target/release/examples/export_polaris_bfds bfds_mix3 \
+  scripts/polaris195_compact.json \
+  scripts/polaris_extra71_compact.json \
+  scripts/m5005_elite_compact.json \
+  /tmp/mix3_bfds.bin 2
+trap 'rm -f /tmp/mix3_bfds.bin' EXIT
 
-CKPT=models/polaris195_m5005_resnet_c48b4_u.pt
+echo "--- [1/2] Training BlockfishResNet C=64 B=4 (--unified --hflip, 9 ep, bs=128) ---"
+CKPT=models/polaris195_m5005_hflip_c64b4_u.pt
+python3 scripts/train_resnet.py \
+  --data /tmp/mix3_bfds.bin \
+  --channels 64 --blocks 4 --epochs 9 --batch-size 128 --max-neg 15 \
+  --unified --hflip --temp 0.35 --lr 0.002 --wd 0.001 --val-weight 0.05 \
+  --out "$CKPT"
+
+echo "--- [2/2] Verifying & staging persistent checkpoint ($CKPT) ---"
 ls -lh "$CKPT"
-SOCK=/tmp/beam_resnet.sock
-rm -f "$SOCK"
-python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
-SRV_PID=$!
-trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
-for _ in $(seq 1 40); do
-  [ -S "$SOCK" ] && break
-  sleep 0.5
-done
-
-if [ "$NCORES" -ge 8 ]; then
-  N_SEEDS=8
-elif [ "$NCORES" -ge 4 ]; then
-  N_SEEDS=4
-else
-  N_SEEDS=2
-fi
-
-echo "--- [1/1] Running strictly 1 wave: dev20 30001.. (n=${N_SEEDS}, a=80%, ~9 min) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 30001
-
-kill $SRV_PID 2>/dev/null || true
-wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #46-GPU COMPLETE ==="
+git add -f "$CKPT" || true
+echo "=== Colab Run #47-GPU COMPLETE (checkpoint staged at $CKPT) ==="

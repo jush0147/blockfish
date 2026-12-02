@@ -419,6 +419,7 @@ def main():
     ap.add_argument("--temp", type=float, default=0.4, help="Softmax temperature for unified head (logit = -V/temp)")
     ap.add_argument("--out", default="/tmp/resnet_v2_unified.pt")
     ap.add_argument("--order-blind", action="store_true", help="Collapse Next-5 slot order to unordered counts (Placebo control)")
+    ap.add_argument("--hflip", action="store_true", help="Random 50% horizontal mirror augmentation (c->9-c, S<->Z, J<->L)")
     ap.add_argument("--push-status", action="store_true", help="Push live epoch metrics to results/colab_status.txt")
     args = ap.parse_args()
 
@@ -473,6 +474,17 @@ def main():
     rng = np.random.default_rng(args.seed)
     total_batches = (len(train_idx) + args.batch_size - 1) // args.batch_size
 
+    # Exact Tetris horizontal mirror permutation for 61-dim gvec:
+    # piece idx: I=0, O=1, T=2, S=3<->Z=4, J=5<->L=6, None=7
+    _p8 = [0, 1, 2, 4, 3, 6, 5, 7]
+    _gperm = (
+        list(_p8)
+        + [8 + 8 * k + p for k in range(5) for p in _p8]
+        + [48 + p for p in [0, 1, 2, 4, 3, 6, 5]]
+        + list(range(55, 61))
+    )
+    hflip_gperm = torch.tensor(_gperm, dtype=torch.long, device=device)
+
     for ep in range(1, args.epochs + 1):
         t0 = time.time()
         model.train()
@@ -495,6 +507,12 @@ def main():
             rem_t = torch.from_numpy(rem_np).to(device, non_blocking=True)
 
             boards, gvec = unpacker(raw_t)
+            if args.hflip:
+                dec_flip = torch.rand(B, device=device) < 0.5
+                mv_flip = dec_flip[dec_id_t]
+                if mv_flip.any():
+                    boards[mv_flip] = torch.flip(boards[mv_flip], dims=[3])
+                    gvec[mv_flip] = gvec[mv_flip][:, hflip_gperm]
             opt.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
                 logits, vals = model(boards, gvec)
