@@ -1,11 +1,15 @@
 ================================================================
- Colab Run #45-GPU (AUTO-ADAPTIVE 1-WAVE <= 12 min!)
+ Colab Run #46-GPU (AUTO-ADAPTIVE 1-WAVE <= 10 min!)
    Model: models/polaris195_m5005_resnet_c48b4_u.pt (val_ce=0.8103)
-   Already completed in Run #44: 101=175 (-9 vs BC-4!), 102=182 (-2!)
+   101..=105 ALREADY PROVEN: 180.80 (-3.40 vs BC-4 184.20!, max 193->183)
+   Now: Strict Paired dev20 A/B vs BC-4 (Run #41 recorded exact scores!)
+     BC-4 30001..=30008 (n=8): mean=187.13 [183,191,196,190,193,185,189,180]
+     BC-4 30001..=30004 (n=4): mean=190.00 [183,191,196,190]
+   (test20 40001..=40020 STRICTLY SEALED)
    Cores: 8 | RAM: 50Gi
 Tesla T4, 15360 MiB
 ================================================================
---- [0/2] Building bench_legal ---
+--- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -17,42 +21,42 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded cfg-if v0.1.10
-  Downloaded autocfg v1.0.1
-  Downloaded itoa v0.4.6
-  Downloaded getrandom v0.1.15
-  Downloaded rand_chacha v0.2.2
-  Downloaded unicode-xid v0.2.1
-  Downloaded rand_core v0.5.1
-  Downloaded thiserror-impl v1.0.22
-  Downloaded red_union_find v0.2.5
-  Downloaded log v0.4.11
-  Downloaded quote v1.0.7
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded rand_pcg v0.2.1
-  Downloaded thiserror v1.0.22
-  Downloaded num-integer v0.1.44
-  Downloaded num-traits v0.2.14
-  Downloaded ryu v1.0.5
   Downloaded proc-macro2 v1.0.24
-  Downloaded serde_derive v1.0.118
-  Downloaded rand v0.7.3
+  Downloaded rand_core v0.5.1
   Downloaded serde v1.0.118
+  Downloaded getrandom v0.1.15
+  Downloaded serde_derive v1.0.118
+  Downloaded autocfg v1.0.1
+  Downloaded cfg-if v0.1.10
+  Downloaded rand_chacha v0.2.2
+  Downloaded rand_pcg v0.2.1
+  Downloaded num-traits v0.2.14
+  Downloaded thiserror v1.0.22
+  Downloaded ryu v1.0.5
   Downloaded serde_json v1.0.60
-  Downloaded syn v1.0.48
+  Downloaded rand v0.7.3
+  Downloaded ppv-lite86 v0.2.10
   Downloaded libc v0.2.119
+  Downloaded quote v1.0.7
+  Downloaded thiserror-impl v1.0.22
+  Downloaded num-integer v0.1.44
+  Downloaded unicode-xid v0.2.1
+  Downloaded syn v1.0.48
+  Downloaded log v0.4.11
+  Downloaded itoa v0.4.6
+  Downloaded red_union_find v0.2.5
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
    Compiling syn v1.0.48
    Compiling libc v0.2.119
+   Compiling getrandom v0.1.15
    Compiling autocfg v1.0.1
    Compiling cfg-if v0.1.10
-   Compiling getrandom v0.1.15
    Compiling serde_derive v1.0.118
    Compiling serde v1.0.118
    Compiling ryu v1.0.5
-   Compiling serde_json v1.0.60
    Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
    Compiling itoa v0.4.6
    Compiling log v0.4.11
    Compiling num-traits v0.2.14
@@ -189,19 +193,19 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.03s
--rw-r--r-- 1 root root 856K Dec  2 03:45 models/polaris195_m5005_resnet_c48b4_u.pt
+    Finished `release` profile [optimized] target(s) in 20.17s
+-rw-r--r-- 1 root root 856K Dec  2 04:36 models/polaris195_m5005_resnet_c48b4_u.pt
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8103
---- [1/2] >=4 cores: running 103..=105 (3 seeds, 1 wave ~11 min) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
-  [seed 103] pcs=182 nds=62 0ds=82 (cov=32 O=18 nar= 4 wide=20 end= 8) cov_nxt=24.0% | 486.7s
-  [seed 104] pcs=183 nds=62 0ds=83 (cov=38 O=18 nar= 6 wide=16 end= 5) cov_nxt=22.0% | 517.7s
-  [seed 105] pcs=182 nds=62 0ds=82 (cov=43 O=12 nar= 3 wide=21 end= 3) cov_nxt=23.0% | 537.2s
-fullmlp_2stage_w16_resnet_a80 n= 3 mean=182.33 min=182 max=183 <=166: 0 top= 0 | nds=62.00 0ds=82.33 (cov=37.7 O=16.0 nar=4.3 wide=19.0 g0=0.0 end=5.3) cov_nxt=23.0% avg_c=11.6 | 537.2s
-  seeds: [103:182, 104:183, 105:182]
---- [2/2] Running 102015 (1 seed) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
-  [seed 102015] pcs=171 nds=57 0ds=71 (cov=24 O=16 nar= 5 wide=23 end= 3) cov_nxt=12.0% | 400.0s
-fullmlp_2stage_w16_resnet_a80 n= 1 mean=171.00 min=171 max=171 <=166: 0 top= 0 | nds=57.00 0ds=71.00 (cov=24.0 O=16.0 nar=5.0 wide=23.0 g0=0.0 end=3.0) cov_nxt=12.0% avg_c=10.4 | 400.0s
-  seeds: [102015:171]
-=== Colab Run #45-GPU COMPLETE ===
+--- [1/1] Running strictly 1 wave: dev20 30001.. (n=8, a=80%, ~9 min) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=8, full_has_mlp=true, ah=64x32) ===
+  [seed 30008] pcs=178 nds=60 0ds=78 (cov=26 O=16 nar= 6 wide=27 end= 3) cov_nxt=15.0% | 990.5s
+  [seed 30003] pcs=180 nds=61 0ds=80 (cov=30 O=12 nar= 7 wide=28 end= 3) cov_nxt=16.0% | 1005.7s
+  [seed 30007] pcs=187 nds=64 0ds=87 (cov=20 O=20 nar=11 wide=34 end= 2) cov_nxt= 8.0% | 1006.1s
+  [seed 30002] pcs=184 nds=63 0ds=84 (cov=25 O=15 nar=15 wide=24 end= 5) cov_nxt=17.0% | 1008.0s
+  [seed 30004] pcs=188 nds=64 0ds=88 (cov=33 O=16 nar= 8 wide=24 end= 7) cov_nxt=14.0% | 1010.4s
+  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 1021.1s
+  [seed 30001] pcs=183 nds=62 0ds=83 (cov=31 O=21 nar= 4 wide=24 end= 3) cov_nxt=15.0% | 1027.9s
+  [seed 30006] pcs=187 nds=64 0ds=87 (cov=31 O=17 nar= 7 wide=29 end= 3) cov_nxt=18.0% | 1049.8s
+fullmlp_2stage_w16_resnet_a80 n= 8 mean=184.38 min=178 max=188 <=166: 0 top= 0 | nds=62.75 0ds=84.38 (cov=28.2 O=17.0 nar=8.6 wide=26.8 g0=0.0 end=3.8) cov_nxt=15.2% avg_c=12.3 | 1049.8s
+  seeds: [30001:183, 30002:184, 30003:180, 30004:188, 30005:188, 30006:187, 30007:187, 30008:178]
+=== Colab Run #46-GPU COMPLETE ===
