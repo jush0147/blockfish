@@ -1269,6 +1269,22 @@ fn main() {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(0);
+            let pimc_w: usize = std::env::var("PIMC_W")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(16);
+            let pimc_h: usize = std::env::var("PIMC_H")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(8);
+            let pimc_b: usize = std::env::var("PIMC_B")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(28);
+            let pimc_cvar: i64 = std::env::var("PIMC_CVAR")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(25);
             let mut c_m3 = c_base.clone();
             c_m3.spatial_model = Some(sm_full.clone());
             c_m3.spatial_rerank_only = false;
@@ -1276,19 +1292,23 @@ fn main() {
             c_m3.max_per_root = 16;
             c_m3.root_pimc_prescreen_worlds = 0;
             c_m3.root_pimc_roots = 12;
-            c_m3.root_pimc_worlds = 16;
-            c_m3.root_pimc_horizon = 8;
-            c_m3.root_pimc_width = 28;
+            c_m3.root_pimc_worlds = pimc_w;
+            c_m3.root_pimc_horizon = pimc_h;
+            c_m3.root_pimc_width = pimc_b;
             c_m3.root_pimc_margin = 400;
-            c_m3.root_pimc_cvar_pct = 25;
-            c_m3.root_pimc_mlp_rerank_k = 56;
+            c_m3.root_pimc_cvar_pct = pimc_cvar;
+            c_m3.root_pimc_mlp_rerank_k = (pimc_b * 2).max(56);
             c_m3.resnet_sock = Some(sock);
             c_m3.resnet_blend_pct = blend_pct;
             c_m3.resnet_is_residual = is_res;
             c_m3.resnet_no_trans = no_trans;
             c_m3.resnet_root_propose = root_prop;
             let lbl = format!(
-                "fullmlp_2stage_w16_resnet_a{}{}{}{}",
+                "fullmlp_2stage_w{}_h{}_b{}_c{}_resnet_a{}{}{}{}",
+                pimc_w,
+                pimc_h,
+                pimc_b,
+                pimc_cvar,
                 blend_pct,
                 if is_res { "_res" } else { "" },
                 if no_trans { "_post" } else { "" },

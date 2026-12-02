@@ -3,13 +3,13 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #53-GPU (SINGLE-VARIABLE A/B, ~8 min on L4!)"
-echo "   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (C=48 B=4)"
-echo "   Single variable changed: RESNET_BLEND_PCT=100 (vs 80)"
-echo "     (100% Pure 2D ResNet Champion inside beam.rs, ZERO BC-4 MLP!)"
+echo " Colab Run #54-GPU (SINGLE-VARIABLE SEARCH A/B, ~10 min!)"
+echo "   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (C=48 B=4, a=80%)"
+echo "   Single variable changed: PIMC_CVAR=0 (risk-neutral mean vs +25)"
 echo "   Baselines on 101..=105:"
-echo "     BC-4 (a=0%)      : 184.20 [184, 184, 176, 184, 193] (max=193)"
-echo "     Champion (a=80%) : 180.80 [175, 182, 182, 183, 182] (max=183)"
+echo "     BC-4 (a=0%, cvar=+25)      : 184.20 [184, 184, 176, 184, 193]"
+echo "     Champion (a=80%, cvar=+25) : 180.80 [175, 182, 182, 183, 182]"
+echo "     Champion (a=100%, cvar=+25): 183.40 [177, 183, 180, 192, 185]"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
@@ -39,10 +39,10 @@ else
   N_SEEDS=2
 fi
 
-echo "--- [1/1] Single-variable A/B: 101.. (n=${N_SEEDS}, a=100% PURE Champion ResNet) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=100 ./target/release/examples/bench_legal \
+echo "--- [1/1] Single-variable A/B: 101.. (n=${N_SEEDS}, a=80%, PIMC_CVAR=0) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=0 ./target/release/examples/bench_legal \
   wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 101
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #53-GPU COMPLETE ==="
+echo "=== Colab Run #54-GPU COMPLETE ==="
