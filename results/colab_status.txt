@@ -1,7 +1,5 @@
-RUNNING commit=6b76a030 heartbeat=2026-12-02T00:53:07Z cores=8
+RUNNING commit=6b76a030 heartbeat=2026-12-02T00:55:09Z cores=8
 --- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
     Finished `release` profile [optimized] target(s) in 21.16s
 Exported BFDS0001 (mix polaris=124x2 + m5005=233): 77791 decisions (train=75649, val=2142) -> /tmp/mix_bfds.bin (159.3 MB) in 1.0s
@@ -15,3 +13,5 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 300/592 | 30.3s | tr_ce=0.5986]
   [ep 1 | batch 450/592 | 44.1s | tr_ce=0.5755]
 ep  1/10 | lr=0.00195 | tr_ce=0.5611 tr_top1=82.27% tr_vmae=3.01 | val_ce=0.8902 val_top1=72.27% val_top3=92.48% val_vmae=2.41 | 58.5s *BEST*
+ep  2/10 | lr=0.00181 | tr_ce=0.4954 tr_top1=83.75% tr_vmae=2.47 | val_ce=0.8677 val_top1=72.83% val_top3=92.95% val_vmae=2.51 | 57.0s *BEST*
+ep  3/10 | lr=0.00160 | tr_ce=0.4711 tr_top1=84.32% tr_vmae=2.45 | val_ce=0.8529 val_top1=73.02% val_top3=92.72% val_vmae=2.40 | 57.9s *BEST*
