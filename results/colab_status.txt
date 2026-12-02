@@ -1,1 +1,17 @@
-RUNNING commit=f8675ae6 started=2026-12-02T23:04:43Z cores=12
+RUNNING commit=f8675ae6 heartbeat=2026-12-02T23:06:45Z cores=12
+--- tail /tmp/colab_run.log ---
+help: add the missing arguments
+     |
+1565 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1565 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 20.83s
+-rw-r--r-- 1 root root 855K Dec  2 23:04 models/polaris195_sv1_c48b4_u.pt
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8647
+--- [1/1] Locked beam.rs eval: 101.. (n=5, a=80%, H=8, CVAR=25) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
