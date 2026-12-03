@@ -1531,8 +1531,16 @@ fn main() {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or((pimc_b * 2).max(56));
+            let pre_model = std::env::var("PREFILTER_MODEL").ok().map(|p| {
+                let mut m = SpatialValueModel::load_from_file(&p)
+                    .unwrap_or_else(|e| panic!("load PREFILTER_MODEL {}: {}", p, e));
+                m.prepare_fast();
+                Arc::new(m)
+            });
+            let has_pre = pre_model.is_some();
             let mut c_m3 = c_base.clone();
             c_m3.spatial_model = Some(sm_full.clone());
+            c_m3.prefilter_model = pre_model;
             c_m3.spatial_rerank_only = false;
             c_m3.beam_width = 80;
             c_m3.max_per_root = 16;
@@ -1550,7 +1558,7 @@ fn main() {
             c_m3.resnet_no_trans = no_trans;
             c_m3.resnet_root_propose = root_prop;
             let lbl = format!(
-                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}",
+                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}{}",
                 pimc_w,
                 pimc_h,
                 pimc_b,
@@ -1559,7 +1567,8 @@ fn main() {
                 blend_pct,
                 if is_res { "_res" } else { "" },
                 if no_trans { "_post" } else { "" },
-                if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() }
+                if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() },
+                if has_pre { "_pre" } else { "" }
             );
             eval_seeds(&lbl, &seeds, &c_m3);
         }

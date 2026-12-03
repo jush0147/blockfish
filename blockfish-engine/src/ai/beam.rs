@@ -215,6 +215,9 @@ pub struct BeamConfig {
     /// the top `resnet_root_propose` ResNet moves enter `active_roots` for 8-ply CRN-PIMC
     /// even if Stage-1 BC-4 pruned them.
     pub resnet_root_propose: usize,
+    /// Optional separate linear pre-filter model for Stage-2A inside `root_pimc_eval_all_lockstep_resnet`
+    /// (`None` = use `spatial_model`, bit-identical default).
+    pub prefilter_model: Option<Arc<SpatialValueModel>>,
 }
 
 impl Default for BeamConfig {
@@ -278,6 +281,7 @@ impl Default for BeamConfig {
             resnet_is_residual: false,
             resnet_no_trans: false,
             resnet_root_propose: 0,
+            prefilter_model: None,
         }
     }
 }
@@ -3989,6 +3993,7 @@ impl BeamSearcher {
         let width = width.max(4);
         let keep_lim = cfg.root_pimc_mlp_rerank_k.max(width);
         let sm = cfg.spatial_model.as_ref().unwrap();
+        let sm_pre = cfg.prefilter_model.as_deref().unwrap_or(sm.as_ref());
         let sock = cfg.resnet_sock.as_deref().unwrap();
         let blend_w = cfg.resnet_blend_pct.clamp(0, 100);
 
@@ -4148,7 +4153,7 @@ impl BeamSearcher {
 
                         let in_hand2 = Self::hand_piece(new_held, next_qc, world_q);
                         let avail2 = Self::avail_mask_from_q(new_held, next_qc, world_q, end_bag);
-                        let raw_eval = sm.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand2, avail2);
+                        let raw_eval = sm_pre.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand2, avail2);
                         let sc = (nds_new as i64) * cfg.nds_pen + raw_eval - ng_bonus;
                         evals += 1;
 
