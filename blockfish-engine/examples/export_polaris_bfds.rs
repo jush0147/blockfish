@@ -104,7 +104,7 @@ fn collect_placement_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn cmd_pack(dir: &str, out_json: &str, only_extra: bool) {
+fn cmd_pack(dir: &str, out_json: &str, mode: u8) {
     let t0 = Instant::now();
     let mut paths = Vec::new();
     collect_placement_files(Path::new(dir), &mut paths);
@@ -209,7 +209,7 @@ fn cmd_pack(dir: &str, out_json: &str, only_extra: bool) {
                 moves.push(m);
             } else {
                 had_unmatched = true;
-                if !only_extra {
+                if mode == 0 {
                     break;
                 }
                 moves.push([
@@ -227,7 +227,11 @@ fn cmd_pack(dir: &str, out_json: &str, only_extra: bool) {
                 overrides.push((i as u16, target_board.rows, target_board.garbage_rows, rows_vec));
             }
         }
-        let keep = if only_extra { had_unmatched } else { !had_unmatched };
+        let keep = match mode {
+            0 => !had_unmatched,
+            1 => had_unmatched,
+            _ => true,
+        };
         if keep {
             games.push(CompactGame {
                 id: gid as u32,
@@ -245,9 +249,9 @@ fn cmd_pack(dir: &str, out_json: &str, only_extra: bool) {
     let s = serde_json::to_string(&games).expect("serialize");
     fs::write(out_json, &s).expect("write compact json");
     println!(
-        "Packed {} games (only_extra={}, skipped={}) -> {} ({:.1} KB) in {:.1}s",
+        "Packed {} games (mode={}, skipped={}) -> {} ({:.1} KB) in {:.1}s",
         games.len(),
-        only_extra,
+        mode,
         skipped_games,
         out_json,
         s.len() as f64 / 1024.0,
@@ -944,6 +948,67 @@ fn cmd_bfds_mix(
     );
 }
 
+fn cmd_bfds_mix4(
+    polaris_json: &str,
+    polaris_extra_json: &str,
+    polaris_new_json: &str,
+    m5005_json: &str,
+    out_bin: &str,
+    polaris_rep: usize,
+) {
+    let t0 = Instant::now();
+    let p_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(polaris_json).expect("read polaris")).expect("parse polaris");
+    let e_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(polaris_extra_json).expect("read polaris extra")).expect("parse extra");
+    let n_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(polaris_new_json).expect("read polaris new")).expect("parse new");
+    let m_games: Vec<CompactGame> = if m5005_json == "none" {
+        Vec::new()
+    } else {
+        serde_json::from_str(&fs::read_to_string(m5005_json).expect("read m5005")).expect("parse m5005")
+    };
+
+    let fst = FastShapeTable::new_srs();
+    let mut pgen = FastPlaceGen::new();
+    let mut places = Vec::with_capacity(128);
+    let mut body: Vec<u8> = Vec::with_capacity(512 * 1024 * 1024);
+    let mut n_decs = 0u32;
+    let mut n_val = 0u32;
+
+    // Polaris main (124): exact same 10% held-out val (gi % 10 == 0 = 2,142 val decs!)
+    append_games_to_bfds(&p_games, true, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    // Polaris extra (71) + new (589): 100% train (zero overlap with val!)
+    append_games_to_bfds(&e_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&n_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    if !m_games.is_empty() {
+        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    }
+
+    let total_games = (p_games.len() + e_games.len() + n_games.len() + m_games.len()) as u32;
+    let f = File::create(out_bin).expect("create bfds");
+    let mut w = BufWriter::new(f);
+    w.write_all(b"BFDS0001").unwrap();
+    w.write_all(&total_games.to_le_bytes()).unwrap();
+    w.write_all(&n_decs.to_le_bytes()).unwrap();
+    w.write_all(&body).unwrap();
+    w.flush().unwrap();
+    println!(
+        "Exported BFDS0001 (mix4 polaris={}+{}+{} x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        p_games.len(),
+        e_games.len(),
+        n_games.len(),
+        polaris_rep,
+        m_games.len(),
+        n_decs,
+        n_decs - n_val,
+        n_val,
+        out_bin,
+        (16 + body.len()) as f64 / 1e6,
+        t0.elapsed().as_secs_f64()
+    );
+}
+
 fn mirror_board(b: &FastBoard) -> FastBoard {
     let mut out = FastBoard::empty();
     out.rows = b.rows;
@@ -1102,8 +1167,9 @@ fn cmd_audit_hflip(polaris_json: &str, max_games: usize) {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
-        Some("pack") => cmd_pack(&args[2], &args[3], false),
-        Some("pack_extra71") => cmd_pack(&args[2], &args[3], true),
+        Some("pack") => cmd_pack(&args[2], &args[3], 0),
+        Some("pack_extra71") => cmd_pack(&args[2], &args[3], 1),
+        Some("pack_all") => cmd_pack(&args[2], &args[3], 2),
         Some("pack_m5005") => cmd_pack_m5005(&args[2], &args[3]),
         Some("audit_hflip") => {
             let n: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(25);
@@ -1128,6 +1194,10 @@ fn main() {
             let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(2);
             cmd_bfds_mix(&args[2], Some(&args[3]), &args[4], &args[5], rep, true);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post> ..."),
+        Some("bfds_mix4") => {
+            let rep: usize = args.get(7).and_then(|s| s.parse().ok()).unwrap_or(1);
+            cmd_bfds_mix4(&args[2], &args[3], &args[4], &args[5], &args[6], rep);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_all|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post|bfds_mix4> ..."),
     }
 }
