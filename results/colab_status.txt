@@ -1,7 +1,5 @@
-RUNNING commit=5f0b5b19 heartbeat=2026-12-03T11:34:42Z cores=8
+RUNNING commit=5f0b5b19 heartbeat=2026-12-03T11:36:45Z cores=8
 --- tail /tmp/colab_run.log ---
-help: add the missing arguments
-     |
 1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
      |                                                                   +++++
 help: or add a "{}" format string to use the message literally
@@ -15,3 +13,5 @@ warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fi
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
 --- [1/2] AWR-1 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 102] pcs=179 nds=60 0ds=79 (cov=33 O=15 nar= 6 wide=21 end= 4) cov_nxt=17.0% | 1184.2s
+  [seed 103] pcs=180 nds=61 0ds=80 (cov=20 O=20 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 1203.1s
