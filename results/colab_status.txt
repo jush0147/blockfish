@@ -1,4 +1,4 @@
-RUNNING commit=432f4209 heartbeat=2026-12-03T18:18:23Z cores=8
+RUNNING commit=432f4209 heartbeat=2026-12-03T18:20:25Z cores=8
 --- tail /tmp/colab_run.log ---
   [ep 1 | batch 750/2607 | 104.5s | tr_ce=1.0188]
   [ep 1 | batch 900/2607 | 124.8s | tr_ce=1.0078]
