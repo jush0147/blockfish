@@ -1,6 +1,5 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:42:15Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:44:18Z cores=8
 --- tail /tmp/colab_run.log ---
-  [progress] 96/96 games (1277.6s, 0.08 g/s)
 === grpo_rollout seeds=500001..=500012 (n=12 x G=8 = 96 games) d=3 w=4 kr=8 temp=0.15 alpha=0.80 threads=8 ===
   ok=96/96 top=0 (0.0%) | mean=240.29 min=209 max=274 nds=84.88 | <=175:0 <=170:0 <=165:0 <=161:0 | 1277.57s (0.08 g/s)
   group stats (ok_seeds=12/12): best_of_8=218.83 worst_of_8=260.42 spread=41.58 (mean-best=21.46)
@@ -15,3 +14,4 @@ Loading /tmp/polaris195_m5005_bfds.bin: 428 games, 101033 decisions (206.2 MB ra
 Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
 Init Polaris-val: val_ce=0.8103 top1=73.81% top3=93.70% vmae=2.44
 Step-0 parity check (mode=awr, freeze_bn=True, T=0.35): max|ratio-1|=0.000000, mean_kl=-0.000000
+Ep 01/3 | pg=+1.0706 kl=0.0229 val=0.000 an=0.8956 clip=0.0% | val_ce=0.8042 top1=74.65% top3=93.93% vmae=2.40 (280.8s)
