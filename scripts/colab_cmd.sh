@@ -3,14 +3,10 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #67-GPU (ZERO-SLOWDOWN PRE-FILTER A/B ~10 min!)"
-echo "   Run #65+66 showed k=160 beat k=56 by -2.00 pcs across 7 paired seeds"
-echo "   (30013..=30017: 186.80 vs 189.80, -3.00 pcs), at 1.9x wall-time cost."
-echo "   Single variable changed: PREFILTER_MODEL=models/spatial_polaris195_bc.txt"
-echo "     (Polaris-aligned linear pre-filter at FAST k=56; Stage-2B stays 20% BC-4 + 80% ResNet!)"
-echo "   Paired baselines on 30013..=30017:"
-echo "     BC-4 prefilter k=56  : 189.80 [190, 195, 185, 193, 186] (592s)"
-echo "     BC-4 prefilter k=160 : 186.80 [187, 192, 176, 195, 184] (1140s)"
+echo " Colab Run #68-GPU (UNTOUCHED dev20 30018..=30020 ~7 min!)"
+echo "   Completes FULL 20/20 dev20 (30001..=30020) for Champion!"
+echo "   AND establishes untouched baseline for Run #69 (Polaris195 pre k=112)"
+echo "   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (a=80%, H=8, k=56, CVAR=25)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
@@ -21,7 +17,7 @@ cargo build --release --manifest-path blockfish-engine/Cargo.toml --features blo
   --example bench_legal
 
 CKPT=models/polaris195_m5005_resnet_c48b4_u.pt
-ls -lh "$CKPT" models/spatial_polaris195_bc.txt
+ls -lh "$CKPT"
 SOCK=/tmp/beam_resnet.sock
 rm -f "$SOCK"
 python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
@@ -32,20 +28,11 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-if [ "$NCORES" -ge 5 ]; then
-  N_SEEDS=5
-elif [ "$NCORES" -ge 4 ]; then
-  N_SEEDS=4
-else
-  N_SEEDS=2
-fi
-
-echo "--- [1/1] Single-variable A/B: PREFILTER_MODEL=spatial_polaris195_bc.txt at k=56 on 30013.. (n=${N_SEEDS}) ---"
-PREFILTER_MODEL=models/spatial_polaris195_bc.txt \
-  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_K=56 \
+echo "--- [1/1] Champion (BC-4 pre k=56) on UNTOUCHED 30018..=30020 (n=3) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_K=56 \
   ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_SEEDS" 30013
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 3 30018
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #67-GPU COMPLETE ==="
+echo "=== Colab Run #68-GPU COMPLETE ==="
