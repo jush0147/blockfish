@@ -168,6 +168,7 @@ struct GameResult {
     #[allow(dead_code)]
     zero_ds: usize,
     topout: bool,
+    top_reason: &'static str,
     decs: Vec<RecordedDec>,
 }
 
@@ -180,6 +181,7 @@ fn play_one_game(
     alpha: f32,
     temp: f32,
     record: bool,
+    debug_steps: usize,
 ) -> GameResult {
     let mut game_cfg = BSConfig::default();
     game_cfg.garbage.total_lines = Some(100);
@@ -191,6 +193,7 @@ fn play_one_game(
     let mut tmp_places = Vec::with_capacity(64);
     let mut packed = Vec::with_capacity(64 * MOVE_BYTES);
     let mut scores = Vec::with_capacity(64);
+    let mut over20 = Vec::with_capacity(64);
     let mut decs = if record {
         Vec::with_capacity(220)
     } else {
@@ -207,12 +210,14 @@ fn play_one_game(
     let mut nds = 0usize;
     let mut zero_ds = 0usize;
     let mut topout = false;
+    let mut top_reason: &'static str = "ok";
 
     while ds_total < 100 && pieces < 350 && stacker.current_piece_type().is_some() {
         let snap = match stacker.snapshot() {
             Some(s) => s,
             None => {
                 topout = true;
+                top_reason = "no_snap";
                 break;
             }
         };
@@ -233,11 +238,13 @@ fn play_one_game(
         pgen.generate_for_state(fst, &b0, c_nh, c_h, &mut tmp_places);
         if tmp_places.is_empty() {
             topout = true;
+            top_reason = "no_places";
             break;
         }
 
         // Pack all legal candidate placements (exact pre-spawn BFDS0001 format)
         packed.clear();
+        over20.clear();
         let mut win_idx: Option<usize> = None;
         let mut bc4_vals: Vec<f32> = Vec::new();
         if bc4.is_some() && alpha < 1.0 {
@@ -249,6 +256,7 @@ fn play_one_game(
             let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
             let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
             let rem2 = rem_g.saturating_sub(ds2 as u16);
+            over20.push(b2.rows >= 20);
             if rem2 == 0 && b2.rows < 20 && win_idx.is_none() {
                 win_idx = Some(idx);
             }
@@ -292,15 +300,31 @@ fn play_one_game(
         } else {
             let evals = client.eval_batch(&packed);
             scores.clear();
+            let mut min_v = f32::INFINITY;
+            let mut max_v = f32::NEG_INFINITY;
+            let mut n_nan = 0usize;
             for (i, &(_logit, val)) in evals.iter().enumerate() {
-                let s = if alpha < 1.0 && !bc4_vals.is_empty() {
+                if !val.is_finite() {
+                    n_nan += 1;
+                } else {
+                    if val < min_v {
+                        min_v = val;
+                    }
+                    if val > max_v {
+                        max_v = val;
+                    }
+                }
+                let mut s = if alpha < 1.0 && !bc4_vals.is_empty() {
                     (1.0 - alpha) * bc4_vals[i] + alpha * val
                 } else {
                     val
                 };
+                if over20[i] {
+                    s += 1000.0;
+                }
                 scores.push(s);
             }
-            if temp <= 0.0 {
+            let pick = if temp <= 0.0 {
                 scores
                     .iter()
                     .enumerate()
@@ -319,16 +343,23 @@ fn play_one_game(
                 }
                 let u = rand_f64(&mut rng) * sum_w;
                 let mut acc = 0.0f64;
-                let mut pick = probs.len() - 1;
+                let mut p = probs.len() - 1;
                 for (i, &w) in probs.iter().enumerate() {
                     acc += w;
                     if u <= acc {
-                        pick = i;
+                        p = i;
                         break;
                     }
                 }
-                pick
+                p
+            };
+            if pieces < debug_steps {
+                eprintln!(
+                    "  [dbg s={} step={}] n={} b0.rows={} g={} rem_g={} val=[{:.2},{:.2}] nan={} pick={} s={:.2}",
+                    seed, pieces, tmp_places.len(), b0.rows, g, rem_g, min_v, max_v, n_nan, pick, scores[pick]
+                );
             }
+            pick
         };
 
         if record && tmp_places.len() <= 255 {
@@ -346,6 +377,7 @@ fn play_one_game(
             Some(inp) => inp,
             None => {
                 topout = true;
+                top_reason = "no_inputs";
                 break;
             }
         };
@@ -362,6 +394,9 @@ fn play_one_game(
 
     if ds_total < 100 {
         topout = true;
+        if top_reason == "ok" {
+            top_reason = if pieces >= 350 { "max_pcs" } else { "dead" };
+        }
     }
 
     GameResult {
@@ -372,6 +407,7 @@ fn play_one_game(
         ds_total,
         zero_ds,
         topout,
+        top_reason,
         decs,
     }
 }
@@ -424,6 +460,7 @@ fn main() {
     let mut threads: usize = 8;
     let mut dump_bin: Option<String> = None;
     let mut verbose = false;
+    let mut debug_steps: usize = 0;
 
     let mut i = 1;
     while i < args.len() {
@@ -464,6 +501,10 @@ fn main() {
             "--dump-bin" => {
                 i += 1;
                 dump_bin = Some(args[i].clone());
+            }
+            "--debug-steps" => {
+                i += 1;
+                debug_steps = args[i].parse().unwrap();
             }
             "--verbose" => {
                 verbose = true;
@@ -522,6 +563,7 @@ fn main() {
                     alpha,
                     temp,
                     record,
+                    if k == 0 { debug_steps } else { 0 },
                 );
                 res_c.lock().unwrap().push(r);
             }
@@ -615,7 +657,7 @@ fn main() {
             .iter()
             .map(|g| {
                 if g.topout {
-                    format!("{}:TOP({})", g.seed, g.pcs)
+                    format!("{}:TOP({},{},ds={})", g.seed, g.pcs, g.top_reason, g.ds_total)
                 } else {
                     format!("{}:{}", g.seed, g.pcs)
                 }

@@ -53,7 +53,8 @@ def main():
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_bf16 = device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
-    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    amp_dtype = torch.bfloat16 if use_bf16 else torch.float32
+    use_amp = device.type == "cuda" and use_bf16
 
     ckpt = torch.load(args.ckpt, map_location=device, weights_only=True)
     arch = ckpt.get("arch", "resnet")
@@ -81,7 +82,7 @@ def main():
 
     # Warmup CUDA kernels
     if device.type == "cuda":
-        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype):
+        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
             dummy = torch.zeros((256, MOVE_BYTES), dtype=torch.uint8, device=device)
             b, g = unpacker(dummy)
             _ = model(b, g)
@@ -140,7 +141,7 @@ def main():
                     e = min(s + args.max_chunk, n)
                     raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
                     boards, gvec = unpacker(raw_t)
-                    with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+                    with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                         logits, vals = model(boards, gvec)
                     out[s:e, 0] = logits.float().cpu().numpy()
                     out[s:e, 1] = vals.float().cpu().numpy()

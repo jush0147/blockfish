@@ -243,7 +243,8 @@ def main():
         and torch.cuda.get_device_capability(0)[0] >= 8
         and torch.cuda.is_bf16_supported()
     )
-    amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    amp_dtype = torch.bfloat16 if use_bf16 else torch.float32
+    use_amp = device.type == "cuda" and use_bf16
 
     ckpt = torch.load(args.init_ckpt, map_location="cpu", weights_only=True)
     in_ch = int(ckpt.get("in_ch", 8))
@@ -328,11 +329,11 @@ def main():
 
             board, glob = unpacker(raw_t)
             with torch.no_grad():
-                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                     _, ref_vals = ref_model(board, glob)
                 ref_logits = -ref_vals.float() / args.rollout_temp
 
-            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                 _, vals = model(board, glob)
             theta_logits = -vals.float() / args.rollout_temp
 
@@ -377,7 +378,7 @@ def main():
                 a_tgt = torch.from_numpy(targets_np).to(device, non_blocking=True)
                 a_rp = torch.from_numpy(rem_np).to(device, non_blocking=True)
                 a_board, a_glob = unpacker(a_raw)
-                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(device.type == "cuda")):
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                     a_logits, a_vals = model(a_board, a_glob)
                     an_loss, _, _, _, _ = compute_batched_loss(
                         a_logits.float(), a_vals.float(), a_did, a_pos, a_star, a_tgt, a_rp, B_a, M_max, 0.05
