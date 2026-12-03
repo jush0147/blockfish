@@ -1,11 +1,5 @@
-RUNNING commit=ee210609 heartbeat=2026-12-03T12:15:36Z cores=8
+RUNNING commit=ee210609 heartbeat=2026-12-03T12:17:39Z cores=8
 --- tail /tmp/colab_run.log ---
-Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/polaris195_m5005_rep2.bin (206.2 MB) in 1.3s
-Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x4 + m5005=233): 160969 decisions (train=158827, val=2142) -> /tmp/polaris195_m5005_rep4.bin (327.4 MB) in 2.0s
--rw-r--r-- 1 root root 197M Dec  3 12:13 /tmp/polaris195_m5005_rep2.bin
--rw-r--r-- 1 root root 313M Dec  3 12:13 /tmp/polaris195_m5005_rep4.bin
---- [2/4] Training Model B (seed=202, rep=2, C=48 B=4, unified temp=0.35) ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
 GPU: Tesla T4
 Loading /tmp/polaris195_m5005_rep2.bin: 428 games, 101033 decisions (206.2 MB raw)...
 Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
@@ -15,3 +9,9 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 450/1546 | 59.6s | tr_ce=1.0757]
   [ep 1 | batch 600/1546 | 79.9s | tr_ce=1.0522]
   [ep 1 | batch 750/1546 | 100.9s | tr_ce=1.0380]
+  [ep 1 | batch 900/1546 | 122.5s | tr_ce=1.0262]
+  [ep 1 | batch 1050/1546 | 143.6s | tr_ce=1.0168]
+  [ep 1 | batch 1200/1546 | 164.4s | tr_ce=1.0098]
+  [ep 1 | batch 1350/1546 | 185.5s | tr_ce=1.0032]
+  [ep 1 | batch 1500/1546 | 206.7s | tr_ce=0.9956]
+ep  1/8 | lr=0.00193 | tr_ce=0.9943 tr_top1=70.09% tr_vmae=3.54 | val_ce=0.9084 val_top1=73.20% val_top3=92.48% val_vmae=2.54 | 214.5s *BEST*
