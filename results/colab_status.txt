@@ -1,1 +1,17 @@
-RUNNING commit=fb6bfbf3 started=2026-12-03T06:32:06Z cores=12
+RUNNING commit=fb6bfbf3 heartbeat=2026-12-03T06:34:08Z cores=12
+--- tail /tmp/colab_run.log ---
+18 | struct Placement {
+   |        --------- field in this struct
+...
+26 |     lines_remaining_before: u16,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2.52s
+--- [1/5] Exporting bfds_mix3 supervised anchor ---
+Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/polaris195_m5005_bfds.bin (206.2 MB) in 1.3s
+-rw-r--r-- 1 root root 197M Dec  3 06:32 /tmp/polaris195_m5005_bfds.bin
+--- [2/5] Collecting 96 paired-seed D=3 rollouts (500001..=500012 x G=8, T=0.15, a=80%) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
