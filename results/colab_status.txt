@@ -1,8 +1,5 @@
-RUNNING commit=432f4209 heartbeat=2026-12-03T18:08:11Z cores=8
+RUNNING commit=432f4209 heartbeat=2026-12-03T18:10:13Z cores=8
 --- tail /tmp/colab_run.log ---
-  [ep 1 | batch 150/2607 | 22.7s | tr_ce=1.1807]
-  [ep 1 | batch 300/2607 | 42.6s | tr_ce=1.1008]
-  [ep 1 | batch 450/2607 | 63.0s | tr_ce=1.0588]
   [ep 1 | batch 600/2607 | 83.8s | tr_ce=1.0348]
   [ep 1 | batch 750/2607 | 104.5s | tr_ce=1.0188]
   [ep 1 | batch 900/2607 | 124.8s | tr_ce=1.0078]
@@ -15,3 +12,6 @@ RUNNING commit=432f4209 heartbeat=2026-12-03T18:08:11Z cores=8
   [ep 1 | batch 1950/2607 | 268.7s | tr_ce=0.9731]
   [ep 1 | batch 2100/2607 | 289.2s | tr_ce=0.9685]
   [ep 1 | batch 2250/2607 | 309.8s | tr_ce=0.9658]
+  [ep 1 | batch 2400/2607 | 330.4s | tr_ce=0.9628]
+  [ep 1 | batch 2550/2607 | 351.0s | tr_ce=0.9581]
+ep  1/10 | lr=0.00195 | tr_ce=0.9576 tr_top1=70.75% tr_vmae=3.20 | val_ce=0.8424 val_top1=73.67% val_top3=93.56% val_vmae=2.37 | 360.0s *BEST*
