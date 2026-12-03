@@ -1,8 +1,5 @@
-RUNNING commit=41580d4f heartbeat=2026-12-03T14:45:22Z cores=8
+RUNNING commit=41580d4f heartbeat=2026-12-03T14:47:25Z cores=8
 --- tail /tmp/colab_run.log ---
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
 1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
@@ -15,3 +12,6 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) 
 --- [1/2] 3-Model Ensemble in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 101] pcs=177 nds=60 0ds=77 (cov=25 O=19 nar= 6 wide=22 end= 5) cov_nxt=17.0% | 3429.3s
+  [seed 102] pcs=182 nds=62 0ds=82 (cov=34 O=16 nar= 8 wide=19 end= 5) cov_nxt=19.0% | 3482.3s
+  [seed 105] pcs=183 nds=62 0ds=83 (cov=22 O=17 nar=13 wide=24 end= 7) cov_nxt=14.0% | 3504.2s
+  [seed 103] pcs=181 nds=61 0ds=81 (cov=25 O=19 nar= 8 wide=25 end= 4) cov_nxt=15.0% | 3517.8s
