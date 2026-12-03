@@ -208,6 +208,13 @@ def gather_grpo_batch(ds, dec_indices: np.ndarray):
     return flat, lengths
 
 
+def set_bn_eval(module: torch.nn.Module):
+    """Freeze all BatchNorm running stats & use eval-mode normalization for exact PPO/GRPO ratio=1 parity."""
+    for m in module.modules():
+        if isinstance(m, (torch.nn.BatchNorm1d, torch.nn.BatchNorm2d, torch.nn.BatchNorm3d)):
+            m.eval()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--init-ckpt", required=True)
@@ -222,9 +229,11 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--wd", type=float, default=1e-4)
+    ap.add_argument("--no-freeze-bn", action="store_true", help="Allow BatchNorm train() mode (not recommended)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
+    freeze_bn = not args.no_freeze_bn
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -292,8 +301,11 @@ def main():
 
     rng = np.random.default_rng(args.seed)
     t_start = time.time()
+    checked_step0 = False
     for ep in range(1, args.epochs + 1):
         model.train()
+        if freeze_bn:
+            set_bn_eval(model)
         perm = rng.permutation(active_idx)
         ep_pg = 0.0
         ep_kl = 0.0
@@ -328,6 +340,15 @@ def main():
                 theta_logits, ref_logits, len_t, ch_t
             )
             ratio = torch.exp((lp_theta - lp_ref).clamp(-5.0, 5.0))
+            if not checked_step0:
+                max_r_dev = float((ratio - 1.0).abs().max().item())
+                init_kl = float(kl_per_dec.mean().item())
+                print(
+                    f"Step-0 parity check (freeze_bn={freeze_bn}): "
+                    f"max|ratio-1|={max_r_dev:.6f}, mean_kl={init_kl:.6f}",
+                    flush=True,
+                )
+                checked_step0 = True
             surr1 = ratio * adv_t
             surr2 = torch.clamp(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps) * adv_t
             pg_loss = -torch.minimum(surr1, surr2).mean()
