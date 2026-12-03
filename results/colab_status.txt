@@ -1,11 +1,5 @@
-RUNNING commit=432f4209 heartbeat=2026-12-03T18:06:08Z cores=8
+RUNNING commit=432f4209 heartbeat=2026-12-03T18:08:11Z cores=8
 --- tail /tmp/colab_run.log ---
---- [2/4] Training Polaris784 C=48 B=4 (exact Champion arch control) ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
-GPU: Tesla T4
-Loading /tmp/polaris784_m5005_bfds.bin: 1017 games, 168936 decisions (343.7 MB raw)...
-Loaded 7,765,095 moves in 1.18s (train_decs=166,794, val_decs=2,142)
-BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 150/2607 | 22.7s | tr_ce=1.1807]
   [ep 1 | batch 300/2607 | 42.6s | tr_ce=1.1008]
   [ep 1 | batch 450/2607 | 63.0s | tr_ce=1.0588]
@@ -15,3 +9,9 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 1050/2607 | 145.3s | tr_ce=0.9999]
   [ep 1 | batch 1200/2607 | 166.0s | tr_ce=0.9946]
   [ep 1 | batch 1350/2607 | 186.5s | tr_ce=0.9893]
+  [ep 1 | batch 1500/2607 | 207.0s | tr_ce=0.9847]
+  [ep 1 | batch 1650/2607 | 227.4s | tr_ce=0.9815]
+  [ep 1 | batch 1800/2607 | 248.0s | tr_ce=0.9768]
+  [ep 1 | batch 1950/2607 | 268.7s | tr_ce=0.9731]
+  [ep 1 | batch 2100/2607 | 289.2s | tr_ce=0.9685]
+  [ep 1 | batch 2250/2607 | 309.8s | tr_ce=0.9658]
