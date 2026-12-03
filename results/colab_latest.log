@@ -1,8 +1,9 @@
 ================================================================
- Colab Run #68-GPU (UNTOUCHED dev20 30018..=30020 ~7 min!)
-   Completes FULL 20/20 dev20 (30001..=30020) for Champion!
-   AND establishes untouched baseline for Run #69 (Polaris195 pre k=112)
-   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (a=80%, H=8, k=56, CVAR=25)
+ Colab Run #69-GPU (PAIRED A/B ON 30018..=30020 ~9 min!)
+   Testing combined Stage-2A upgrade: Polaris195 prefilter + PIMC_K=112
+   Paired baseline (BC-4 pre k=56, Run #68) on 30018..=30020:
+     179.33 [30018:182, 30019:183, 30020:173] (490.9s)
+   Champion FULL 20/20 dev20 (30001..=30020): 184.35 [173..195], 0% topout
    (test20 40001..=40020 STRICTLY SEALED)
    Cores: 12 | RAM: 52Gi
 NVIDIA L4, 23034 MiB
@@ -17,58 +18,6 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
-    Updating crates.io index
- Downloading crates ...
-  Downloaded serde_json v1.0.60
-  Downloaded cfg-if v0.1.10
-  Downloaded getrandom v0.1.15
-  Downloaded itoa v0.4.6
-  Downloaded rand_pcg v0.2.1
-  Downloaded serde v1.0.118
-  Downloaded thiserror-impl v1.0.22
-  Downloaded quote v1.0.7
-  Downloaded rand_chacha v0.2.2
-  Downloaded unicode-xid v0.2.1
-  Downloaded autocfg v1.0.1
-  Downloaded red_union_find v0.2.5
-  Downloaded rand_core v0.5.1
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded thiserror v1.0.22
-  Downloaded serde_derive v1.0.118
-  Downloaded log v0.4.11
-  Downloaded num-integer v0.1.44
-  Downloaded num-traits v0.2.14
-  Downloaded proc-macro2 v1.0.24
-  Downloaded ryu v1.0.5
-  Downloaded rand v0.7.3
-  Downloaded syn v1.0.48
-  Downloaded libc v0.2.119
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling syn v1.0.48
-   Compiling libc v0.2.119
-   Compiling cfg-if v0.1.10
-   Compiling autocfg v1.0.1
-   Compiling getrandom v0.1.15
-   Compiling serde_derive v1.0.118
-   Compiling serde v1.0.118
-   Compiling ryu v1.0.5
-   Compiling serde_json v1.0.60
-   Compiling ppv-lite86 v0.2.10
-   Compiling itoa v0.4.6
-   Compiling log v0.4.11
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -191,14 +140,15 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.42s
+    Finished `release` profile [optimized] target(s) in 0.05s
 -rw-r--r-- 1 root root 856K Dec  3 04:50 models/polaris195_m5005_resnet_c48b4_u.pt
+-rw-r--r-- 1 root root 1.2M Dec  3 04:50 models/spatial_polaris195_bc.txt
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
---- [1/1] Champion (BC-4 pre k=56) on UNTOUCHED 30018..=30020 (n=3) ---
+--- [1/1] Champion (Polaris195 pre + k=112) on 30018..=30020 (n=3) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
-  [seed 30020] pcs=173 nds=58 0ds=73 (cov=29 O=18 nar= 5 wide=19 end= 2) cov_nxt=14.0% | 452.4s
-  [seed 30018] pcs=182 nds=62 0ds=82 (cov=35 O=16 nar= 7 wide=19 end= 5) cov_nxt=22.0% | 457.4s
-  [seed 30019] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar=11 wide=27 end= 1) cov_nxt=13.0% | 490.9s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 3 mean=179.33 min=173 max=183 <=166: 0 top= 0 | nds=60.67 0ds=79.33 (cov=29.3 O=18.0 nar=7.7 wide=21.7 g0=0.0 end=2.7) cov_nxt=16.3% avg_c=11.2 | 490.9s
-  seeds: [30018:182, 30019:183, 30020:173]
-=== Colab Run #68-GPU COMPLETE ===
+  [seed 30020] pcs=181 nds=61 0ds=81 (cov=28 O=15 nar= 3 wide=31 end= 4) cov_nxt=18.0% | 616.5s
+  [seed 30019] pcs=189 nds=65 0ds=89 (cov=38 O=16 nar= 3 wide=24 end= 8) cov_nxt=26.0% | 649.7s
+  [seed 30018] pcs=198 nds=68 0ds=98 (cov=33 O=19 nar=11 wide=30 end= 5) cov_nxt=17.0% | 661.7s
+fullmlp_2stage_w16_h8_b28_k112_c25_resnet_a80_pre n= 3 mean=189.33 min=181 max=198 <=166: 0 top= 0 | nds=64.67 0ds=89.33 (cov=33.0 O=16.7 nar=5.7 wide=28.3 g0=0.0 end=5.7) cov_nxt=20.3% avg_c=12.4 | 661.7s
+  seeds: [30018:198, 30019:189, 30020:181]
+=== Colab Run #69-GPU COMPLETE ===
