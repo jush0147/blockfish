@@ -1,17 +1,1 @@
-RUNNING commit=41580d4f heartbeat=2026-12-03T15:16:05Z cores=8
---- tail /tmp/colab_run.log ---
--rw-r--r-- 1 root root 856K Dec  3 10:15 models/polaris195_m5005_resnet_c48b4_u.pt
--rw-r--r-- 1 root root 856K Dec  3 12:28 models/polaris195_m5005_s202_c48b4_u.pt
--rw-r--r-- 1 root root 855K Dec  3 13:00 models/polaris195_rep4_s303_c48b4_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | n_models=3 val_ce=[0.8103, 0.7875, 0.8102]
---- [1/2] 3-Model Ensemble in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=177 nds=60 0ds=77 (cov=25 O=19 nar= 6 wide=22 end= 5) cov_nxt=17.0% | 3429.3s
-  [seed 102] pcs=182 nds=62 0ds=82 (cov=34 O=16 nar= 8 wide=19 end= 5) cov_nxt=19.0% | 3482.3s
-  [seed 105] pcs=183 nds=62 0ds=83 (cov=22 O=17 nar=13 wide=24 end= 7) cov_nxt=14.0% | 3504.2s
-  [seed 103] pcs=181 nds=61 0ds=81 (cov=25 O=19 nar= 8 wide=25 end= 4) cov_nxt=15.0% | 3517.8s
-  [seed 104] pcs=192 nds=66 0ds=92 (cov=51 O=13 nar= 9 wide=15 end= 4) cov_nxt=21.0% | 3575.1s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.00 min=177 max=192 <=166: 0 top= 0 | nds=62.20 0ds=83.00 (cov=31.4 O=16.8 nar=8.8 wide=21.0 g0=0.0 end=5.0) cov_nxt=17.2% avg_c=12.4 | 3575.1s
-  seeds: [101:177, 102:182, 103:181, 104:192, 105:183]
---- [2/2] 3-Model Ensemble in 8-ply beam.rs on 30001..=30005 (n=5) vs Champion 184.60 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+RUNNING commit=7997f7a9 started=2026-12-03T17:17:28Z cores=12
