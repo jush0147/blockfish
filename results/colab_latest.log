@@ -1,14 +1,14 @@
 ================================================================
- Colab Run #69-GPU (PAIRED A/B ON 30018..=30020 ~9 min!)
-   Testing combined Stage-2A upgrade: Polaris195 prefilter + PIMC_K=112
-   Paired baseline (BC-4 pre k=56, Run #68) on 30018..=30020:
-     179.33 [30018:182, 30019:183, 30020:173] (490.9s)
-   Champion FULL 20/20 dev20 (30001..=30020): 184.35 [173..195], 0% topout
+ Colab Run #70-GPU (GRPO ROLLOUT ENGINE & 1-PLY BASELINE ~2 min!)
+   Pivot to Direct On-Policy RL (GRPO / Paired-Seed Self-Play)
+   1. 1-ply Greedy Champion (alpha=100% and alpha=80% BC-4) on 101..=105 & dev20
+   2. Stochastic Paired-Seed Rollouts (16 fresh seeds x G=8 = 128 games)
+      at T=0.20 and T=0.35 to measure throughput, topout%, and best_of_8 spread
    (test20 40001..=40020 STRICTLY SEALED)
-   Cores: 12 | RAM: 52Gi
-NVIDIA L4, 23034 MiB
+   Cores: 2 | RAM: 12Gi
+Tesla T4, 15360 MiB
 ================================================================
---- [0/1] Building bench_legal ---
+--- [0/4] Building grpo_rollout ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -18,6 +18,58 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded quote v1.0.7
+  Downloaded autocfg v1.0.1
+  Downloaded itoa v0.4.6
+  Downloaded cfg-if v0.1.10
+  Downloaded rand_chacha v0.2.2
+  Downloaded red_union_find v0.2.5
+  Downloaded rand_pcg v0.2.1
+  Downloaded unicode-xid v0.2.1
+  Downloaded getrandom v0.1.15
+  Downloaded thiserror v1.0.22
+  Downloaded num-integer v0.1.44
+  Downloaded rand_core v0.5.1
+  Downloaded thiserror-impl v1.0.22
+  Downloaded num-traits v0.2.14
+  Downloaded ppv-lite86 v0.2.10
+  Downloaded ryu v1.0.5
+  Downloaded proc-macro2 v1.0.24
+  Downloaded log v0.4.11
+  Downloaded serde_derive v1.0.118
+  Downloaded serde v1.0.118
+  Downloaded rand v0.7.3
+  Downloaded serde_json v1.0.60
+  Downloaded libc v0.2.119
+  Downloaded syn v1.0.48
+   Compiling proc-macro2 v1.0.24
+   Compiling unicode-xid v0.2.1
+   Compiling syn v1.0.48
+   Compiling libc v0.2.119
+   Compiling getrandom v0.1.15
+   Compiling cfg-if v0.1.10
+   Compiling autocfg v1.0.1
+   Compiling quote v1.0.7
+   Compiling serde_derive v1.0.118
+   Compiling rand_core v0.5.1
+   Compiling num-traits v0.2.14
+   Compiling ryu v1.0.5
+   Compiling serde v1.0.118
+   Compiling num-integer v0.1.44
+   Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
+   Compiling rand_chacha v0.2.2
+   Compiling itoa v0.4.6
+   Compiling log v0.4.11
+   Compiling thiserror-impl v1.0.22
+   Compiling rand v0.7.3
+   Compiling rand_pcg v0.2.1
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+   Compiling thiserror v1.0.22
+   Compiling red_union_find v0.2.5
+   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -105,50 +157,27 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: unused variable: `e`
-    --> blockfish-engine/examples/bench_legal.rs:1579:34
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-help: string interpolation only works in `format!` invocations
-     |
-1579 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
-     |                                            ++++++++                       +
-help: if this is intentional, prefix it with an underscore
-     |
-1579 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
-     |                                  +
-
-warning: panic message contains unused formatting placeholders
-    --> blockfish-engine/examples/bench_legal.rs:1579:50
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                                  ^^^^^^^^^^^  ^^^
-     |
-     = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
-     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
-     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
-help: add the missing arguments
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 0.05s
--rw-r--r-- 1 root root 856K Dec  3 04:50 models/polaris195_m5005_resnet_c48b4_u.pt
--rw-r--r-- 1 root root 1.2M Dec  3 04:50 models/spatial_polaris195_bc.txt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
---- [1/1] Champion (Polaris195 pre + k=112) on 30018..=30020 (n=3) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
-  [seed 30020] pcs=181 nds=61 0ds=81 (cov=28 O=15 nar= 3 wide=31 end= 4) cov_nxt=18.0% | 616.5s
-  [seed 30019] pcs=189 nds=65 0ds=89 (cov=38 O=16 nar= 3 wide=24 end= 8) cov_nxt=26.0% | 649.7s
-  [seed 30018] pcs=198 nds=68 0ds=98 (cov=33 O=19 nar=11 wide=30 end= 5) cov_nxt=17.0% | 661.7s
-fullmlp_2stage_w16_h8_b28_k112_c25_resnet_a80_pre n= 3 mean=189.33 min=181 max=198 <=166: 0 top= 0 | nds=64.67 0ds=89.33 (cov=33.0 O=16.7 nar=5.7 wide=28.3 g0=0.0 end=5.7) cov_nxt=20.3% avg_c=12.4 | 661.7s
-  seeds: [30018:198, 30019:189, 30020:181]
-=== Colab Run #69-GPU COMPLETE ===
+    Finished `release` profile [optimized] target(s) in 40.59s
+-rw-r--r-- 1 root root 856K Dec  3 05:40 models/polaris195_m5005_resnet_c48b4_u.pt
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8103
+--- [1/4] 1-ply Greedy Pure Champion (alpha=100%) on 101..=105 & dev20 ---
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) temp=0.00 alpha=1.00 threads=5 ===
+  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 0.74s (6.77 g/s)
+  seeds: [101:TOP(39), 102:TOP(19), 103:TOP(77), 104:TOP(24), 105:TOP(25)]
+=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) temp=0.00 alpha=1.00 threads=8 ===
+  ok=0/20 top=20 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 2.10s (9.53 g/s)
+  seeds: [30001:TOP(57), 30002:TOP(48), 30003:TOP(26), 30004:TOP(20), 30005:TOP(29), 30006:TOP(90), 30007:TOP(41), 30008:TOP(26), 30009:TOP(139), 30010:TOP(35), 30011:TOP(50), 30012:TOP(18), 30013:TOP(17), 30014:TOP(120), 30015:TOP(42), 30016:TOP(47), 30017:TOP(55), 30018:TOP(10), 30019:TOP(38), 30020:TOP(121)]
+--- [2/4] 1-ply Greedy Blended Champion (alpha=80% + 20% BC-4) on 101..=105 & dev20 ---
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) temp=0.00 alpha=0.80 threads=5 ===
+  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 4.45s (1.12 g/s)
+  seeds: [101:TOP(147), 102:TOP(350), 103:TOP(350), 104:TOP(350), 105:TOP(340)]
+=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) temp=0.00 alpha=0.80 threads=8 ===
+  ok=7/20 top=13 (65.0%) | mean=315.00 min=284 max=348 nds=114.71 | <=175:0 <=170:0 <=165:0 <=161:0 | 12.18s (1.64 g/s)
+  seeds: [30001:TOP(127), 30002:305, 30003:TOP(121), 30004:348, 30005:TOP(350), 30006:TOP(350), 30007:284, 30008:308, 30009:TOP(350), 30010:331, 30011:TOP(350), 30012:TOP(350), 30013:304, 30014:TOP(350), 30015:TOP(350), 30016:TOP(350), 30017:325, 30018:TOP(350), 30019:TOP(350), 30020:TOP(350)]
+--- [3/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.20, alpha=100%) ---
+=== grpo_rollout seeds=500001..=500016 (n=16 x G=8 = 128 games) temp=0.20 alpha=1.00 threads=8 ===
+  ok=0/128 top=128 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 9.36s (13.68 g/s)
+--- [4/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.35, alpha=100%) ---
+=== grpo_rollout seeds=500001..=500016 (n=16 x G=8 = 128 games) temp=0.35 alpha=1.00 threads=8 ===
+  ok=0/128 top=128 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 6.00s (21.34 g/s)
+=== Colab Run #70-GPU COMPLETE ===
