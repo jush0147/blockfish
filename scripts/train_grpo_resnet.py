@@ -220,14 +220,23 @@ def main():
     ap.add_argument("--init-ckpt", required=True)
     ap.add_argument("--grpo-bin", required=True)
     ap.add_argument("--anchor-bfds", default="")
-    ap.add_argument("--rollout-temp", type=float, default=0.20)
+    ap.add_argument(
+        "--mode",
+        choices=["awr", "grpo"],
+        default="awr",
+        help="awr: off-policy-valid KL-anchored Advantage-Weighted Regression (required for search rollouts); grpo: on-policy clipped ratio",
+    )
+    ap.add_argument("--awr-beta", type=float, default=1.0, help="AWR temperature beta in w = exp(A / beta)")
+    ap.add_argument("--awr-wmax", type=float, default=5.0, help="Max AWR weight clip")
+    ap.add_argument("--awr-positive-only", action="store_true", help="ReST-EM style: train only on positive-advantage (A > 0) rollouts")
+    ap.add_argument("--rollout-temp", type=float, default=0.35)
     ap.add_argument("--clip-eps", type=float, default=0.20)
-    ap.add_argument("--kl-beta", type=float, default=0.15)
-    ap.add_argument("--val-w", type=float, default=0.05)
+    ap.add_argument("--kl-beta", type=float, default=0.25)
+    ap.add_argument("--val-w", type=float, default=0.0)
     ap.add_argument("--anchor-w", type=float, default=0.50)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--batch-size", type=int, default=64)
-    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--lr", type=float, default=8e-5)
     ap.add_argument("--wd", type=float, default=1e-4)
     ap.add_argument("--no-freeze-bn", action="store_true", help="Allow BatchNorm train() mode (not recommended)")
     ap.add_argument("--seed", type=int, default=42)
@@ -278,8 +287,15 @@ def main():
         p.requires_grad_(False)
 
     grpo = load_bfgr0001(args.grpo_bin)
-    active_idx = np.where(np.abs(grpo["adv"]) > 1e-6)[0]
-    print(f"Active GRPO decisions: {len(active_idx):,} / {len(grpo['adv']):,}", flush=True)
+    if args.mode == "awr" and args.awr_positive_only:
+        active_idx = np.where((grpo["adv"] > 1e-6) & grpo["is_completed"])[0]
+    else:
+        active_idx = np.where(np.abs(grpo["adv"]) > 1e-6)[0]
+    print(
+        f"Mode={args.mode} (awr_beta={args.awr_beta}, pos_only={args.awr_positive_only}) | "
+        f"Active decisions: {len(active_idx):,} / {len(grpo['adv']):,}",
+        flush=True,
+    )
 
     bfds = None
     bfds_train_idx = None
@@ -300,6 +316,7 @@ def main():
     total_steps = args.epochs * max(1, (len(active_idx) + args.batch_size - 1) // args.batch_size)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total_steps, eta_min=args.lr * 0.1)
 
+    logit_temp = model_temp if args.mode == "awr" else args.rollout_temp
     rng = np.random.default_rng(args.seed)
     t_start = time.time()
     checked_step0 = False
@@ -331,28 +348,42 @@ def main():
             with torch.no_grad():
                 with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                     _, ref_vals = ref_model(board, glob)
-                ref_logits = -ref_vals.float() / args.rollout_temp
+                ref_logits = -ref_vals.float() / logit_temp
 
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                 _, vals = model(board, glob)
-            theta_logits = -vals.float() / args.rollout_temp
+            theta_logits = -vals.float() / logit_temp
 
             lp_theta, lp_ref, kl_per_dec, chosen_flat = segment_log_probs_and_kl(
                 theta_logits, ref_logits, len_t, ch_t
             )
-            ratio = torch.exp((lp_theta - lp_ref).clamp(-5.0, 5.0))
             if not checked_step0:
-                max_r_dev = float((ratio - 1.0).abs().max().item())
+                init_ratio = torch.exp((lp_theta - lp_ref).clamp(-5.0, 5.0))
+                max_r_dev = float((init_ratio - 1.0).abs().max().item())
                 init_kl = float(kl_per_dec.mean().item())
                 print(
-                    f"Step-0 parity check (freeze_bn={freeze_bn}): "
+                    f"Step-0 parity check (mode={args.mode}, freeze_bn={freeze_bn}, T={logit_temp}): "
                     f"max|ratio-1|={max_r_dev:.6f}, mean_kl={init_kl:.6f}",
                     flush=True,
                 )
                 checked_step0 = True
-            surr1 = ratio * adv_t
-            surr2 = torch.clamp(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps) * adv_t
-            pg_loss = -torch.minimum(surr1, surr2).mean()
+
+            if args.mode == "awr":
+                # Off-policy-valid Advantage-Weighted Regression (Peng et al. 2019) / ReST-EM:
+                # Strictly non-negative weights w = exp(A / beta), zero importance-ratio mismatch!
+                w = torch.exp((adv_t / args.awr_beta).clamp(-5.0, 5.0)).clamp(max=args.awr_wmax)
+                if not args.awr_positive_only:
+                    # Downweight topouts strictly toward zero even if group std was small
+                    w = torch.where(ok_t, w, w * 0.1)
+                w = w / w.mean().clamp_min(1e-6)
+                pg_loss = -(w * lp_theta).mean()
+                clip_frac = 0.0
+            else:
+                ratio = torch.exp((lp_theta - lp_ref).clamp(-5.0, 5.0))
+                surr1 = ratio * adv_t
+                surr2 = torch.clamp(ratio, 1.0 - args.clip_eps, 1.0 + args.clip_eps) * adv_t
+                pg_loss = -torch.minimum(surr1, surr2).mean()
+                clip_frac = float(((ratio - 1.0).abs() > args.clip_eps).float().mean().item())
             kl_loss = kl_per_dec.mean()
 
             # Value calibration ONLY on completed games (never regress topout games!)
@@ -396,7 +427,7 @@ def main():
             ep_kl += float(kl_loss.item())
             ep_vl += float(val_loss.item())
             ep_an += an_val
-            ep_clip += float(((ratio - 1.0).abs() > args.clip_eps).float().mean().item())
+            ep_clip += clip_frac
             n_batches += 1
 
         nb = max(1, n_batches)

@@ -795,6 +795,7 @@ fn main() {
     let results: Arc<Mutex<Vec<GameResult>>> = Arc::new(Mutex::new(Vec::with_capacity(total_games)));
     let record = dump_bin.is_some();
 
+    let done_cnt = Arc::new(AtomicUsize::new(0));
     let t0 = Instant::now();
     let n_threads = threads.min(total_games).max(1);
     let mut handles = Vec::with_capacity(n_threads);
@@ -804,6 +805,7 @@ fn main() {
         let bc4_c = bc4.clone();
         let jobs_c = Arc::clone(&jobs);
         let idx_c = Arc::clone(&next_idx);
+        let done_c = Arc::clone(&done_cnt);
         let res_c = Arc::clone(&results);
         handles.push(thread::spawn(move || {
             let mut client = ResNetClient::connect(&sock_c);
@@ -828,6 +830,17 @@ fn main() {
                     if k == 0 { debug_steps } else { 0 },
                 );
                 res_c.lock().unwrap().push(r);
+                let d = done_c.fetch_add(1, Ordering::Relaxed) + 1;
+                if total_games >= 16 && (d % 8 == 0 || d == total_games) {
+                    let el = t0.elapsed().as_secs_f64();
+                    println!(
+                        "  [progress] {}/{} games ({:.1}s, {:.2} g/s)",
+                        d,
+                        total_games,
+                        el,
+                        d as f64 / el.max(1e-6)
+                    );
+                }
             }
         }));
     }
