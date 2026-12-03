@@ -3,63 +3,53 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #76-GPU (TRAIN-ONLY: DIVERSE CHAMPION ENSEMBLE MEMBERS ~6-9 min!)"
-echo "   Run #75 falsified D=3 AWR-1 (186.30 vs Champion 182.70 across 10 paired seeds):"
-echo "   imitating 240-piece D=3 rollouts diluted 184-piece 8-ply sharpness."
-echo "   Pivoting to High-Quality Elite Ensemble + Polaris-Heavy Sharpening:"
-echo "   1. Model B: polaris195_m5005_s202_c48b4_u.pt (exact Champion recipe, seed=202, rep=2)"
-echo "   2. Model C: polaris195_rep4_s303_c48b4_u.pt (77% Polaris / 23% m5005, seed=303, rep=4)"
-echo "   3. Persist both to git for Run #77 3-model ensemble 8-ply beam.rs A/B!"
+echo " Colab Run #77-GPU (8-PLY BEAM.RS PAIRED A/B: 3-MODEL ENSEMBLE vs CHAMPION)"
+echo "   Ensemble (equal average of 3 diverse C=48 B=4 unified ResNets):"
+echo "     1. polaris195_m5005_resnet_c48b4_u.pt (Champion, rep=2, s42,  val_ce=0.8103)"
+echo "     2. polaris195_m5005_s202_c48b4_u.pt   (Model B,  rep=2, s202, val_ce=0.7875)"
+echo "     3. polaris195_rep4_s303_c48b4_u.pt    (Model C,  rep=4, s303, val_ce=0.8102, top1=75.40%)"
+echo "   Locked search: fullmlp_2stage_w16_resnet (H=8, W=16, B=28, k=56, BC-4 pre, a=80%, cvar=+25)"
+echo "   Champion paired baselines:"
+echo "     101..=105    (n=5): 180.80 [175, 182, 182, 183, 182]"
+echo "     30001..=30005(n=5): 184.60 [183, 184, 180, 188, 188]"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 echo "================================================================"
 
-echo "--- [0/4] Building export_polaris_bfds ---"
+echo "--- [0/2] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
+  --example bench_legal
 
-echo "--- [1/4] Exporting bfds_mix3 (rep=2 and rep=4) ---"
-BFDS_REP2=/tmp/polaris195_m5005_rep2.bin
-BFDS_REP4=/tmp/polaris195_m5005_rep4.bin
-./target/release/examples/export_polaris_bfds bfds_mix3 \
-  scripts/polaris195_compact.json \
-  scripts/polaris_extra71_compact.json \
-  scripts/m5005_elite_compact.json \
-  "$BFDS_REP2" 2
-./target/release/examples/export_polaris_bfds bfds_mix3 \
-  scripts/polaris195_compact.json \
-  scripts/polaris_extra71_compact.json \
-  scripts/m5005_elite_compact.json \
-  "$BFDS_REP4" 4
-ls -lh "$BFDS_REP2" "$BFDS_REP4"
+M1=models/polaris195_m5005_resnet_c48b4_u.pt
+M2=models/polaris195_m5005_s202_c48b4_u.pt
+M3=models/polaris195_rep4_s303_c48b4_u.pt
+ls -lh "$M1" "$M2" "$M3"
 
-OUT_B=models/polaris195_m5005_s202_c48b4_u.pt
-OUT_C=models/polaris195_rep4_s303_c48b4_u.pt
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "${M1},${M2},${M3}" --sock "$SOCK" --max-chunk 16384 &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 40); do
+  [ -S "$SOCK" ] && break
+  sleep 0.5
+done
 
-echo "--- [2/4] Training Model B (seed=202, rep=2, C=48 B=4, unified temp=0.35) ---"
-python3 scripts/train_resnet.py \
-  --data "$BFDS_REP2" \
-  --channels 48 --blocks 4 --epochs 8 --batch-size 64 \
-  --lr 2e-3 --wd 1e-4 --val-weight 0.02 --max-neg 0 \
-  --unified --temp 0.35 --seed 202 \
-  --out "$OUT_B"
-ls -lh "$OUT_B"
+echo "--- [1/2] 3-Model Ensemble in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+  ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
 
-echo "--- [3/4] Training Model C (seed=303, rep=4 Polaris-heavy, C=48 B=4, unified temp=0.35) ---"
-python3 scripts/train_resnet.py \
-  --data "$BFDS_REP4" \
-  --channels 48 --blocks 4 --epochs 8 --batch-size 64 \
-  --lr 2e-3 --wd 1e-4 --val-weight 0.02 --max-neg 0 \
-  --unified --temp 0.35 --seed 303 \
-  --out "$OUT_C"
-ls -lh "$OUT_C"
-
-echo "--- [4/4] Persisting Model B & Model C to git ---"
-git add -f "$OUT_B" "$OUT_C"
-if ! git diff --cached --quiet; then
-  git commit -m "model(ensemble): persist s202 (rep=2) and rep4_s303 (Polaris-heavy) from Colab Run #76 [skip ci]"
-  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_B $OUT_C" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+if [ "$NCORES" -ge 6 ]; then
+  echo "--- [2/2] 3-Model Ensemble in 8-ply beam.rs on 30001..=30005 (n=5) vs Champion 184.60 ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
+else
+  echo "--- [2/2] Skipping 30001..=30005 on ${NCORES}-core VM to stay safely under timeout ---"
 fi
 
-echo "=== Colab Run #76-GPU COMPLETE ==="
+kill $SRV_PID 2>/dev/null || true
+wait $SRV_PID 2>/dev/null || true
+echo "=== Colab Run #77-GPU COMPLETE ==="
