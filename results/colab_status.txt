@@ -1,6 +1,5 @@
-RUNNING commit=4a107a1f heartbeat=2026-12-03T23:12:41Z cores=8
+RUNNING commit=4a107a1f heartbeat=2026-12-03T23:14:44Z cores=8
 --- tail /tmp/colab_run.log ---
-Device: cuda | amp_dtype=torch.float16 | order_blind=False
 GPU: Tesla T4
 Loading /tmp/polaris784_m5005_bfds.bin: 1017 games, 168936 decisions (343.7 MB raw)...
 Loaded 7,765,095 moves in 0.84s (train_decs=166,794, val_decs=2,142)
@@ -15,3 +14,4 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 1200/1304 | 335.0s | tr_ce=0.9572]
 ep  1/6 | lr=0.00234 | tr_ce=0.9524 tr_top1=70.87% tr_vmae=3.32 | val_ce=0.8317 val_top1=73.67% val_top3=94.16% val_vmae=2.37 | 365.4s *BEST*
 ep  2/6 | lr=0.00189 | tr_ce=0.8697 tr_top1=72.60% tr_vmae=2.60 | val_ce=0.8116 val_top1=73.11% val_top3=93.88% val_vmae=2.40 | 366.8s *BEST*
+ep  3/6 | lr=0.00127 | tr_ce=0.8227 tr_top1=73.70% tr_vmae=2.56 | val_ce=0.7762 val_top1=75.02% val_top3=94.49% val_vmae=2.43 | 367.6s *BEST*
