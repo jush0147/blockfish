@@ -1,17 +1,1 @@
-RUNNING commit=5f0b5b19 heartbeat=2026-12-03T11:57:14Z cores=8
---- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 3.58s
--rw-r--r-- 1 root root 852K Dec  3 10:51 models/polaris195_awr1_c48b4_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
---- [1/2] AWR-1 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 102] pcs=179 nds=60 0ds=79 (cov=33 O=15 nar= 6 wide=21 end= 4) cov_nxt=17.0% | 1184.2s
-  [seed 103] pcs=180 nds=61 0ds=80 (cov=20 O=20 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 1203.1s
-  [seed 105] pcs=188 nds=64 0ds=88 (cov=36 O=17 nar= 3 wide=29 end= 3) cov_nxt=18.0% | 1221.5s
-  [seed 101] pcs=188 nds=64 0ds=88 (cov=37 O=20 nar= 6 wide=21 end= 4) cov_nxt=25.0% | 1225.5s
-  [seed 104] pcs=190 nds=65 0ds=90 (cov=23 O=17 nar= 9 wide=35 end= 6) cov_nxt=12.0% | 1243.8s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=185.00 min=179 max=190 <=166: 0 top= 0 | nds=62.80 0ds=85.00 (cov=29.8 O=17.8 nar=6.4 wide=26.2 g0=0.0 end=4.8) cov_nxt=17.0% avg_c=12.2 | 1243.8s
-  seeds: [101:188, 102:179, 103:180, 104:190, 105:188]
---- [2/2] AWR-1 in 8-ply beam.rs on 30001..=30005 (n=5) vs Champion 184.60 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+DONE commit=5f0b5b19 exit=0 finished=2026-12-03T11:58:14Z
