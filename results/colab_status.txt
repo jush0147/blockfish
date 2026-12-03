@@ -1,17 +1,1 @@
-RUNNING commit=ee210609 heartbeat=2026-12-03T13:29:17Z cores=8
---- tail /tmp/colab_run.log ---
-  [ep 1 | batch 1350/2482 | 190.1s | tr_ce=0.9803]
-  [ep 1 | batch 1500/2482 | 211.1s | tr_ce=0.9745]
-  [ep 1 | batch 1650/2482 | 232.2s | tr_ce=0.9695]
-  [ep 1 | batch 1800/2482 | 253.3s | tr_ce=0.9642]
-  [ep 1 | batch 1950/2482 | 274.3s | tr_ce=0.9597]
-  [ep 1 | batch 2100/2482 | 295.4s | tr_ce=0.9553]
-  [ep 1 | batch 2250/2482 | 316.5s | tr_ce=0.9503]
-  [ep 1 | batch 2400/2482 | 337.5s | tr_ce=0.9449]
-ep  1/8 | lr=0.00193 | tr_ce=0.9420 tr_top1=71.14% tr_vmae=3.29 | val_ce=0.8501 val_top1=73.62% val_top3=93.32% val_vmae=2.47 | 350.2s *BEST*
-ep  2/8 | lr=0.00171 | tr_ce=0.8342 tr_top1=73.74% tr_vmae=2.68 | val_ce=0.8124 val_top1=73.72% val_top3=93.56% val_vmae=2.39 | 349.2s *BEST*
-ep  3/8 | lr=0.00140 | tr_ce=0.7411 tr_top1=76.32% tr_vmae=2.64 | val_ce=0.8102 val_top1=75.40% val_top3=93.60% val_vmae=2.38 | 348.8s *BEST*
-ep  4/8 | lr=0.00102 | tr_ce=0.6041 tr_top1=81.06% tr_vmae=2.64 | val_ce=0.9217 val_top1=73.86% val_top3=93.00% val_vmae=2.44 | 348.6s
-ep  5/8 | lr=0.00064 | tr_ce=0.4355 tr_top1=87.11% tr_vmae=2.65 | val_ce=1.0171 val_top1=72.69% val_top3=92.58% val_vmae=2.50 | 349.8s
-ep  6/8 | lr=0.00033 | tr_ce=0.2915 tr_top1=92.40% tr_vmae=2.68 | val_ce=1.1959 val_top1=71.48% val_top3=91.41% val_vmae=2.53 | 349.6s
-ep  7/8 | lr=0.00011 | tr_ce=0.1946 tr_top1=95.23% tr_vmae=2.72 | val_ce=1.3768 val_top1=70.26% val_top3=91.36% val_vmae=2.63 | 349.2s
+DONE commit=ee210609 exit=0 finished=2026-12-03T13:29:34Z
