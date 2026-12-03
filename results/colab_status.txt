@@ -1,6 +1,5 @@
-RUNNING commit=fb6bfbf3 heartbeat=2026-12-03T06:40:17Z cores=12
+RUNNING commit=fb6bfbf3 heartbeat=2026-12-03T06:42:19Z cores=12
 --- tail /tmp/colab_run.log ---
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
 === grpo_rollout seeds=500001..=500012 (n=12 x G=8 = 96 games) d=3 w=4 kr=8 temp=0.15 alpha=0.80 threads=8 ===
   ok=96/96 top=0 (0.0%) | mean=245.11 min=211 max=297 nds=86.77 | <=175:0 <=170:0 <=165:0 <=161:0 | 437.02s (0.22 g/s)
   group stats (ok_seeds=12/12): best_of_8=224.33 worst_of_8=271.00 spread=46.67 (mean-best=20.78)
@@ -15,3 +14,4 @@ Loading /tmp/polaris195_m5005_bfds.bin: 428 games, 101033 decisions (206.2 MB ra
 Loaded 4,659,390 moves in 0.49s (train_decs=98,891, val_decs=2,142)
 Init Polaris-val: val_ce=0.8105 top1=73.72% top3=93.65% vmae=2.45
 Step-0 parity check (freeze_bn=True): max|ratio-1|=0.000000, mean_kl=-0.000000
+Ep 01/3 | pg=+0.0589 kl=0.0037 val=0.000 an=0.9029 clip=7.2% | val_ce=0.8064 top1=74.00% top3=93.74% vmae=2.39 (80.9s)
