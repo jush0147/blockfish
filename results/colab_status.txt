@@ -1,6 +1,5 @@
-RUNNING commit=ee210609 heartbeat=2026-12-03T12:19:42Z cores=8
+RUNNING commit=ee210609 heartbeat=2026-12-03T12:21:45Z cores=8
 --- tail /tmp/colab_run.log ---
-GPU: Tesla T4
 Loading /tmp/polaris195_m5005_rep2.bin: 428 games, 101033 decisions (206.2 MB raw)...
 Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
 BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
@@ -15,3 +14,4 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 1350/1546 | 185.5s | tr_ce=1.0032]
   [ep 1 | batch 1500/1546 | 206.7s | tr_ce=0.9956]
 ep  1/8 | lr=0.00193 | tr_ce=0.9943 tr_top1=70.09% tr_vmae=3.54 | val_ce=0.9084 val_top1=73.20% val_top3=92.48% val_vmae=2.54 | 214.5s *BEST*
+ep  2/8 | lr=0.00171 | tr_ce=0.9015 tr_top1=71.87% tr_vmae=2.67 | val_ce=0.8428 val_top1=73.44% val_top3=93.00% val_vmae=2.48 | 218.8s *BEST*
