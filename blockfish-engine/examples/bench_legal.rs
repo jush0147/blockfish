@@ -1527,6 +1527,10 @@ fn main() {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(25);
+            let pimc_k: usize = std::env::var("PIMC_K")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or((pimc_b * 2).max(56));
             let mut c_m3 = c_base.clone();
             c_m3.spatial_model = Some(sm_full.clone());
             c_m3.spatial_rerank_only = false;
@@ -1539,17 +1543,18 @@ fn main() {
             c_m3.root_pimc_width = pimc_b;
             c_m3.root_pimc_margin = 400;
             c_m3.root_pimc_cvar_pct = pimc_cvar;
-            c_m3.root_pimc_mlp_rerank_k = (pimc_b * 2).max(56);
+            c_m3.root_pimc_mlp_rerank_k = pimc_k;
             c_m3.resnet_sock = Some(sock);
             c_m3.resnet_blend_pct = blend_pct;
             c_m3.resnet_is_residual = is_res;
             c_m3.resnet_no_trans = no_trans;
             c_m3.resnet_root_propose = root_prop;
             let lbl = format!(
-                "fullmlp_2stage_w{}_h{}_b{}_c{}_resnet_a{}{}{}{}",
+                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}",
                 pimc_w,
                 pimc_h,
                 pimc_b,
+                pimc_k,
                 pimc_cvar,
                 blend_pct,
                 if is_res { "_res" } else { "" },
