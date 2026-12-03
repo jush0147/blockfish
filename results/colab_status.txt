@@ -1,17 +1,17 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:50:27Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:52:30Z cores=8
 --- tail /tmp/colab_run.log ---
-  ok=96/96 top=0 (0.0%) | mean=240.29 min=209 max=274 nds=84.88 | <=175:0 <=170:0 <=165:0 <=161:0 | 1277.57s (0.08 g/s)
-  group stats (ok_seeds=12/12): best_of_8=218.83 worst_of_8=260.42 spread=41.58 (mean-best=21.46)
-  dumped BFGR0001 -> /tmp/awr_r1.bin (47.5 MB, 96 games)
--rw-r--r-- 1 root root 46M Dec  3 10:37 /tmp/awr_r1.bin
---- [3/5] Training Off-Policy KL-Anchored AWR ResNet -> models/polaris195_awr1_c48b4_u.pt ---
-Init GRPO from models/polaris195_m5005_resnet_c48b4_u.pt: C=48 B=4 model_temp=0.35 rollout_temp=0.35 kl_beta=0.25 anchor_w=0.5 val_w=0.0 lr=8e-05 epochs=3
-Loading /tmp/awr_r1.bin: 96 games, 23068 decisions (47.5 MB)...
-Loaded BFGR0001 in 0.12s: 96/96 ok (top=0), ok_mean=240.29, active_seed_groups=12 (skipped=0), total_moves=1,075,743, adv=[-2.09, 2.31]
-Mode=awr (awr_beta=1.0, pos_only=False) | Active decisions: 23,068 / 23,068
-Loading /tmp/polaris195_m5005_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
-Init Polaris-val: val_ce=0.8103 top1=73.81% top3=93.70% vmae=2.44
-Step-0 parity check (mode=awr, freeze_bn=True, T=0.35): max|ratio-1|=0.000000, mean_kl=-0.000000
-Ep 01/3 | pg=+1.0706 kl=0.0229 val=0.000 an=0.8956 clip=0.0% | val_ce=0.8042 top1=74.65% top3=93.93% vmae=2.40 (280.8s)
-Ep 02/3 | pg=+1.0448 kl=0.0327 val=0.000 an=0.8836 clip=0.0% | val_ce=0.8018 top1=74.88% top3=93.93% vmae=2.39 (561.0s)
+Ep 03/3 | pg=+1.0388 kl=0.0324 val=0.000 an=0.8711 clip=0.0% | val_ce=0.8006 top1=74.98% top3=94.02% vmae=2.38 (841.3s)
+Saved GRPO checkpoint -> models/polaris195_awr1_c48b4_u.pt
+-rw-r--r-- 1 root root 852K Dec  3 10:51 models/polaris195_awr1_c48b4_u.pt
+--- [4/5] Persisting models/polaris195_awr1_c48b4_u.pt to git ---
+[rescue/independent-validation-20261116 164347bf] model(rl): persist polaris195_awr1_c48b4_u.pt from Colab Run #74 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris195_awr1_c48b4_u.pt
+From https://github.com/jush0147/blockfish
+ * [new branch]        astra/best-verified-100l -> origin/astra/best-verified-100l
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   36f5219e..164347bf  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: models/polaris195_awr1_c48b4_u.pt
+--- [5/5] Fast D=3 W=4 kr=8 eval on 30001..=30020: AWR-1 vs Champion ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
