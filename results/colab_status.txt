@@ -1,4 +1,4 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:48:24Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:50:27Z cores=8
 --- tail /tmp/colab_run.log ---
   ok=96/96 top=0 (0.0%) | mean=240.29 min=209 max=274 nds=84.88 | <=175:0 <=170:0 <=165:0 <=161:0 | 1277.57s (0.08 g/s)
   group stats (ok_seeds=12/12): best_of_8=218.83 worst_of_8=260.42 spread=41.58 (mean-best=21.46)
