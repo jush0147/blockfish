@@ -1,4 +1,4 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:44:18Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:46:21Z cores=8
 --- tail /tmp/colab_run.log ---
 === grpo_rollout seeds=500001..=500012 (n=12 x G=8 = 96 games) d=3 w=4 kr=8 temp=0.15 alpha=0.80 threads=8 ===
   ok=96/96 top=0 (0.0%) | mean=240.29 min=209 max=274 nds=84.88 | <=175:0 <=170:0 <=165:0 <=161:0 | 1277.57s (0.08 g/s)
