@@ -1,17 +1,1 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:54:33Z cores=8
---- tail /tmp/colab_run.log ---
-Saved GRPO checkpoint -> models/polaris195_awr1_c48b4_u.pt
--rw-r--r-- 1 root root 852K Dec  3 10:51 models/polaris195_awr1_c48b4_u.pt
---- [4/5] Persisting models/polaris195_awr1_c48b4_u.pt to git ---
-[rescue/independent-validation-20261116 164347bf] model(rl): persist polaris195_awr1_c48b4_u.pt from Colab Run #74 [skip ci]
- 1 file changed, 0 insertions(+), 0 deletions(-)
- create mode 100644 models/polaris195_awr1_c48b4_u.pt
-From https://github.com/jush0147/blockfish
- * [new branch]        astra/best-verified-100l -> origin/astra/best-verified-100l
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   36f5219e..164347bf  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: models/polaris195_awr1_c48b4_u.pt
---- [5/5] Fast D=3 W=4 kr=8 eval on 30001..=30020: AWR-1 vs Champion ---
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
-  [progress] 8/20 games (107.8s, 0.07 g/s)
+DONE commit=c08978f1 exit=0 finished=2026-12-03T10:56:17Z

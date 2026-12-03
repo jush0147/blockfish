@@ -1,14 +1,13 @@
 ================================================================
- Colab Run #72-GPU (MULTI-PLY VISIBLE-QUEUE BEAM D=2 & D=3 ~2-3 min!)
-   Run #71 proved 1-ply Champion suffers severe OOD covariate shift (100% topout).
-   Testing fast 100% legal p=5 visible-queue beam (D=2, D=3, W=4, kr=8):
-   1. D=2 & D=3 greedy (alpha=100% & alpha=80% BC-4) on 101..=105 & dev20
-   2. D=3 stochastic paired-seed (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%)
+ Colab Run #74-GPU (KL-ANCHORED AWR / ReST-EM ROUND 1 ~8-10 min!)
+   Off-policy-valid AWR: w = exp(A / beta), native temp=0.35, freeze_bn=True
+   Auto-adapted for 8 cores: 12 seeds x G=8 = 96 D=3 rollouts (W=4, kr=8)
+   Eval: D=3 W=4 kr=8 on 30001..=30020 (Champion Run #72: 30001..10=236.50, dev20=232.60)
    (test20 40001..=40020 STRICTLY SEALED)
-   Cores: 12 | RAM: 52Gi
-NVIDIA L4, 23034 MiB
+   Cores: 8 | RAM: 50Gi
+Tesla T4, 15360 MiB
 ================================================================
---- [0/4] Building grpo_rollout ---
+--- [0/5] Building grpo_rollout & export_polaris_bfds ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -18,7 +17,58 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded autocfg v1.0.1
+  Downloaded getrandom v0.1.15
+  Downloaded rand_chacha v0.2.2
+  Downloaded cfg-if v0.1.10
+  Downloaded num-integer v0.1.44
+  Downloaded unicode-xid v0.2.1
+  Downloaded rand_core v0.5.1
+  Downloaded rand_pcg v0.2.1
+  Downloaded thiserror-impl v1.0.22
+  Downloaded quote v1.0.7
+  Downloaded num-traits v0.2.14
+  Downloaded proc-macro2 v1.0.24
+  Downloaded ryu v1.0.5
+  Downloaded serde v1.0.118
+  Downloaded libc v0.2.119
+  Downloaded log v0.4.11
+  Downloaded serde_derive v1.0.118
+  Downloaded thiserror v1.0.22
+  Downloaded serde_json v1.0.60
+  Downloaded syn v1.0.48
+  Downloaded red_union_find v0.2.5
+  Downloaded itoa v0.4.6
+  Downloaded rand v0.7.3
+  Downloaded ppv-lite86 v0.2.10
+   Compiling proc-macro2 v1.0.24
+   Compiling unicode-xid v0.2.1
+   Compiling syn v1.0.48
+   Compiling libc v0.2.119
+   Compiling cfg-if v0.1.10
+   Compiling getrandom v0.1.15
+   Compiling autocfg v1.0.1
+   Compiling serde_derive v1.0.118
+   Compiling serde v1.0.118
+   Compiling ryu v1.0.5
+   Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
+   Compiling log v0.4.11
+   Compiling itoa v0.4.6
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+   Compiling num-traits v0.2.14
+   Compiling num-integer v0.1.44
+   Compiling quote v1.0.7
+   Compiling rand_core v0.5.1
+   Compiling rand_chacha v0.2.2
+   Compiling rand_pcg v0.2.1
+   Compiling rand v0.7.3
+   Compiling red_union_find v0.2.5
+   Compiling thiserror-impl v1.0.22
+   Compiling thiserror v1.0.22
+   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -106,29 +156,72 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 11.25s
--rw-r--r-- 1 root root 856K Dec  3 06:10 models/polaris195_m5005_resnet_c48b4_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
---- [1/4] D=2 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=1.00 threads=5 ===
-  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 4.96s (1.01 g/s)
-  seeds: [101:TOP(189,dead,ds=67), 102:TOP(241,dead,ds=80), 103:TOP(73,dead,ds=22), 104:TOP(49,dead,ds=17), 105:TOP(88,dead,ds=19)]
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=0.80 threads=5 ===
-  ok=5/5 top=0 (0.0%) | mean=268.60 min=252 max=279 nds=96.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 7.11s (0.70 g/s)
-  seeds: [101:271, 102:269, 103:279, 104:272, 105:252]
---- [2/4] D=3 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=3 w=4 kr=8 temp=0.00 alpha=1.00 threads=5 ===
-  ok=5/5 top=0 (0.0%) | mean=243.20 min=225 max=254 nds=86.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 22.87s (0.22 g/s)
-  seeds: [101:251, 102:225, 103:254, 104:241, 105:245]
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=3 w=4 kr=8 temp=0.00 alpha=0.80 threads=5 ===
-  ok=5/5 top=0 (0.0%) | mean=225.80 min=216 max=238 nds=79.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 20.61s (0.24 g/s)
-  seeds: [101:216, 102:231, 103:227, 104:238, 105:217]
---- [3/4] D=3 W=4 kr=8 Greedy (alpha=80%) on FULL dev20 (30001..=30020) ---
+warning: field `lines_remaining_before` is never read
+  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
+   |
+18 | struct Placement {
+   |        --------- field in this struct
+...
+26 |     lines_remaining_before: u16,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 20.95s
+--- [1/5] Exporting bfds_mix3 supervised anchor ---
+Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/polaris195_m5005_bfds.bin (206.2 MB) in 1.3s
+-rw-r--r-- 1 root root 197M Dec  3 10:16 /tmp/polaris195_m5005_bfds.bin
+--- [2/5] Collecting 96 paired-seed D=3 rollouts (500001..=500012 x G=8, T=0.15, a=80%) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8103
+[W1203 10:16:59.605925947 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2424307712 bytes (free: 442302464, total: 15637086208).
+  [progress] 8/96 games (109.1s, 0.07 g/s)
+  [progress] 16/96 games (226.1s, 0.07 g/s)
+  [progress] 24/96 games (334.3s, 0.07 g/s)
+  [progress] 32/96 games (451.2s, 0.07 g/s)
+  [progress] 40/96 games (563.8s, 0.07 g/s)
+  [progress] 48/96 games (675.1s, 0.07 g/s)
+  [progress] 56/96 games (777.0s, 0.07 g/s)
+  [progress] 64/96 games (888.0s, 0.07 g/s)
+  [progress] 72/96 games (989.6s, 0.07 g/s)
+  [progress] 80/96 games (1093.8s, 0.07 g/s)
+  [progress] 88/96 games (1204.6s, 0.07 g/s)
+  [progress] 96/96 games (1277.6s, 0.08 g/s)
+=== grpo_rollout seeds=500001..=500012 (n=12 x G=8 = 96 games) d=3 w=4 kr=8 temp=0.15 alpha=0.80 threads=8 ===
+  ok=96/96 top=0 (0.0%) | mean=240.29 min=209 max=274 nds=84.88 | <=175:0 <=170:0 <=165:0 <=161:0 | 1277.57s (0.08 g/s)
+  group stats (ok_seeds=12/12): best_of_8=218.83 worst_of_8=260.42 spread=41.58 (mean-best=21.46)
+  dumped BFGR0001 -> /tmp/awr_r1.bin (47.5 MB, 96 games)
+-rw-r--r-- 1 root root 46M Dec  3 10:37 /tmp/awr_r1.bin
+--- [3/5] Training Off-Policy KL-Anchored AWR ResNet -> models/polaris195_awr1_c48b4_u.pt ---
+Init GRPO from models/polaris195_m5005_resnet_c48b4_u.pt: C=48 B=4 model_temp=0.35 rollout_temp=0.35 kl_beta=0.25 anchor_w=0.5 val_w=0.0 lr=8e-05 epochs=3
+Loading /tmp/awr_r1.bin: 96 games, 23068 decisions (47.5 MB)...
+Loaded BFGR0001 in 0.12s: 96/96 ok (top=0), ok_mean=240.29, active_seed_groups=12 (skipped=0), total_moves=1,075,743, adv=[-2.09, 2.31]
+Mode=awr (awr_beta=1.0, pos_only=False) | Active decisions: 23,068 / 23,068
+Loading /tmp/polaris195_m5005_bfds.bin: 428 games, 101033 decisions (206.2 MB raw)...
+Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
+Init Polaris-val: val_ce=0.8103 top1=73.81% top3=93.70% vmae=2.44
+Step-0 parity check (mode=awr, freeze_bn=True, T=0.35): max|ratio-1|=0.000000, mean_kl=-0.000000
+Ep 01/3 | pg=+1.0706 kl=0.0229 val=0.000 an=0.8956 clip=0.0% | val_ce=0.8042 top1=74.65% top3=93.93% vmae=2.40 (280.8s)
+Ep 02/3 | pg=+1.0448 kl=0.0327 val=0.000 an=0.8836 clip=0.0% | val_ce=0.8018 top1=74.88% top3=93.93% vmae=2.39 (561.0s)
+Ep 03/3 | pg=+1.0388 kl=0.0324 val=0.000 an=0.8711 clip=0.0% | val_ce=0.8006 top1=74.98% top3=94.02% vmae=2.38 (841.3s)
+Saved GRPO checkpoint -> models/polaris195_awr1_c48b4_u.pt
+-rw-r--r-- 1 root root 852K Dec  3 10:51 models/polaris195_awr1_c48b4_u.pt
+--- [4/5] Persisting models/polaris195_awr1_c48b4_u.pt to git ---
+[rescue/independent-validation-20261116 164347bf] model(rl): persist polaris195_awr1_c48b4_u.pt from Colab Run #74 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris195_awr1_c48b4_u.pt
+From https://github.com/jush0147/blockfish
+ * [new branch]        astra/best-verified-100l -> origin/astra/best-verified-100l
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   36f5219e..164347bf  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: models/polaris195_awr1_c48b4_u.pt
+--- [5/5] Fast D=3 W=4 kr=8 eval on 30001..=30020: AWR-1 vs Champion ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
+  [progress] 8/20 games (107.8s, 0.07 g/s)
+  [progress] 16/20 games (210.6s, 0.08 g/s)
+  [progress] 20/20 games (256.3s, 0.08 g/s)
 === grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) d=3 w=4 kr=8 temp=0.00 alpha=0.80 threads=8 ===
-  ok=20/20 top=0 (0.0%) | mean=232.60 min=209 max=256 nds=81.75 | <=175:0 <=170:0 <=165:0 <=161:0 | 85.06s (0.24 g/s)
-  seeds: [30001:218, 30002:256, 30003:246, 30004:252, 30005:239, 30006:209, 30007:229, 30008:240, 30009:234, 30010:246, 30011:218, 30012:228, 30013:223, 30014:238, 30015:240, 30016:217, 30017:213, 30018:222, 30019:251, 30020:233]
---- [4/4] D=3 W=4 kr=8 Paired-Seed Stochastic (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%) ---
-=== grpo_rollout seeds=500001..=500008 (n=8 x G=8 = 64 games) d=3 w=4 kr=8 temp=0.35 alpha=0.80 threads=8 ===
-  ok=62/64 top=2 (3.1%) | mean=285.53 min=235 max=341 nds=103.06 | <=175:0 <=170:0 <=165:0 <=161:0 | 340.72s (0.19 g/s)
-  group stats (ok_seeds=8/8): best_of_8=255.38 worst_of_8=318.12 spread=62.75 (mean-best=30.16)
-=== Colab Run #72-GPU COMPLETE ===
+  ok=20/20 top=0 (0.0%) | mean=233.00 min=220 max=245 nds=82.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 256.29s (0.08 g/s)
+  seeds: [30001:231, 30002:237, 30003:220, 30004:236, 30005:245, 30006:241, 30007:232, 30008:232, 30009:230, 30010:243, 30011:222, 30012:237, 30013:244, 30014:238, 30015:231, 30016:236, 30017:227, 30018:229, 30019:228, 30020:221]
+=== Colab Run #74-GPU COMPLETE ===
