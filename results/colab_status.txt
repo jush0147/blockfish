@@ -1,7 +1,5 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:21:48Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:23:50Z cores=8
 --- tail /tmp/colab_run.log ---
-26 |     lines_remaining_before: u16,
-   |     ^^^^^^^^^^^^^^^^^^^^^^
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
@@ -15,3 +13,5 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) 
 [W1203 10:16:59.605925947 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2424307712 bytes (free: 442302464, total: 15637086208).
   [progress] 8/96 games (109.1s, 0.07 g/s)
   [progress] 16/96 games (226.1s, 0.07 g/s)
+  [progress] 24/96 games (334.3s, 0.07 g/s)
+  [progress] 32/96 games (451.2s, 0.07 g/s)
