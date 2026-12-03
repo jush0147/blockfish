@@ -1,4 +1,4 @@
-RUNNING commit=7f4eda61 heartbeat=2026-12-03T05:10:15Z cores=12
+RUNNING commit=7f4eda61 heartbeat=2026-12-03T05:12:18Z cores=12
 --- tail /tmp/colab_run.log ---
      |
 1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
