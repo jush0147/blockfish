@@ -1,4 +1,4 @@
-RUNNING commit=4a107a1f heartbeat=2026-12-03T23:04:30Z cores=8
+RUNNING commit=4a107a1f heartbeat=2026-12-03T23:06:33Z cores=8
 --- tail /tmp/colab_run.log ---
 --- [2/3] Training Polaris784 C=48 B=4 (batch=128, lr=2.5e-3, epochs=6) ---
 Device: cuda | amp_dtype=torch.float16 | order_blind=False
