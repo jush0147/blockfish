@@ -1,6 +1,5 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:52:30Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:54:33Z cores=8
 --- tail /tmp/colab_run.log ---
-Ep 03/3 | pg=+1.0388 kl=0.0324 val=0.000 an=0.8711 clip=0.0% | val_ce=0.8006 top1=74.98% top3=94.02% vmae=2.38 (841.3s)
 Saved GRPO checkpoint -> models/polaris195_awr1_c48b4_u.pt
 -rw-r--r-- 1 root root 852K Dec  3 10:51 models/polaris195_awr1_c48b4_u.pt
 --- [4/5] Persisting models/polaris195_awr1_c48b4_u.pt to git ---
@@ -15,3 +14,4 @@ To https://github.com/jush0147/blockfish.git
 GIT_PUSH_OK: models/polaris195_awr1_c48b4_u.pt
 --- [5/5] Fast D=3 W=4 kr=8 eval on 30001..=30020: AWR-1 vs Champion ---
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) | C=48 B=4 val_ce=0.8006
+  [progress] 8/20 games (107.8s, 0.07 g/s)
