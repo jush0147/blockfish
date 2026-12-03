@@ -1,4 +1,4 @@
-RUNNING commit=4a107a1f heartbeat=2026-12-03T23:16:47Z cores=8
+RUNNING commit=4a107a1f heartbeat=2026-12-03T23:18:49Z cores=8
 --- tail /tmp/colab_run.log ---
 GPU: Tesla T4
 Loading /tmp/polaris784_m5005_bfds.bin: 1017 games, 168936 decisions (343.7 MB raw)...
