@@ -1,9 +1,5 @@
-RUNNING commit=ae00ef6c heartbeat=2026-12-03T06:17:30Z cores=12
+RUNNING commit=ae00ef6c heartbeat=2026-12-03T06:19:33Z cores=12
 --- tail /tmp/colab_run.log ---
---- [1/4] D=2 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=1.00 threads=5 ===
-  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 4.96s (1.01 g/s)
-  seeds: [101:TOP(189,dead,ds=67), 102:TOP(241,dead,ds=80), 103:TOP(73,dead,ds=22), 104:TOP(49,dead,ds=17), 105:TOP(88,dead,ds=19)]
 === grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=0.80 threads=5 ===
   ok=5/5 top=0 (0.0%) | mean=268.60 min=252 max=279 nds=96.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 7.11s (0.70 g/s)
   seeds: [101:271, 102:269, 103:279, 104:272, 105:252]
@@ -15,3 +11,7 @@ RUNNING commit=ae00ef6c heartbeat=2026-12-03T06:17:30Z cores=12
   ok=5/5 top=0 (0.0%) | mean=225.80 min=216 max=238 nds=79.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 20.61s (0.24 g/s)
   seeds: [101:216, 102:231, 103:227, 104:238, 105:217]
 --- [3/4] D=3 W=4 kr=8 Greedy (alpha=80%) on FULL dev20 (30001..=30020) ---
+=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) d=3 w=4 kr=8 temp=0.00 alpha=0.80 threads=8 ===
+  ok=20/20 top=0 (0.0%) | mean=232.60 min=209 max=256 nds=81.75 | <=175:0 <=170:0 <=165:0 <=161:0 | 85.06s (0.24 g/s)
+  seeds: [30001:218, 30002:256, 30003:246, 30004:252, 30005:239, 30006:209, 30007:229, 30008:240, 30009:234, 30010:246, 30011:218, 30012:228, 30013:223, 30014:238, 30015:240, 30016:217, 30017:213, 30018:222, 30019:251, 30020:233]
+--- [4/4] D=3 W=4 kr=8 Paired-Seed Stochastic (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%) ---
