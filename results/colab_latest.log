@@ -1,8 +1,9 @@
 ================================================================
- Colab Run #71-GPU (FP32 T4 FIX + TOP_REASON DIAGNOSTIC ~1 min!)
-   1. Fix resnet_eval_server.py: use float32 (not float16) when bf16 unsupported
-   2. Add over20 penalty + --debug-steps 5 + top_reason diagnostics in grpo_rollout
-   3. Re-test 1-ply Greedy (alpha=100%, alpha=80%) & paired-seed G=8 rollouts
+ Colab Run #72-GPU (MULTI-PLY VISIBLE-QUEUE BEAM D=2 & D=3 ~2-3 min!)
+   Run #71 proved 1-ply Champion suffers severe OOD covariate shift (100% topout).
+   Testing fast 100% legal p=5 visible-queue beam (D=2, D=3, W=4, kr=8):
+   1. D=2 & D=3 greedy (alpha=100% & alpha=80% BC-4) on 101..=105 & dev20
+   2. D=3 stochastic paired-seed (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%)
    (test20 40001..=40020 STRICTLY SEALED)
    Cores: 12 | RAM: 52Gi
 NVIDIA L4, 23034 MiB
@@ -17,58 +18,7 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
-    Updating crates.io index
- Downloading crates ...
-  Downloaded autocfg v1.0.1
-  Downloaded cfg-if v0.1.10
-  Downloaded num-integer v0.1.44
-  Downloaded thiserror-impl v1.0.22
-  Downloaded thiserror v1.0.22
-  Downloaded proc-macro2 v1.0.24
-  Downloaded rand_pcg v0.2.1
-  Downloaded serde_derive v1.0.118
-  Downloaded quote v1.0.7
-  Downloaded num-traits v0.2.14
-  Downloaded rand_core v0.5.1
-  Downloaded serde_json v1.0.60
-  Downloaded red_union_find v0.2.5
-  Downloaded itoa v0.4.6
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded log v0.4.11
-  Downloaded getrandom v0.1.15
-  Downloaded ryu v1.0.5
-  Downloaded serde v1.0.118
-  Downloaded unicode-xid v0.2.1
-  Downloaded rand v0.7.3
-  Downloaded rand_chacha v0.2.2
-  Downloaded syn v1.0.48
-  Downloaded libc v0.2.119
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
-   Compiling syn v1.0.48
-   Compiling cfg-if v0.1.10
-   Compiling getrandom v0.1.15
-   Compiling autocfg v1.0.1
-   Compiling serde_derive v1.0.118
-   Compiling serde v1.0.118
-   Compiling ryu v1.0.5
-   Compiling serde_json v1.0.60
-   Compiling ppv-lite86 v0.2.10
-   Compiling itoa v0.4.6
-   Compiling log v0.4.11
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -156,32 +106,29 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 19.67s
+    Finished `release` profile [optimized] target(s) in 11.25s
 -rw-r--r-- 1 root root 856K Dec  3 06:10 models/polaris195_m5005_resnet_c48b4_u.pt
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
---- [1/4] 1-ply Greedy Pure Champion (alpha=100%, fp32/bf16) on 101..=105 & dev20 ---
-  [dbg s=101 step=0] n=34 b0.rows=9 g=9 rem_g=100 val=[176.29,181.25] nan=0 pick=3 s=176.29
-  [dbg s=101 step=1] n=34 b0.rows=10 g=8 rem_g=99 val=[173.95,180.97] nan=0 pick=0 s=173.95
-  [dbg s=101 step=2] n=26 b0.rows=9 g=7 rem_g=98 val=[173.20,178.82] nan=0 pick=25 s=173.20
-  [dbg s=101 step=3] n=51 b0.rows=11 g=9 rem_g=98 val=[173.14,177.70] nan=0 pick=27 s=173.14
-  [dbg s=101 step=4] n=51 b0.rows=12 g=9 rem_g=98 val=[173.61,179.95] nan=0 pick=14 s=173.61
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) temp=0.00 alpha=1.00 threads=5 ===
-  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 1.11s (4.52 g/s)
-  seeds: [101:TOP(40,dead,ds=9), 102:TOP(28,dead,ds=4), 103:TOP(121,dead,ds=37), 104:TOP(74,dead,ds=15), 105:TOP(27,dead,ds=8)]
-=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) temp=0.00 alpha=1.00 threads=8 ===
-  ok=0/20 top=20 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 2.68s (7.46 g/s)
-  seeds: [30001:TOP(73,dead,ds=12), 30002:TOP(230,dead,ds=48), 30003:TOP(38,dead,ds=7), 30004:TOP(23,dead,ds=4), 30005:TOP(30,dead,ds=7), 30006:TOP(34,dead,ds=9), 30007:TOP(49,dead,ds=10), 30008:TOP(54,dead,ds=11), 30009:TOP(74,dead,ds=18), 30010:TOP(97,dead,ds=26), 30011:TOP(61,dead,ds=11), 30012:TOP(91,dead,ds=13), 30013:TOP(33,dead,ds=5), 30014:TOP(172,dead,ds=48), 30015:TOP(70,dead,ds=22), 30016:TOP(65,dead,ds=13), 30017:TOP(116,dead,ds=29), 30018:TOP(26,dead,ds=3), 30019:TOP(42,dead,ds=11), 30020:TOP(105,dead,ds=25)]
---- [2/4] 1-ply Greedy Blended Champion (alpha=80% + 20% BC-4) on 101..=105 & dev20 ---
-=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) temp=0.00 alpha=0.80 threads=5 ===
-  ok=1/5 top=4 (80.0%) | mean=346.00 min=346 max=346 nds=127.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 3.92s (1.27 g/s)
-  seeds: [101:346, 102:TOP(350,max_pcs,ds=95), 103:TOP(350,max_pcs,ds=92), 104:TOP(350,max_pcs,ds=46), 105:TOP(121,dead,ds=29)]
-=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) temp=0.00 alpha=0.80 threads=8 ===
-  ok=5/20 top=15 (75.0%) | mean=334.40 min=317 max=350 nds=122.60 | <=175:0 <=170:0 <=165:0 <=161:0 | 11.51s (1.74 g/s)
-  seeds: [30001:TOP(350,max_pcs,ds=56), 30002:TOP(165,dead,ds=46), 30003:TOP(121,dead,ds=23), 30004:TOP(350,max_pcs,ds=78), 30005:TOP(350,max_pcs,ds=81), 30006:TOP(350,max_pcs,ds=67), 30007:317, 30008:330, 30009:TOP(350,max_pcs,ds=75), 30010:TOP(350,max_pcs,ds=85), 30011:TOP(350,max_pcs,ds=88), 30012:TOP(350,max_pcs,ds=91), 30013:350, 30014:TOP(350,max_pcs,ds=91), 30015:331, 30016:344, 30017:TOP(350,max_pcs,ds=88), 30018:TOP(253,dead,ds=61), 30019:TOP(350,max_pcs,ds=77), 30020:TOP(350,max_pcs,ds=81)]
---- [3/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.20, alpha=100%) ---
-=== grpo_rollout seeds=500001..=500016 (n=16 x G=8 = 128 games) temp=0.20 alpha=1.00 threads=8 ===
-  ok=0/128 top=128 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 9.40s (13.61 g/s)
---- [4/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.35, alpha=100%) ---
-=== grpo_rollout seeds=500001..=500016 (n=16 x G=8 = 128 games) temp=0.35 alpha=1.00 threads=8 ===
-  ok=0/128 top=128 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 6.52s (19.64 g/s)
-=== Colab Run #71-GPU COMPLETE ===
+--- [1/4] D=2 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=1.00 threads=5 ===
+  ok=0/5 top=5 (100.0%) | mean=0.00 min=0 max=0 nds=0.00 | <=175:0 <=170:0 <=165:0 <=161:0 | 4.96s (1.01 g/s)
+  seeds: [101:TOP(189,dead,ds=67), 102:TOP(241,dead,ds=80), 103:TOP(73,dead,ds=22), 104:TOP(49,dead,ds=17), 105:TOP(88,dead,ds=19)]
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=2 w=4 kr=8 temp=0.00 alpha=0.80 threads=5 ===
+  ok=5/5 top=0 (0.0%) | mean=268.60 min=252 max=279 nds=96.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 7.11s (0.70 g/s)
+  seeds: [101:271, 102:269, 103:279, 104:272, 105:252]
+--- [2/4] D=3 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=3 w=4 kr=8 temp=0.00 alpha=1.00 threads=5 ===
+  ok=5/5 top=0 (0.0%) | mean=243.20 min=225 max=254 nds=86.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 22.87s (0.22 g/s)
+  seeds: [101:251, 102:225, 103:254, 104:241, 105:245]
+=== grpo_rollout seeds=101..=105 (n=5 x G=1 = 5 games) d=3 w=4 kr=8 temp=0.00 alpha=0.80 threads=5 ===
+  ok=5/5 top=0 (0.0%) | mean=225.80 min=216 max=238 nds=79.20 | <=175:0 <=170:0 <=165:0 <=161:0 | 20.61s (0.24 g/s)
+  seeds: [101:216, 102:231, 103:227, 104:238, 105:217]
+--- [3/4] D=3 W=4 kr=8 Greedy (alpha=80%) on FULL dev20 (30001..=30020) ---
+=== grpo_rollout seeds=30001..=30020 (n=20 x G=1 = 20 games) d=3 w=4 kr=8 temp=0.00 alpha=0.80 threads=8 ===
+  ok=20/20 top=0 (0.0%) | mean=232.60 min=209 max=256 nds=81.75 | <=175:0 <=170:0 <=165:0 <=161:0 | 85.06s (0.24 g/s)
+  seeds: [30001:218, 30002:256, 30003:246, 30004:252, 30005:239, 30006:209, 30007:229, 30008:240, 30009:234, 30010:246, 30011:218, 30012:228, 30013:223, 30014:238, 30015:240, 30016:217, 30017:213, 30018:222, 30019:251, 30020:233]
+--- [4/4] D=3 W=4 kr=8 Paired-Seed Stochastic (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%) ---
+=== grpo_rollout seeds=500001..=500008 (n=8 x G=8 = 64 games) d=3 w=4 kr=8 temp=0.35 alpha=0.80 threads=8 ===
+  ok=62/64 top=2 (3.1%) | mean=285.53 min=235 max=341 nds=103.06 | <=175:0 <=170:0 <=165:0 <=161:0 | 340.72s (0.19 g/s)
+  group stats (ok_seeds=8/8): best_of_8=255.38 worst_of_8=318.12 spread=62.75 (mean-best=30.16)
+=== Colab Run #72-GPU COMPLETE ===
