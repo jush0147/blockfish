@@ -164,6 +164,8 @@ struct GameResult {
     group_id: usize,
     pcs: usize,
     nds: usize,
+    ds_total: usize,
+    #[allow(dead_code)]
     zero_ds: usize,
     topout: bool,
     decs: Vec<RecordedDec>,
@@ -350,9 +352,7 @@ fn play_one_game(
         inputs.pop();
         stacker.run(inputs);
         let (lines_cleared, ds) = stacker.hard_drop();
-        if lines_cleared > 0 && ds == 0 {
-            nds += lines_cleared;
-        }
+        nds += lines_cleared.saturating_sub(ds);
         if ds == 0 {
             zero_ds += 1;
         }
@@ -369,6 +369,7 @@ fn play_one_game(
         group_id,
         pcs: pieces,
         nds,
+        ds_total,
         zero_ds,
         topout,
         decs,
@@ -385,14 +386,19 @@ fn write_bfgr0001(path: &str, games: &[GameResult]) {
 
     for g in games {
         // Game header: 16 bytes
-        // seed: u32, group_id: u16, final_pcs: u16, final_nds: u16, n_decs: u16, topout: u8, pad: [u8; 3]
+        // seed: u32, group_id: u16, final_pcs: u16, final_nds: u16, n_decs: u16, topout: u8, ds_total: u8, pad: [u8; 2]
         w.write_all(&(g.seed as u32).to_le_bytes()).unwrap();
         w.write_all(&(g.group_id as u16).to_le_bytes()).unwrap();
         w.write_all(&(g.pcs as u16).to_le_bytes()).unwrap();
         w.write_all(&(g.nds as u16).to_le_bytes()).unwrap();
         w.write_all(&(g.decs.len() as u16).to_le_bytes()).unwrap();
-        w.write_all(&[if g.topout { 1u8 } else { 0u8 }, 0, 0, 0])
-            .unwrap();
+        w.write_all(&[
+            if g.topout { 1u8 } else { 0u8 },
+            g.ds_total.min(100) as u8,
+            0,
+            0,
+        ])
+        .unwrap();
 
         for d in &g.decs {
             // Dec header: 8 bytes
