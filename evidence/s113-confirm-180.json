@@ -1,0 +1,13 @@
+{
+  "seed": 10413129,
+  "arm": "s113-record",
+  "status": "complete",
+  "cpu": 11.549957000000001,
+  "proof": "Verified 180 pieces, 100 garbage rows, seed 10413129",
+  "pieces": 180,
+  "dug": 100,
+  "nodes": 5760000,
+  "trace_sha256": "c821540a1db5cfc93bb6ad6abc9dd0fe664650b43e56e26b0938d2df8a24a334",
+  "original_receipt_sha256": "4c80eb5517602e76105251f7f1040f38c4799e876dd679ad28e85791eaa7911d",
+  "ai_config": "32/5,10,10,10"
+}

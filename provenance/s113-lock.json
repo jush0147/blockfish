@@ -1,0 +1,26 @@
+{
+  "design": {
+    "first": 10413000,
+    "batches": [
+      64,
+      128
+    ],
+    "budget": 32000,
+    "cpu_cap": 42,
+    "pace": []
+  },
+  "arms": [
+    "learned-robust",
+    "s113-record"
+  ],
+  "parent": "e4dc74b498584750faf2bd9f34965cc39262c132821808bf4bc88c035f86d400",
+  "files": {
+    "research/results/s113-build.json": "edd2b64f627de70aa7935d009bab38699f635162d1be977696fcbede7c536767",
+    "research/s113-design.json": "8c36da2cdd0af58db74ea536628efd3c35a6b6819fd6db13bb779640f26e2296",
+    "research/record_trials.py": "46448c3dbea570616c41e01dc43baa3e5ec5420e8608f0aa074d22ee712bdb2f",
+    "research/S113_PROTOCOL.md": "14f14c4297c5981a5ba57a43b29823f8509095af2dd067c1609dc1895489461d",
+    "research/bin/measure": "bfa3877876fcd0b0ace27f131ad1c8204f09b7ae809e4fc1d9511bf552a30917",
+    "research/bin/learned-fast": "824eca4f6675630f072c062e3ec72e6a8aa3d1ba935c147b64960bda1c98c2c3",
+    "research/bin/s71-tape": "a1f67b2fc6319551c0e8b846f084862188df4c19002a5467be5e3ce3dca6c36c"
+  }
+}

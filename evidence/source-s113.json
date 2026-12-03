@@ -1,0 +1,45 @@
+{
+  "source_archive_sha256": "b8b071a9bf6637c501bac66156dbf96dd2bd856fd1d04c40db5081531183894c",
+  "compiled_inputs_and_manifests": {
+    "Cargo.lock": "e6ec793e969311aee798b5ed14cea6e3f96ac33233f6c8051e09d5c4521d8e3f",
+    "Cargo.toml": "28910b0d3af22cb5e8228bb71bde54754c735a3582ecc4b338fbb4d5f3cbb2f8",
+    "block-stacker/Cargo.toml": "cd7214799b02955f5e36367736684589060282a9aaf8ebe832c4f162723942c5",
+    "block-stacker/src/lib.rs": "362eb4488fd30993f1866b6a4e93cf5f002126d665a47cb1981422a130fa76db",
+    "block-stacker/src/random.rs": "d2b7ff98dd06f2efa815bd239f647a9980321712ce0ef922d96f7a75a786b2f9",
+    "block-stacker/src/ruleset.rs": "f2ede1b9a541ce96cf9a2cb00b101eda4101d6a3d1aa30d2703c53b3be01ed5d",
+    "block-stacker/src/stacker.rs": "8a1858fd687a644f672b857c98cc57f234afb0c87c951563d28767d5ea7d8333",
+    "blockfish-client/Cargo.toml": "684c45752023b80b90bb4279c3cc5da045f3ac5403ef6f129aa6c732aa4b4502",
+    "blockfish-engine/build.rs": "fa89b0bd4afb2efe1c8ce01b7ab1a73cc84f2d382c64e63bb069808838961193",
+    "blockfish-engine/src/ai/analysis.rs": "f6cce49fcbe95be96211d4f8d8c39facef89e67eeb39aed6c971b19da409c956",
+    "blockfish-engine/src/ai/b_star.rs": "a240e9973e4ceab4844c2e4f1c87785ebf64a6e082a11c6129d0bb2906426055",
+    "blockfish-engine/src/ai/bag_observer.rs": "4014d36a74e0f86d502458fe7b2eaaa8b83bb530c01316c958e2dfa3d0570fd3",
+    "blockfish-engine/src/ai/eval.rs": "860347ba3609d3b2fdc88f121e6cebde8ec6d246c1228b3589088eaa2154d585",
+    "blockfish-engine/src/ai/learned_weights.rs": "c54f0791be54af635aeb1d3d0550e4c19716cb9f4a35a7f9790cac6e8682301c",
+    "blockfish-engine/src/ai/mod.rs": "1ffe52bc2d04c8cb78ecd662e244dfce65c5fc775a93bf1180f1fdfe1af39ce3",
+    "blockfish-engine/src/ai/robust_backup.rs": "d7a91d56e3668be640cd7789f71b14a87f954001127abffff5c6e60df8cfe354",
+    "blockfish-engine/src/ai/state.rs": "9c5f8a28081eaf61dbfc257b254017ad1a273ac7e23f4d9278431229db5f3583",
+    "blockfish-engine/src/ai/value_features.rs": "a39ebe40ec8b5308f2385e7eb376fb5231f10d6035bdd436d4c0059235b7a6ba",
+    "blockfish-engine/src/bin/race.rs": "e9689ca388d581a0902bd9e5264ee3536299876c8f407150139065b03580d5e2",
+    "blockfish-engine/src/common.rs": "bb5f996708d52845d6d755a64b9c231595a1e3667d0134792b82b62d4e4cafa6",
+    "blockfish-engine/src/config.rs": "342cadca07ae93afbc3163f0d1e7b48b250f5100a9c8b421ff544dcb93388a00",
+    "blockfish-engine/src/finesse.rs": "4dabf0f67527d70443185049a5f45797289d7b427095963a27041da9f969bc70",
+    "blockfish-engine/src/lib.rs": "eed788a11bfd7bdf36b04709d428b6cbb2ef15194a275e072b5ee964facd3174",
+    "blockfish-engine/src/matrix.rs": "341a663254daf86a35a0acbb6ee01a47f6853a37c8ec1aae83d0e291f4da6328",
+    "blockfish-engine/src/place.rs": "e17e8dc8d2a2cc1bab37242a8ea6813d6c5438d1dd1686bf1482039202287790",
+    "blockfish-engine/src/shape.rs": "19dd8ac96d5f698129195a33bbdcf1b44a520260bac36ca36132584686f5a919",
+    "blockfish-engine/src/stacker_util.rs": "fbc592ae748329a5ec01b3e426cdbca92807e95bfa072a3967c9ed66397c91c8",
+    "support/guideline.json": "b196f65f0a1a748f2194c9b36a7006259a1cb0fa6ee5321f1fb9ef6197115c5e",
+    "support/test/srs-shape-table.json": "5511d71ce8a39d4523f98f9ac6e12cea27db634cf5b2f25db6f77f89934fcec9",
+    "support/version": "65436035f14a3892b17e5457c95efd0d850da79a4552ea078632a5e08676e3f3"
+  },
+  "packaging_only": {
+    "blockfish-engine/Cargo.toml": {
+      "original_sha256": "bd7fcb32499af31c603020f2878ec5b91ee3feff6352811e0238c220d40d3088",
+      "packaged_sha256": "cb8efa7b80a6b7a4e539fd0e9c4b40f05b11d3dc709a14521b03a0e265fd5ce3"
+    },
+    "blockfish-client/src/main.rs": {
+      "original_sha256": "729501807e1577a3628f1ed7294702953e6041022732b06901edf0980de21e62",
+      "packaged_sha256": "12e5ab67ac03d67ee748a0a937129f742248cb1d828f054b337b6c61e35e9b45"
+    }
+  }
+}

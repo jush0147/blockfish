@@ -1,0 +1,135 @@
+--- a/blockfish-engine/src/ai/state.rs
++++ b/blockfish-engine/src/ai/state.rs
+@@ -20,6 +20,7 @@
+     pub(super) garbage_rows: u16,
+     matrix: BasicMatrix,
+     queue_rev: Vec<Color>,
++    tail_pair: Option<[Color;2]>,
+     has_held: bool,
+     reached_goal: bool,
+     final_goal: bool,
+@@ -28,6 +29,9 @@
+ }
+ 
+ impl State {
++    pub(super) fn with_pair(mut self,pair:Option<[Color;2]>)->Self {
++        self.tail_pair=if self.has_held{pair}else{None};self
++    }
+     #[cfg(any(feature = "deep-garbage-price", feature = "shaft-origin-probe"))]
+     pub(super) fn with_garbage_rows(mut self, rows: u16) -> Self {
+         assert!(rows <= self.matrix.rows());
+@@ -216,6 +220,13 @@
+         let pos = if self.has_held == hold { 1 } else { 2 };
+         self.queue_rev.remove(self.queue_rev.len() - pos);
+         self.has_held |= hold;
++        if self.queue_rev.is_empty() {
++            if let Some([a,b])=self.tail_pair.take(){
++                // After banking the first unknown, either A or B can be played.
++                debug_assert!(hold && self.has_held);
++                self.queue_rev.extend([b,a].iter().copied());
++            }
++        }
+     }
+ }
+ 
+@@ -242,6 +253,7 @@
+             #[cfg(feature = "shaft-arrival")]
+             shaft_adjustment: 0,
+             queue_rev,
++            tail_pair:None,
+             has_held,
+             reached_goal: false,
+             final_goal: true,
+@@ -395,3 +407,30 @@
+         assert!(saw_clear);
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn two_orders_share_every_extended_shape_path(){
++    use super::Snapshot;
++    let q:Vec<_>="LTJIOS".chars().map(Color::n).collect();
++    let a=Color::n('S');let b=Color::n('Z');let h0=Color::n('T');
++    for swap in [false,true].iter().copied(){
++        let real_pair=if swap{[b,a]}else{[a,b]};
++        for mask in 0..64{
++            for eighth_hold in [false,true].iter().copied(){
++                let mut state=State::from(Snapshot{matrix:BasicMatrix::with_cols(10),hold:Some(h0),queue:q.clone()}).with_pair(Some([a,b]));
++                let mut held=h0;
++                let actual=q.iter().copied().chain(real_pair.iter().copied()).chain(std::iter::once(h0));
++                for (j,current) in actual.enumerate(){
++                    let code=if j<6{mask&(1<<j)!=0}else if j==7{eighth_hold}else{true};
++                    let (now,reserve)=state.next();let target=if code{reserve}else{now}.unwrap();
++                    let real_hold=if j==7{current!=target}else{code};
++                    let placed=if real_hold{let out=held;held=current;out}else{current};
++                    assert_eq!(placed,target);
++                    state.pop(code);
++                }
++                assert!(state.is_terminal());
++            }
++        }
++    }
++}
+--- a/blockfish-engine/src/ai/mod.rs
++++ b/blockfish-engine/src/ai/mod.rs
+@@ -125,6 +125,11 @@
+ }
+ 
+ impl AI {
++    pub fn analyze_two_orders(&mut self,s:Snapshot,pair:Option<[Color;2]>)->Analysis {
++        analysis::spawn(self.shape_table.clone(),self.config.clone(),state::State::from(s).with_pair(pair),
++                         self.all_tx.take(),None)
++    }
++
+     /// Solve a fully visible remaining garbage prefix using only known pieces.
+     /// The caller must ensure no more garbage will be generated during the plan.
+     #[cfg(feature = "endgame-solver")]
+--- a/blockfish-engine/src/bin/race.rs
++++ b/blockfish-engine/src/bin/race.rs
+@@ -403,10 +403,12 @@
+         #[cfg(feature = "shaft-arrival")]
+         let mut analysis = self.ai.analyze_with_arrival(snapshot, &self.bag, self.move_limit);
+         #[cfg(not(any(feature = "shaft-arrival", feature = "finish-value", feature = "race-goal",feature="reveal-boundary", feature="deep-garbage-price")))]
+-        let mut analysis = match self.move_limit {
+-            Some(limit) => self.ai.analyze_for(snapshot, limit),
+-            None => self.ai.analyze(snapshot),
+-        };
++        let pair={
++            let left:Vec<blockfish::Color>="IJLOSTZ".chars().enumerate().filter(|(i,_)|self.bag.remaining_mask()&(1<<i)!=0)
++                .map(|(_,c)|c.try_into().unwrap()).collect();
++            if self.bag.valid() && snapshot.hold.is_some() && left.len()==2 {Some([left[0],left[1]])}else{None}
++        };
++        let mut analysis=self.ai.analyze_two_orders(snapshot,pair);
+         #[cfg(feature = "root-rerank")]
+         {
+             self.ai.config_mut().search_limit = full_budget;
+@@ -483,6 +485,10 @@
+                 endgame_plan_pieces: 0,
+             });
+         }
++        if let Some(colors)=pair{
++            eprintln!("S113 {}",serde_json::json!({"step":self.pc(),"pair":colors.iter().map(|c|c.as_char()).collect::<String>(),
++                "plan":analysis.suggestion(move_id,9).inputs}));
++        }
+         let mut inputs = analysis.suggestion(move_id, 1).inputs;
+         assert_eq!(inputs.pop(), Some(blockfish::Input::HD));
+         inputs
+@@ -655,6 +661,17 @@
+ }
+ 
+ fn main() {
++    if std::env::args().nth(1).as_deref()==Some("--orders-probe"){
++        use blockfish::{BasicMatrix,Color,ai::Snapshot};
++        let (cells,queue,held,pair):(Vec<(u16,u16)>,String,char,String)=serde_json::from_reader(std::io::stdin()).unwrap();
++        let mut matrix=BasicMatrix::with_cols(10);for c in cells{matrix.set(c);}
++        let p:Vec<Color>=pair.chars().map(|c|c.try_into().unwrap()).collect();
++        let mut ai=AI::new("32/5,10,10,10".parse().unwrap());
++        let mut a=ai.analyze_two_orders(Snapshot{matrix,queue:queue.chars().map(|c|c.try_into().unwrap()).collect(),hold:Some(held.try_into().unwrap())},
++                      if p.is_empty(){None}else{Some([p[0],p[1]])});
++        a.wait();let id=a.all_moves().min_by(|x,y|a.cmp(*x,*y)).unwrap();
++        println!("{}",serde_json::json!({"plan":a.suggestion(id,9).inputs,"nodes":a.stats().unwrap().generated_nodes}));return;
++    }
+     let args = argh::from_env::<Args>();
+     #[cfg(feature = "public-rollout")]
+     if let Some(path)=&args.world_audit {

@@ -1,0 +1,8 @@
+{
+  "research/results/s53-measured-source.tar.gz": "b8b071a9bf6637c501bac66156dbf96dd2bd856fd1d04c40db5081531183894c",
+  "research/bin/s113-record": "f2d36083f7515ad7ac58e4182adbd249b61c76f594dda681b31a279d063be290",
+  "research/s113-orders.patch": "5890b357d426d66f5bdc4122b7d68fa0953631b5afa820ba999263adea4d1ffc",
+  "research/S113_PROTOCOL.md": "14f14c4297c5981a5ba57a43b29823f8509095af2dd067c1609dc1895489461d",
+  "research/build_record.py": "f9e4ae00a70e8c76db3c482281cefa3033112b27641faa2f68763780907e5fb2",
+  "research/bin/learned-robust": "c9516ea2d6c77029a2de192627c541002fb3f2046ab681bf1410a70f3205aa50"
+}

@@ -1,0 +1,84 @@
+{
+  "pairs": 64,
+  "cpu": [
+    821.773604,
+    792.89157
+  ],
+  "cpu_ratio": 0.9648540256593591,
+  "cpu_prefix": [
+    {
+      "starts": 61,
+      "cpu": 782.4090430000001,
+      "complete": 61,
+      "hits": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "starts": 64,
+      "cpu": 792.89157,
+      "complete": 64,
+      "hits": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "minima": [
+    [
+      181,
+      10413015
+    ],
+    [
+      178,
+      10413043
+    ]
+  ],
+  "complete": [
+    64,
+    64
+  ],
+  "means": [
+    197.703125,
+    197.34375
+  ],
+  "tails": {
+    "161": {
+      "hits": [
+        0,
+        0
+      ],
+      "both": 0,
+      "control_only": 0,
+      "candidate_only": 0,
+      "discordant": 0,
+      "mcnemar_two_sided": null
+    },
+    "175": {
+      "hits": [
+        0,
+        0
+      ],
+      "both": 0,
+      "control_only": 0,
+      "candidate_only": 0,
+      "discordant": 0,
+      "mcnemar_two_sided": null
+    },
+    "180": {
+      "hits": [
+        0,
+        1
+      ],
+      "both": 0,
+      "control_only": 0,
+      "candidate_only": 1,
+      "discordant": 1,
+      "mcnemar_two_sided": 1.0
+    }
+  },
+  "extend": true
+}

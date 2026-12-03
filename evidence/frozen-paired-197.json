@@ -1,0 +1,13 @@
+{
+  "seed": 10413043,
+  "arm": "learned-robust",
+  "status": "complete",
+  "cpu": 12.251603000000001,
+  "proof": "Verified 197 pieces, 100 garbage rows, seed 10413043",
+  "pieces": 197,
+  "dug": 100,
+  "nodes": 6304000,
+  "trace_sha256": "7956f680a411aa500696870682ba9261c416f2d0afda8d0eaa653443d2007f2f",
+  "original_receipt_sha256": "99abe70659dc3f9c7ee97f2978bf2780e96ee587aa7ebed6d578b4f0c86fc108",
+  "ai_config": "32/5,10,10,10"
+}
