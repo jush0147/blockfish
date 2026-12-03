@@ -3,10 +3,11 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #71-GPU (FP32 T4 FIX + TOP_REASON DIAGNOSTIC ~1 min!)"
-echo "   1. Fix resnet_eval_server.py: use float32 (not float16) when bf16 unsupported"
-echo "   2. Add over20 penalty + --debug-steps 5 + top_reason diagnostics in grpo_rollout"
-echo "   3. Re-test 1-ply Greedy (alpha=100%, alpha=80%) & paired-seed G=8 rollouts"
+echo " Colab Run #72-GPU (MULTI-PLY VISIBLE-QUEUE BEAM D=2 & D=3 ~2-3 min!)"
+echo "   Run #71 proved 1-ply Champion suffers severe OOD covariate shift (100% topout)."
+echo "   Testing fast 100% legal p=5 visible-queue beam (D=2, D=3, W=4, kr=8):"
+echo "   1. D=2 & D=3 greedy (alpha=100% & alpha=80% BC-4) on 101..=105 & dev20"
+echo "   2. D=3 stochastic paired-seed (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
@@ -28,28 +29,32 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-echo "--- [1/4] 1-ply Greedy Pure Champion (alpha=100%, fp32/bf16) on 101..=105 & dev20 ---"
+echo "--- [1/4] D=2 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---"
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --temp 0.0 --alpha 100 --threads 5 --debug-steps 5
+  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --depth 2 --beam 4 --top-roots 8 \
+  --temp 0.0 --alpha 100 --threads 5
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 30001 --n-seeds 20 --group-size 1 --temp 0.0 --alpha 100 --threads 8
+  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --depth 2 --beam 4 --top-roots 8 \
+  --temp 0.0 --alpha 80 --bc4-model models/spatial_bc4.txt --threads 5
 
-echo "--- [2/4] 1-ply Greedy Blended Champion (alpha=80% + 20% BC-4) on 101..=105 & dev20 ---"
+echo "--- [2/4] D=3 W=4 kr=8 Greedy (alpha=100% & alpha=80%) on 101..=105 ---"
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --temp 0.0 \
-  --alpha 80 --bc4-model models/spatial_bc4.txt --threads 5
+  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --depth 3 --beam 4 --top-roots 8 \
+  --temp 0.0 --alpha 100 --threads 5
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 30001 --n-seeds 20 --group-size 1 --temp 0.0 \
-  --alpha 80 --bc4-model models/spatial_bc4.txt --threads 8
+  --sock "$SOCK" --seed-start 101 --n-seeds 5 --group-size 1 --depth 3 --beam 4 --top-roots 8 \
+  --temp 0.0 --alpha 80 --bc4-model models/spatial_bc4.txt --threads 5
 
-echo "--- [3/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.20, alpha=100%) ---"
+echo "--- [3/4] D=3 W=4 kr=8 Greedy (alpha=80%) on FULL dev20 (30001..=30020) ---"
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 500001 --n-seeds 16 --group-size 8 --temp 0.20 --alpha 100 --threads 8
+  --sock "$SOCK" --seed-start 30001 --n-seeds 20 --group-size 1 --depth 3 --beam 4 --top-roots 8 \
+  --temp 0.0 --alpha 80 --bc4-model models/spatial_bc4.txt --threads 8
 
-echo "--- [4/4] Paired-Seed Stochastic Rollouts (500001..=500016 x G=8 = 128 games, T=0.35, alpha=100%) ---"
+echo "--- [4/4] D=3 W=4 kr=8 Paired-Seed Stochastic (500001..=500008 x G=8 = 64 games, T=0.35, alpha=80%) ---"
 ./target/release/examples/grpo_rollout \
-  --sock "$SOCK" --seed-start 500001 --n-seeds 16 --group-size 8 --temp 0.35 --alpha 100 --threads 8
+  --sock "$SOCK" --seed-start 500001 --n-seeds 8 --group-size 8 --depth 3 --beam 4 --top-roots 8 \
+  --temp 0.35 --alpha 80 --bc4-model models/spatial_bc4.txt --threads 8
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #71-GPU COMPLETE ==="
+echo "=== Colab Run #72-GPU COMPLETE ==="

@@ -151,6 +151,64 @@ fn rand_f64(rng: &mut u64) -> f64 {
     (splitmix64(rng) >> 11) as f64 * (1.0 / ((1u64 << 53) as f64))
 }
 
+/// Deterministic CRN cheese spawner used between internal lookahead plies (d >= 1).
+/// Never peeks at real future game RNG; uses a local step-seeded PRNG shared across all
+/// root candidates at the same ply so comparisons are common-random-number (CRN) fair.
+fn spawn_crn_cheese(b: &mut FastBoard, rem_g: u16, lines_cleared: u8, rng: &mut u64) -> bool {
+    let target_g: usize = if lines_cleared > 0 { 4 } else { 9 };
+    let g = b.garbage_rows as usize;
+    let unspawned = (rem_g as usize).saturating_sub(g);
+    let num = target_g.saturating_sub(g).min(unspawned);
+    if num == 0 {
+        return b.rows < 20;
+    }
+    let old_rows = b.rows as usize;
+    if old_rows + num >= 20 {
+        return false;
+    }
+    let mut prev_hole: usize = if g > 0 {
+        let m = (!b.data[0]) & 0x3FF;
+        if m != 0 {
+            m.trailing_zeros() as usize
+        } else {
+            10
+        }
+    } else {
+        10
+    };
+    for r in (0..old_rows).rev() {
+        b.data[r + num] = b.data[r];
+    }
+    for k in 0..num {
+        let r = splitmix64(rng);
+        let hole = if prev_hole < 10 {
+            let mut h = ((r >> 33) as usize) % 9;
+            if h >= prev_hole {
+                h += 1;
+            }
+            h
+        } else {
+            ((r >> 33) as usize) % 10
+        };
+        b.data[num - 1 - k] = 0x3FF & !(1u16 << hole);
+        prev_hole = hole;
+    }
+    b.rows = (old_rows + num) as u8;
+    b.garbage_rows = (g + num) as u8;
+    true
+}
+
+#[derive(Clone, Copy)]
+struct LookNode {
+    board: FastBoard,
+    held: Option<u8>,
+    q_start: u8,
+    rem_g: u16,
+    root_idx: u8,
+    score: f32,
+    won: bool,
+}
+
 struct RecordedDec {
     step: u16,
     nds_so_far: u16,
@@ -180,6 +238,9 @@ fn play_one_game(
     bc4: Option<&SpatialValueModel>,
     alpha: f32,
     temp: f32,
+    depth: usize,
+    beam_w: usize,
+    top_roots: usize,
     record: bool,
     debug_steps: usize,
 ) -> GameResult {
@@ -194,6 +255,7 @@ fn play_one_game(
     let mut packed = Vec::with_capacity(64 * MOVE_BYTES);
     let mut scores = Vec::with_capacity(64);
     let mut over20 = Vec::with_capacity(64);
+    let mut root_states: Vec<(FastBoard, Option<u8>, u8, u16, u8)> = Vec::with_capacity(64);
     let mut decs = if record {
         Vec::with_capacity(220)
     } else {
@@ -245,6 +307,7 @@ fn play_one_game(
         // Pack all legal candidate placements (exact pre-spawn BFDS0001 format)
         packed.clear();
         over20.clear();
+        root_states.clear();
         let mut win_idx: Option<usize> = None;
         let mut bc4_vals: Vec<f32> = Vec::new();
         if bc4.is_some() && alpha < 1.0 {
@@ -271,6 +334,9 @@ fn play_one_game(
             } else {
                 (None, 1usize)
             };
+            if depth > 1 {
+                root_states.push((b2, held2, q_start as u8, rem2, l2));
+            }
             let mut next5 = [7u8; 5];
             for k in 0..5 {
                 if q_start + k < vis_q.len() {
@@ -324,6 +390,184 @@ fn play_one_game(
                 }
                 scores.push(s);
             }
+
+            // Optional fast visible-queue multi-ply lockstep beam (100% legal p=5, 1 GPU call/ply)
+            if depth > 1 && !scores.is_empty() {
+                let mut root_order: Vec<usize> = (0..scores.len()).collect();
+                root_order.sort_unstable_by(|&a, &b| scores[a].total_cmp(&scores[b]));
+                let kr = top_roots.min(root_order.len());
+                let kept_roots = &root_order[..kr];
+
+                // Build initial frontier after ply-0 CRN cheese spawn
+                let ply0_seed = splitmix64(&mut rng);
+                let mut frontier: Vec<LookNode> = Vec::with_capacity(kr * beam_w);
+                for (ri_slot, &orig_idx) in kept_roots.iter().enumerate() {
+                    let (mut b, h, qs, rg, l2) = root_states[orig_idx];
+                    let mut r_loc = ply0_seed;
+                    if spawn_crn_cheese(&mut b, rg, l2, &mut r_loc) {
+                        frontier.push(LookNode {
+                            board: b,
+                            held: h,
+                            q_start: qs,
+                            rem_g: rg,
+                            root_idx: ri_slot as u8,
+                            score: scores[orig_idx],
+                            won: false,
+                        });
+                    }
+                }
+
+                let mut root_best = vec![1e6f32; kr];
+                let mut child_places = Vec::with_capacity(64);
+                let mut child_packed = Vec::with_capacity(kr * beam_w * 48 * MOVE_BYTES);
+                let mut child_bc4: Vec<f32> = Vec::new();
+                let mut child_meta: Vec<(LookNode, u8)> = Vec::with_capacity(kr * beam_w * 48);
+
+                for d in 1..depth {
+                    if frontier.is_empty() {
+                        break;
+                    }
+                    child_packed.clear();
+                    child_bc4.clear();
+                    child_meta.clear();
+
+                    for node in &frontier {
+                        if node.won {
+                            root_best[node.root_idx as usize] =
+                                root_best[node.root_idx as usize].min(node.score);
+                            continue;
+                        }
+                        let qs = node.q_start as usize;
+                        let c0 = vis_q.get(qs).copied();
+                        let (c_nh2, c_h2) = if node.held.is_some() {
+                            (c0, node.held)
+                        } else {
+                            (c0, vis_q.get(qs + 1).copied())
+                        };
+                        if c_nh2.is_none() && c_h2.is_none() {
+                            continue;
+                        }
+                        pgen.generate_for_state(fst, &node.board, c_nh2, c_h2, &mut child_places);
+                        for &fp in &child_places {
+                            let mut b2 = node.board;
+                            let o = &fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
+                            let (l2, ds2, _) = b2.place_and_sift(o, fp.norm_i, fp.norm_j);
+                            if b2.rows >= 20 {
+                                continue;
+                            }
+                            let rem2 = node.rem_g.saturating_sub(ds2 as u16);
+                            let (held2, nqs) = if node.held.is_some() {
+                                if fp.did_hold {
+                                    (c0, qs + 1)
+                                } else {
+                                    (node.held, qs + 1)
+                                }
+                            } else if fp.did_hold {
+                                (c0, qs + 2)
+                            } else {
+                                (None, qs + 1)
+                            };
+                            if rem2 == 0 {
+                                let win_sc = -1000.0 + (d as f32);
+                                root_best[node.root_idx as usize] =
+                                    root_best[node.root_idx as usize].min(win_sc);
+                                continue;
+                            }
+                            let mut next5 = [7u8; 5];
+                            for k in 0..5 {
+                                if nqs + k < vis_q.len() {
+                                    next5[k] = vis_q[nqs + k];
+                                }
+                            }
+                            pack_move_rec(&mut child_packed, &b2, rem2, held2, next5, bag_mask, l2, ds2);
+                            if let Some(sm) = bc4 {
+                                if alpha < 1.0 {
+                                    let rem_vis = if nqs < vis_q.len() {
+                                        &vis_q[nqs..]
+                                    } else {
+                                        &[]
+                                    };
+                                    let in_hand2 = held2.or_else(|| rem_vis.first().copied());
+                                    let avail2 = avail_mask_from_vis(held2, rem_vis, bag_mask);
+                                    let bv = (sm.evaluate_board_with_bag(&b2, rem2, in_hand2, avail2)
+                                        as f32
+                                        * 0.01)
+                                        .clamp(-50.0, 500.0);
+                                    child_bc4.push(bv);
+                                }
+                            }
+                            child_meta.push((
+                                LookNode {
+                                    board: b2,
+                                    held: held2,
+                                    q_start: nqs as u8,
+                                    rem_g: rem2,
+                                    root_idx: node.root_idx,
+                                    score: 0.0,
+                                    won: false,
+                                },
+                                l2,
+                            ));
+                        }
+                    }
+
+                    if child_meta.is_empty() {
+                        break;
+                    }
+                    let c_evals = client.eval_batch(&child_packed);
+                    for (ci, (cn, _)) in child_meta.iter_mut().enumerate() {
+                        let rv = c_evals[ci].1;
+                        cn.score = if alpha < 1.0 && !child_bc4.is_empty() {
+                            (1.0 - alpha) * child_bc4[ci] + alpha * rv
+                        } else {
+                            rv
+                        };
+                    }
+
+                    if d + 1 == depth {
+                        for (cn, _) in &child_meta {
+                            let ri = cn.root_idx as usize;
+                            if cn.score < root_best[ri] {
+                                root_best[ri] = cn.score;
+                            }
+                        }
+                        break;
+                    }
+
+                    // Keep top beam_w children per root and spawn CRN cheese for next ply
+                    let ply_seed = splitmix64(&mut rng);
+                    let mut per_root: Vec<Vec<(LookNode, u8)>> = vec![Vec::new(); kr];
+                    for item in child_meta.drain(..) {
+                        per_root[item.0.root_idx as usize].push(item);
+                    }
+                    frontier.clear();
+                    for mut bucket in per_root {
+                        bucket.sort_unstable_by(|a, b| a.0.score.total_cmp(&b.0.score));
+                        let mut kept_n = 0usize;
+                        for (mut cn, l2) in bucket {
+                            let mut r_loc = ply_seed;
+                            if spawn_crn_cheese(&mut cn.board, cn.rem_g, l2, &mut r_loc) {
+                                frontier.push(cn);
+                                kept_n += 1;
+                                if kept_n >= beam_w {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Replace root scores with multi-ply lookahead scores
+                for s in &mut scores {
+                    *s += 500.0;
+                }
+                for (ri_slot, &orig_idx) in kept_roots.iter().enumerate() {
+                    if root_best[ri_slot] < 1e5 {
+                        scores[orig_idx] = root_best[ri_slot];
+                    }
+                }
+            }
+
             let pick = if temp <= 0.0 {
                 scores
                     .iter()
@@ -461,6 +705,9 @@ fn main() {
     let mut dump_bin: Option<String> = None;
     let mut verbose = false;
     let mut debug_steps: usize = 0;
+    let mut depth: usize = 1;
+    let mut beam_w: usize = 4;
+    let mut top_roots: usize = 8;
 
     let mut i = 1;
     while i < args.len() {
@@ -505,6 +752,18 @@ fn main() {
             "--debug-steps" => {
                 i += 1;
                 debug_steps = args[i].parse().unwrap();
+            }
+            "--depth" => {
+                i += 1;
+                depth = args[i].parse().unwrap();
+            }
+            "--beam" => {
+                i += 1;
+                beam_w = args[i].parse().unwrap();
+            }
+            "--top-roots" => {
+                i += 1;
+                top_roots = args[i].parse().unwrap();
             }
             "--verbose" => {
                 verbose = true;
@@ -562,6 +821,9 @@ fn main() {
                     bc4_c.as_deref(),
                     alpha,
                     temp,
+                    depth,
+                    beam_w,
+                    top_roots,
                     record,
                     if k == 0 { debug_steps } else { 0 },
                 );
@@ -597,12 +859,15 @@ fn main() {
     let le161 = ok_games.iter().filter(|g| g.pcs <= 161).count();
 
     println!(
-        "=== grpo_rollout seeds={}..={} (n={} x G={} = {} games) temp={:.2} alpha={:.2} threads={} ===",
+        "=== grpo_rollout seeds={}..={} (n={} x G={} = {} games) d={} w={} kr={} temp={:.2} alpha={:.2} threads={} ===",
         seed_start,
         seed_start + n_seeds as u64 - 1,
         n_seeds,
         group_size,
         total_games,
+        depth,
+        beam_w,
+        top_roots,
         temp,
         alpha,
         n_threads
