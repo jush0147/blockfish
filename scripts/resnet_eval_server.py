@@ -56,28 +56,34 @@ def main():
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float32
     use_amp = device.type == "cuda" and use_bf16
 
-    ckpt = torch.load(args.ckpt, map_location=device, weights_only=True)
-    arch = ckpt.get("arch", "resnet")
-    if arch == "hybrid_v1":
-        model = BlockfishHybridResNet(
-            in_ch=ckpt.get("in_ch", 8),
-            g_dim=ckpt.get("g_dim", 61),
-            channels=ckpt["channels"],
-            blocks=ckpt["blocks"],
-            max_delta=ckpt.get("max_delta", 12.0),
-            temp=ckpt.get("temp", 0.5),
-        ).to(device)
-    else:
-        model = BlockfishResNet(
-            in_ch=ckpt.get("in_ch", 8),
-            g_dim=ckpt.get("g_dim", 61),
-            channels=ckpt["channels"],
-            blocks=ckpt["blocks"],
-            unified=ckpt.get("unified", False),
-            temp=ckpt.get("temp", 0.4),
-        ).to(device)
-    model.load_state_dict(ckpt["state_dict"], strict=False)
-    model.eval()
+    ckpt_paths = [p.strip() for p in args.ckpt.split(",") if p.strip()]
+    models = []
+    val_ces = []
+    for cp in ckpt_paths:
+        ckpt = torch.load(cp, map_location=device, weights_only=True)
+        arch = ckpt.get("arch", "resnet")
+        if arch == "hybrid_v1":
+            m = BlockfishHybridResNet(
+                in_ch=ckpt.get("in_ch", 8),
+                g_dim=ckpt.get("g_dim", 61),
+                channels=ckpt["channels"],
+                blocks=ckpt["blocks"],
+                max_delta=ckpt.get("max_delta", 12.0),
+                temp=ckpt.get("temp", 0.5),
+            ).to(device)
+        else:
+            m = BlockfishResNet(
+                in_ch=ckpt.get("in_ch", 8),
+                g_dim=ckpt.get("g_dim", 61),
+                channels=ckpt["channels"],
+                blocks=ckpt["blocks"],
+                unified=ckpt.get("unified", False),
+                temp=ckpt.get("temp", 0.4),
+            ).to(device)
+        m.load_state_dict(ckpt["state_dict"], strict=False)
+        m.eval()
+        models.append(m)
+        val_ces.append(round(float(ckpt.get("val_ce", -1)), 4))
     unpacker = GPUUnpacker().to(device)
 
     # Warmup CUDA kernels
@@ -85,7 +91,8 @@ def main():
         with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
             dummy = torch.zeros((256, MOVE_BYTES), dtype=torch.uint8, device=device)
             b, g = unpacker(dummy)
-            _ = model(b, g)
+            for m in models:
+                _ = m(b, g)
         torch.cuda.synchronize()
 
     if os.path.exists(args.sock):
@@ -97,7 +104,7 @@ def main():
     srv.settimeout(0.5)
     print(
         f"resnet_eval_server READY on {args.sock} | device={device} ({amp_dtype}) | "
-        f"C={ckpt['channels']} B={ckpt['blocks']} val_ce={ckpt.get('val_ce', -1):.4f}",
+        f"n_models={len(models)} val_ce={val_ces}",
         flush=True,
     )
 
@@ -109,6 +116,7 @@ def main():
 
     def gpu_worker():
         nonlocal total_batches, total_boards
+        inv_nm = 1.0 / len(models)
         while not shutdown_ev.is_set() or not req_q.empty():
             try:
                 first = req_q.get(timeout=0.1)
@@ -142,9 +150,20 @@ def main():
                     raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
                     boards, gvec = unpacker(raw_t)
                     with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-                        logits, vals = model(boards, gvec)
-                    out[s:e, 0] = logits.float().cpu().numpy()
-                    out[s:e, 1] = vals.float().cpu().numpy()
+                        l_sum = None
+                        v_sum = None
+                        for m in models:
+                            l_i, v_i = m(boards, gvec)
+                            if l_sum is None:
+                                l_sum = l_i.float()
+                                v_sum = v_i.float()
+                            else:
+                                l_sum = l_sum + l_i.float()
+                                v_sum = v_sum + v_i.float()
+                        logits = l_sum * inv_nm
+                        vals = v_sum * inv_nm
+                    out[s:e, 0] = logits.cpu().numpy()
+                    out[s:e, 1] = vals.cpu().numpy()
 
             off = 0
             for raw_i, ev, box in items:
