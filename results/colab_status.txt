@@ -1,17 +1,1 @@
-RUNNING commit=8782e1bd heartbeat=2026-12-03T04:58:56Z cores=12
---- tail /tmp/colab_run.log ---
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.42s
--rw-r--r-- 1 root root 856K Dec  3 04:50 models/polaris195_m5005_resnet_c48b4_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
---- [1/1] Champion (BC-4 pre k=56) on UNTOUCHED 30018..=30020 (n=3) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
-  [seed 30020] pcs=173 nds=58 0ds=73 (cov=29 O=18 nar= 5 wide=19 end= 2) cov_nxt=14.0% | 452.4s
-  [seed 30018] pcs=182 nds=62 0ds=82 (cov=35 O=16 nar= 7 wide=19 end= 5) cov_nxt=22.0% | 457.4s
+DONE commit=8782e1bd exit=0 finished=2026-12-03T04:59:26Z

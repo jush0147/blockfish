@@ -1,15 +1,11 @@
 ================================================================
- Colab Run #67-GPU (ZERO-SLOWDOWN PRE-FILTER A/B ~10 min!)
-   Run #65+66 showed k=160 beat k=56 by -2.00 pcs across 7 paired seeds
-   (30013..=30017: 186.80 vs 189.80, -3.00 pcs), at 1.9x wall-time cost.
-   Single variable changed: PREFILTER_MODEL=models/spatial_polaris195_bc.txt
-     (Polaris-aligned linear pre-filter at FAST k=56; Stage-2B stays 20% BC-4 + 80% ResNet!)
-   Paired baselines on 30013..=30017:
-     BC-4 prefilter k=56  : 189.80 [190, 195, 185, 193, 186] (592s)
-     BC-4 prefilter k=160 : 186.80 [187, 192, 176, 195, 184] (1140s)
+ Colab Run #68-GPU (UNTOUCHED dev20 30018..=30020 ~7 min!)
+   Completes FULL 20/20 dev20 (30001..=30020) for Champion!
+   AND establishes untouched baseline for Run #69 (Polaris195 pre k=112)
+   Champion: models/polaris195_m5005_resnet_c48b4_u.pt (a=80%, H=8, k=56, CVAR=25)
    (test20 40001..=40020 STRICTLY SEALED)
-   Cores: 8 | RAM: 50Gi
-Tesla T4, 15360 MiB
+   Cores: 12 | RAM: 52Gi
+NVIDIA L4, 23034 MiB
 ================================================================
 --- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
@@ -23,37 +19,37 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
+  Downloaded serde_json v1.0.60
   Downloaded cfg-if v0.1.10
-  Downloaded autocfg v1.0.1
-  Downloaded ppv-lite86 v0.2.10
   Downloaded getrandom v0.1.15
   Downloaded itoa v0.4.6
-  Downloaded thiserror-impl v1.0.22
-  Downloaded unicode-xid v0.2.1
-  Downloaded rand_chacha v0.2.2
   Downloaded rand_pcg v0.2.1
-  Downloaded thiserror v1.0.22
+  Downloaded serde v1.0.118
+  Downloaded thiserror-impl v1.0.22
+  Downloaded quote v1.0.7
+  Downloaded rand_chacha v0.2.2
+  Downloaded unicode-xid v0.2.1
+  Downloaded autocfg v1.0.1
+  Downloaded red_union_find v0.2.5
   Downloaded rand_core v0.5.1
+  Downloaded ppv-lite86 v0.2.10
+  Downloaded thiserror v1.0.22
+  Downloaded serde_derive v1.0.118
   Downloaded log v0.4.11
   Downloaded num-integer v0.1.44
-  Downloaded proc-macro2 v1.0.24
-  Downloaded serde v1.0.118
-  Downloaded red_union_find v0.2.5
-  Downloaded serde_json v1.0.60
-  Downloaded rand v0.7.3
-  Downloaded quote v1.0.7
   Downloaded num-traits v0.2.14
+  Downloaded proc-macro2 v1.0.24
   Downloaded ryu v1.0.5
-  Downloaded serde_derive v1.0.118
+  Downloaded rand v0.7.3
   Downloaded syn v1.0.48
   Downloaded libc v0.2.119
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
    Compiling syn v1.0.48
-   Compiling getrandom v0.1.15
+   Compiling libc v0.2.119
    Compiling cfg-if v0.1.10
    Compiling autocfg v1.0.1
+   Compiling getrandom v0.1.15
    Compiling serde_derive v1.0.118
    Compiling serde v1.0.118
    Compiling ryu v1.0.5
@@ -195,17 +191,14 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 20.72s
--rw-r--r-- 1 root root 856K Dec  3 03:52 models/polaris195_m5005_resnet_c48b4_u.pt
--rw-r--r-- 1 root root 1.2M Dec  3 03:52 models/spatial_polaris195_bc.txt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | C=48 B=4 val_ce=0.8103
---- [1/1] Single-variable A/B: PREFILTER_MODEL=spatial_polaris195_bc.txt at k=56 on 30013.. (n=5) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30017] pcs=179 nds=61 0ds=79 (cov=31 O=17 nar= 6 wide=21 end= 4) cov_nxt=17.0% | 612.2s
-  [seed 30014] pcs=193 nds=66 0ds=93 (cov=33 O=18 nar=12 wide=27 end= 3) cov_nxt=15.0% | 681.7s
-  [seed 30015] pcs=185 nds=63 0ds=85 (cov=32 O=17 nar=17 wide=13 end= 6) cov_nxt=17.0% | 684.2s
-  [seed 30013] pcs=190 nds=65 0ds=90 (cov=40 O=16 nar= 9 wide=19 end= 6) cov_nxt=19.0% | 687.8s
-  [seed 30016] pcs=193 nds=66 0ds=93 (cov=47 O=13 nar= 5 wide=27 end= 1) cov_nxt=24.0% | 695.3s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80_pre n= 5 mean=188.00 min=179 max=193 <=166: 0 top= 0 | nds=64.20 0ds=88.00 (cov=36.6 O=16.2 nar=9.8 wide=21.4 g0=0.0 end=4.0) cov_nxt=18.4% avg_c=12.5 | 695.3s
-  seeds: [30013:190, 30014:193, 30015:185, 30016:193, 30017:179]
-=== Colab Run #67-GPU COMPLETE ===
+    Finished `release` profile [optimized] target(s) in 21.42s
+-rw-r--r-- 1 root root 856K Dec  3 04:50 models/polaris195_m5005_resnet_c48b4_u.pt
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | C=48 B=4 val_ce=0.8103
+--- [1/1] Champion (BC-4 pre k=56) on UNTOUCHED 30018..=30020 (n=3) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=3, full_has_mlp=true, ah=64x32) ===
+  [seed 30020] pcs=173 nds=58 0ds=73 (cov=29 O=18 nar= 5 wide=19 end= 2) cov_nxt=14.0% | 452.4s
+  [seed 30018] pcs=182 nds=62 0ds=82 (cov=35 O=16 nar= 7 wide=19 end= 5) cov_nxt=22.0% | 457.4s
+  [seed 30019] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar=11 wide=27 end= 1) cov_nxt=13.0% | 490.9s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 3 mean=179.33 min=173 max=183 <=166: 0 top= 0 | nds=60.67 0ds=79.33 (cov=29.3 O=18.0 nar=7.7 wide=21.7 g0=0.0 end=2.7) cov_nxt=16.3% avg_c=11.2 | 490.9s
+  seeds: [30018:182, 30019:183, 30020:173]
+=== Colab Run #68-GPU COMPLETE ===
