@@ -1,6 +1,5 @@
-RUNNING commit=c08978f1 heartbeat=2026-12-03T10:25:53Z cores=8
+RUNNING commit=c08978f1 heartbeat=2026-12-03T10:27:56Z cores=8
 --- tail /tmp/colab_run.log ---
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
     Finished `release` profile [optimized] target(s) in 20.95s
@@ -15,3 +14,4 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float32) 
   [progress] 24/96 games (334.3s, 0.07 g/s)
   [progress] 32/96 games (451.2s, 0.07 g/s)
   [progress] 40/96 games (563.8s, 0.07 g/s)
+  [progress] 48/96 games (675.1s, 0.07 g/s)
