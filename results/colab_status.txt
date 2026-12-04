@@ -1,13 +1,5 @@
-RUNNING commit=ea87a9d9 heartbeat=2026-12-04T14:03:02Z cores=12
+RUNNING commit=ea87a9d9 heartbeat=2026-12-04T14:05:05Z cores=12
 --- tail /tmp/colab_run.log ---
-help: add the missing arguments
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
     Finished `release` profile [optimized] target(s) in 3.60s
@@ -15,3 +7,11 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16)
 --- [1/2] 8-ply beam.rs paired A/B: 101..=105 (K=10 vw=0.25) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 101] pcs=175 nds=59 0ds=75 (cov=17 O=22 nar=15 wide=20 end= 1) cov_nxt=12.0% | 470.9s
+  [seed 102] pcs=185 nds=63 0ds=85 (cov=33 O=15 nar=10 wide=25 end= 2) cov_nxt=22.0% | 500.3s
+  [seed 103] pcs=179 nds=60 0ds=79 (cov=25 O=17 nar= 5 wide=29 end= 3) cov_nxt=18.0% | 515.3s
+  [seed 104] pcs=188 nds=64 0ds=88 (cov=37 O=14 nar=10 wide=22 end= 5) cov_nxt=20.0% | 532.7s
+  [seed 105] pcs=191 nds=65 0ds=91 (cov=36 O=21 nar= 5 wide=25 end= 4) cov_nxt=16.0% | 561.8s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.60 min=175 max=191 <=166: 0 top= 0 | nds=62.20 0ds=83.60 (cov=29.6 O=17.8 nar=9.0 wide=24.2 g0=0.0 end=3.0) cov_nxt=17.6% avg_c=12.4 | 561.8s
+  seeds: [101:175, 102:185, 103:179, 104:188, 105:191]
+--- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
