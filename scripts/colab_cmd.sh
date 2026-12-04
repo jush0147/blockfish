@@ -4,12 +4,9 @@ set -euo pipefail
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
 echo "================================================================"
-echo " Colab Run #84-GPU (TRAIN: POLARIS-784 PURE C=64 B=5 FROM SCRATCH!)"
-echo "   Dataset: bfds_mix4 with m5005=none -> 784 PURE Flawless Polaris games"
-echo "            (~135,000 100% pure Polaris train decs, ZERO BC-4 dilution!)"
-echo "            Exact same 2,142 Polaris-only val decs!"
-echo "   Model: models/polaris784_pure_c64b5_u.pt (C=64 B=5, ~450k params, temp=0.35)"
-echo "   Crash-proof: --git-push-best pushes every *BEST* epoch immediately to GitHub!"
+echo " Colab Run #85-GPU (RESUME POLARIS-784 PURE C=64 B=5 Ep 4..6!)"
+echo "   Resuming from auto-saved models/polaris784_pure_c64b5_u.pt (Ep 3 val_ce=0.7826)"
+echo "   3 more epochs (lr=6e-4 -> 1e-5, bs=128, vw=0.05) + --git-push-best every epoch!"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
@@ -29,13 +26,15 @@ BFDS_PURE=/tmp/polaris784_pure_bfds.bin
 ls -lh "$BFDS_PURE"
 
 OUT_PT=models/polaris784_pure_c64b5_u.pt
+ls -lh "$OUT_PT"
 
-echo "--- [2/3] Training Polaris784-PURE C=64 B=5 from scratch (ep=6, bs=128, auto-push) ---"
+echo "--- [2/3] Resuming Polaris784-PURE C=64 B=5 (ep=3, lr=6e-4, bs=128, auto-push) ---"
 python3 scripts/train_resnet.py \
   --data "$BFDS_PURE" \
-  --channels 64 --blocks 5 --epochs 6 --batch-size 128 \
-  --lr 2.0e-3 --wd 1e-4 --val-weight 0.05 --max-neg 0 \
-  --unified --temp 0.35 --seed 42 \
+  --init-ckpt "$OUT_PT" \
+  --channels 64 --blocks 5 --epochs 3 --batch-size 128 \
+  --lr 6.0e-4 --wd 1e-4 --val-weight 0.05 --max-neg 0 \
+  --unified --temp 0.35 --seed 1042 \
   --git-push-best \
   --out "$OUT_PT"
 ls -lh "$OUT_PT"
@@ -43,10 +42,10 @@ ls -lh "$OUT_PT"
 echo "--- [3/3] Final git sync check for $OUT_PT ---"
 git add -f "$OUT_PT"
 if ! git diff --cached --quiet; then
-  git commit -m "model(scale): persist polaris784_pure_c64b5_u.pt from Colab Run #84 [skip ci]"
+  git commit -m "model(scale): persist resumed polaris784_pure_c64b5_u.pt from Colab Run #85 [skip ci]"
   git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_PT" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
 else
   echo "GIT_ALREADY_PUSHED: $OUT_PT"
 fi
 
-echo "=== Colab Run #84-GPU COMPLETE ==="
+echo "=== Colab Run #85-GPU COMPLETE ==="
