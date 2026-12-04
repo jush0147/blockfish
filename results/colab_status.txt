@@ -1,17 +1,1 @@
-RUNNING commit=4a107a1f heartbeat=2026-12-03T23:20:52Z cores=8
---- tail /tmp/colab_run.log ---
-Loading /tmp/polaris784_m5005_bfds.bin: 1017 games, 168936 decisions (343.7 MB raw)...
-Loaded 7,765,095 moves in 0.84s (train_decs=166,794, val_decs=2,142)
-BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
-  [ep 1 | batch 150/1304 | 42.3s | tr_ce=1.0928]
-  [ep 1 | batch 300/1304 | 82.3s | tr_ce=1.0262]
-  [ep 1 | batch 450/1304 | 124.0s | tr_ce=1.0009]
-  [ep 1 | batch 600/1304 | 166.5s | tr_ce=0.9881]
-  [ep 1 | batch 750/1304 | 208.4s | tr_ce=0.9788]
-  [ep 1 | batch 900/1304 | 250.6s | tr_ce=0.9710]
-  [ep 1 | batch 1050/1304 | 292.7s | tr_ce=0.9628]
-  [ep 1 | batch 1200/1304 | 335.0s | tr_ce=0.9572]
-ep  1/6 | lr=0.00234 | tr_ce=0.9524 tr_top1=70.87% tr_vmae=3.32 | val_ce=0.8317 val_top1=73.67% val_top3=94.16% val_vmae=2.37 | 365.4s *BEST*
-ep  2/6 | lr=0.00189 | tr_ce=0.8697 tr_top1=72.60% tr_vmae=2.60 | val_ce=0.8116 val_top1=73.11% val_top3=93.88% val_vmae=2.40 | 366.8s *BEST*
-ep  3/6 | lr=0.00127 | tr_ce=0.8227 tr_top1=73.70% tr_vmae=2.56 | val_ce=0.7762 val_top1=75.02% val_top3=94.49% val_vmae=2.43 | 367.6s *BEST*
-ep  4/6 | lr=0.00066 | tr_ce=0.7757 tr_top1=74.96% tr_vmae=2.53 | val_ce=0.7301 val_top1=76.70% val_top3=95.05% val_vmae=2.40 | 368.2s *BEST*
+RUNNING commit=fa312089 started=2026-12-04T00:06:37Z cores=12
