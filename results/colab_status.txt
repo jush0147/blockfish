@@ -1,1 +1,17 @@
-RUNNING commit=c6572c66 started=2026-12-04T16:24:04Z cores=12
+RUNNING commit=c6572c66 heartbeat=2026-12-04T16:26:06Z cores=12
+--- tail /tmp/colab_run.log ---
+  bf16_eager               | B=8192:110,354/s | max|dV|=0.12918 mean|dV|=0.01938 | top1= 98.79% top3= 95.99%
+  bf16_fold_nhwc           | B=8192:149,101/s | max|dV|=0.13756 mean|dV|=0.02137 | top1= 98.74% top3= 96.22%
+W1204 16:24:30.284000 104036 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+  bf16_fold_nhwc_compile   | B=8192:278,365/s | max|dV|=0.12805 mean|dV|=0.02111 | top1= 98.88% top3= 96.73%
+  bf16_fold_nhwc_maxauto   | B=8192:273,300/s | max|dV|=0.12805 mean|dV|=0.02111 | top1= 98.88% top3= 96.73%
+  fp16_eager               | B=8192:110,177/s | max|dV|=0.01662 mean|dV|=0.00254 | top1= 99.86% top3= 99.53%
+  fp16_fold_nhwc           | B=8192:146,110/s | max|dV|=0.01662 mean|dV|=0.00274 | top1= 99.91% top3= 99.49%
+  fp16_fold_nhwc_compile   | B=8192:270,847/s | max|dV|=0.01498 mean|dV|=0.00240 | top1= 99.86% top3= 99.58%
+  fp16_fold_nhwc_maxauto   | B=8192:267,125/s | max|dV|=0.01498 mean|dV|=0.00240 | top1= 99.86% top3= 99.58%
+--- [2/3] Paired 5-game gameplay parity: 30001..=30005 (--fast --dtype fp16 vs 184.60 eager) ---
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01801
+W1204 16:25:45.117000 104696 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
