@@ -1,17 +1,1 @@
-RUNNING commit=9a60c3cd heartbeat=2026-12-04T06:05:20Z cores=12
---- tail /tmp/colab_run.log ---
---- [1/2] Polaris771-SafeHTO in 8-ply beam.rs on 101..=105 (n=5) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 103] pcs=173 nds=58 0ds=73 (cov=26 O=17 nar= 6 wide=20 end= 4) cov_nxt=19.0% | 481.1s
-  [seed 104] pcs=186 nds=63 0ds=86 (cov=26 O=18 nar= 7 wide=30 end= 5) cov_nxt=14.0% | 503.7s
-  [seed 102] pcs=185 nds=63 0ds=85 (cov=39 O=15 nar= 8 wide=18 end= 5) cov_nxt=20.0% | 528.8s
-  [seed 101] pcs=185 nds=63 0ds=85 (cov=28 O=19 nar= 7 wide=27 end= 4) cov_nxt=14.0% | 530.2s
-  [seed 105] pcs=189 nds=65 0ds=89 (cov=34 O=18 nar=12 wide=23 end= 2) cov_nxt=20.0% | 558.7s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.60 min=173 max=189 <=166: 0 top= 0 | nds=62.40 0ds=83.60 (cov=30.6 O=17.4 nar=8.0 wide=23.6 g0=0.0 end=4.0) cov_nxt=17.4% avg_c=12.3 | 558.7s
-  seeds: [101:185, 102:185, 103:173, 104:186, 105:189]
---- [2/2] Fast GPU (NVIDIA L4) detected -> also running 30001..=30005 (n=5) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30004] pcs=181 nds=62 0ds=81 (cov=37 O=16 nar= 2 wide=21 end= 5) cov_nxt=21.0% | 479.6s
-  [seed 30003] pcs=180 nds=61 0ds=80 (cov=20 O=19 nar=13 wide=24 end= 4) cov_nxt=11.0% | 484.5s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=32 O=18 nar= 5 wide=26 end= 3) cov_nxt=19.0% | 491.9s
-  [seed 30001] pcs=179 nds=60 0ds=79 (cov=25 O=19 nar=10 wide=22 end= 3) cov_nxt=14.0% | 513.9s
+DONE commit=9a60c3cd exit=0 finished=2026-12-04T06:05:45Z
