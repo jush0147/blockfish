@@ -1,10 +1,9 @@
 ================================================================
- Colab Run #93-GPU (BRACKET RESID-SCALE CURVE: s=0.75 vs s=0.85 vs s=1.00!)
-   Run #92 Breakthrough on Polaris771-SafeHTO (val_ce=0.7156, ZERO retraining):
-     - s=1.00 (Run #88): 101..=105=183.60, 30001..=30005=184.00 | 10-seed=183.80
-     - s=0.85 (Run #92): 101..=105=183.00, 30001..=30005=182.60 | 10-seed=182.80 (-1.00 pcs! -2.00 vs Champ on 30001..05!)
-     - Champion (s=1.0): 101..=105=180.80, 30001..=30005=184.60 | 10-seed=182.70 (dev20=184.35)
-   Now testing --resid-scale 0.75 on the EXACT same checkpoint & seeds!
+ Colab Run #94-GPU (FULL dev20 CHALLENGE: Polaris771-SafeHTO @ resid_scale=0.85!)
+   U-curve confirmed on 10-seed paired dev (Polaris771-SafeHTO, val_ce=0.7156):
+     - s=1.00: 183.80 | s=0.85: 182.80 (SHARP OPTIMUM!) | s=0.75: 185.20
+   Already leads Champion on 30001..=30005: 182.60 vs 184.60 (-2.00 pcs/game)!
+   Now extending to 30006..=30010 (+ 30011..=30015 on L4) toward full dev20 vs Champion (184.35)!
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: NVIDIA L4 | FastGPU: 1 | Cores: 12 | RAM: 52Gi
 ================================================================
@@ -140,24 +139,24 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 0.06s
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7156] resid_scale=0.750
---- [1/2] 8-ply beam.rs paired A/B: 101..=105 (resid_scale=0.75) ---
+    Finished `release` profile [optimized] target(s) in 0.05s
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7156] resid_scale=0.850
+--- [1/2] 8-ply beam.rs dev20 part 2: 30006..=30010 (resid_scale=0.85) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 104] pcs=181 nds=61 0ds=81 (cov=23 O=19 nar= 3 wide=32 end= 4) cov_nxt=15.0% | 462.4s
-  [seed 103] pcs=177 nds=59 0ds=77 (cov=32 O=15 nar= 8 wide=16 end= 6) cov_nxt=20.0% | 472.8s
-  [seed 105] pcs=182 nds=62 0ds=82 (cov=24 O=21 nar= 4 wide=30 end= 3) cov_nxt=13.0% | 486.3s
-  [seed 102] pcs=192 nds=65 0ds=92 (cov=39 O=17 nar=12 wide=21 end= 3) cov_nxt=16.0% | 524.8s
-  [seed 101] pcs=190 nds=65 0ds=90 (cov=42 O=14 nar= 5 wide=23 end= 6) cov_nxt=25.0% | 550.3s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=184.40 min=177 max=192 <=166: 0 top= 0 | nds=62.40 0ds=84.40 (cov=32.0 O=17.2 nar=6.4 wide=24.4 g0=0.0 end=4.4) cov_nxt=17.8% avg_c=12.4 | 550.3s
-  seeds: [101:190, 102:192, 103:177, 104:181, 105:182]
---- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---
+  [seed 30009] pcs=182 nds=62 0ds=82 (cov=34 O=14 nar=12 wide=19 end= 3) cov_nxt=21.0% | 515.9s
+  [seed 30007] pcs=187 nds=63 0ds=87 (cov=32 O=16 nar=11 wide=24 end= 4) cov_nxt=18.0% | 520.8s
+  [seed 30008] pcs=185 nds=63 0ds=85 (cov=34 O=18 nar= 5 wide=22 end= 6) cov_nxt=20.0% | 530.0s
+  [seed 30006] pcs=187 nds=64 0ds=87 (cov=39 O=18 nar= 6 wide=21 end= 3) cov_nxt=18.0% | 542.4s
+  [seed 30010] pcs=190 nds=65 0ds=90 (cov=38 O=17 nar= 9 wide=21 end= 5) cov_nxt=20.0% | 561.1s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.20 min=182 max=190 <=166: 0 top= 0 | nds=63.40 0ds=86.20 (cov=35.4 O=16.6 nar=8.6 wide=21.4 g0=0.0 end=4.2) cov_nxt=19.4% avg_c=12.2 | 561.1s
+  seeds: [30006:187, 30007:187, 30008:185, 30009:182, 30010:190]
+--- [2/2] Fast GPU detected: running dev20 part 3 (30011..=30015) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30004] pcs=181 nds=62 0ds=81 (cov=38 O=15 nar= 2 wide=21 end= 5) cov_nxt=21.0% | 476.6s
-  [seed 30005] pcs=183 nds=62 0ds=83 (cov=28 O=16 nar=13 wide=23 end= 3) cov_nxt=15.0% | 512.3s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=24 O=20 nar= 9 wide=27 end= 4) cov_nxt=16.0% | 513.9s
-  [seed 30001] pcs=183 nds=62 0ds=83 (cov=25 O=20 nar=12 wide=22 end= 4) cov_nxt=16.0% | 536.2s
-  [seed 30003] pcs=199 nds=69 0ds=99 (cov=22 O=19 nar=18 wide=36 end= 4) cov_nxt=12.0% | 588.2s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.00 min=181 max=199 <=166: 0 top= 0 | nds=63.60 0ds=86.00 (cov=27.4 O=18.0 nar=10.8 wide=25.8 g0=0.0 end=4.0) cov_nxt=16.0% avg_c=12.3 | 588.2s
-  seeds: [30001:183, 30002:184, 30003:199, 30004:181, 30005:183]
-=== Colab Run #93-GPU COMPLETE ===
+  [seed 30013] pcs=183 nds=62 0ds=83 (cov=30 O=19 nar= 6 wide=27 end= 1) cov_nxt=14.0% | 495.1s
+  [seed 30011] pcs=186 nds=64 0ds=86 (cov=33 O=15 nar= 7 wide=27 end= 4) cov_nxt=17.0% | 523.9s
+  [seed 30014] pcs=194 nds=67 0ds=94 (cov=27 O=21 nar=10 wide=32 end= 4) cov_nxt=18.0% | 534.4s
+  [seed 30015] pcs=188 nds=64 0ds=88 (cov=35 O=18 nar=13 wide=19 end= 3) cov_nxt=13.0% | 535.7s
+  [seed 30012] pcs=183 nds=62 0ds=83 (cov=32 O=14 nar= 7 wide=27 end= 3) cov_nxt=21.0% | 542.7s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.80 min=183 max=194 <=166: 0 top= 0 | nds=63.80 0ds=86.80 (cov=31.4 O=17.4 nar=8.6 wide=26.4 g0=0.0 end=3.0) cov_nxt=16.6% avg_c=12.8 | 542.7s
+  seeds: [30011:186, 30012:183, 30013:183, 30014:194, 30015:188]
+=== Colab Run #94-GPU COMPLETE ===
