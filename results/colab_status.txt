@@ -1,13 +1,5 @@
-RUNNING commit=e68658de heartbeat=2026-12-04T03:55:20Z cores=8
+RUNNING commit=e68658de heartbeat=2026-12-04T03:57:22Z cores=8
 --- tail /tmp/colab_run.log ---
-ep  1/3 | lr=0.00045 | tr_ce=0.7551 tr_top1=75.49% tr_vmae=2.46 | val_ce=0.7374 val_top1=75.63% val_top3=94.82% val_vmae=2.46 | 472.0s *BEST*
-[rescue/independent-validation-20261116 897f8279] ckpt(auto): polaris784_pure_c64b5_u.pt ep=1 val_ce=0.7374 [skip ci]
- 1 file changed, 0 insertions(+), 0 deletions(-)
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   5ef40000..897f8279  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-  [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=1, val_ce=0.7374)
-[W1204 03:47:23.221645230 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 528482304 bytes (free: 385679360, total: 15637086208).
 ep  2/3 | lr=0.00016 | tr_ce=0.7229 tr_top1=76.31% tr_vmae=2.46 | val_ce=0.7278 val_top1=75.49% val_top3=95.00% val_vmae=2.47 | 472.3s *BEST*
 [rescue/independent-validation-20261116 d69b3ff4] ckpt(auto): polaris784_pure_c64b5_u.pt ep=2 val_ce=0.7278 [skip ci]
  1 file changed, 0 insertions(+), 0 deletions(-)
@@ -15,3 +7,11 @@ Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
    ddd31852..d69b3ff4  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=2, val_ce=0.7278)
+ep  3/3 | lr=0.00001 | tr_ce=0.6854 tr_top1=77.42% tr_vmae=2.45 | val_ce=0.7255 val_top1=76.24% val_top3=95.00% val_vmae=2.49 | 472.1s *BEST*
+[rescue/independent-validation-20261116 b55c4230] ckpt(auto): polaris784_pure_c64b5_u.pt ep=3 val_ce=0.7255 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   1a460a40..b55c4230  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=3, val_ce=0.7255)
+DONE! Best val_ce=0.7255 saved to models/polaris784_pure_c64b5_u.pt
