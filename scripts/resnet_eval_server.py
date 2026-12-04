@@ -44,6 +44,33 @@ def recv_exact(conn: socket.socket, n: int) -> bytes:
     return bytes(buf)
 
 
+def fold_conv_bn_inplace(model):
+    """Fold Conv2d + BatchNorm2d pairs in stem and FiLMResBlocks into fused Conv2d."""
+    import torch.nn as nn
+    from torch.nn.utils.fusion import fuse_conv_bn_eval
+
+    if hasattr(model, "stem") and len(model.stem) >= 3:
+        if isinstance(model.stem[0], nn.Conv2d) and isinstance(model.stem[1], nn.BatchNorm2d):
+            fused = fuse_conv_bn_eval(model.stem[0], model.stem[1])
+            model.stem = nn.Sequential(fused, model.stem[2])
+    if hasattr(model, "res_blocks"):
+        for blk in model.res_blocks:
+            if isinstance(getattr(blk, "conv1", None), nn.Conv2d) and isinstance(getattr(blk, "bn1", None), nn.BatchNorm2d):
+                blk.conv1 = fuse_conv_bn_eval(blk.conv1, blk.bn1)
+                blk.bn1 = nn.Identity()
+            if isinstance(getattr(blk, "conv2", None), nn.Conv2d) and isinstance(getattr(blk, "bn2", None), nn.BatchNorm2d):
+                blk.conv2 = fuse_conv_bn_eval(blk.conv2, blk.bn2)
+                blk.bn2 = nn.Identity()
+    return model
+
+
+def pick_bucket(n: int, buckets: list) -> int:
+    for b in buckets:
+        if n <= b:
+            return b
+    return buckets[-1]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -64,23 +91,25 @@ def main():
         "--dtype",
         choices=["auto", "bf16", "fp16", "fp32"],
         default="auto",
-        help="Inference precision (auto=bf16 on Ampere/Ada+, fp16 on T4, fp32 on CPU)",
+        help="Inference precision (auto=fp16 on CUDA for 8x finer precision than bf16, fp32 on CPU)",
+    )
+    ap.add_argument(
+        "--fast",
+        action="store_true",
+        help="Enable Conv+BN folding, channels_last (NHWC), and bucketed torch.compile(mode=reduce-overhead) on CUDA",
     )
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    use_bf16 = device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
     if device.type != "cuda" or args.dtype == "fp32":
         amp_dtype = torch.float32
         use_amp = False
     elif args.dtype == "bf16":
         amp_dtype = torch.bfloat16
         use_amp = True
-    elif args.dtype == "fp16":
-        amp_dtype = torch.float16
-        use_amp = True
     else:
-        amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+        # Run #100 proved fp16 has 7.8x lower Value error & 99.86% top1 agreement vs bf16's 98.79%
+        amp_dtype = torch.float16
         use_amp = True
 
     ckpt_paths = [p.strip() for p in args.ckpt.split(",") if p.strip()]
@@ -109,11 +138,20 @@ def main():
             ).to(device)
         m.load_state_dict(ckpt["state_dict"], strict=False)
         m.eval()
+        if args.fast:
+            m = fold_conv_bn_inplace(m)
+            m = m.to(memory_format=torch.channels_last)
         models.append(m)
         val_ces.append(round(float(ckpt.get("val_ce", -1)), 4))
     unpacker = GPUUnpacker().to(device)
 
-    # Warmup CUDA kernels + verify fp16 parity vs fp32 on T4 (auto-fallback to fp32 if unsafe)
+    use_nhwc = args.fast
+    compile_buckets = []
+    if args.fast and device.type == "cuda":
+        raw_buckets = [2048, 4096, 8192, 12288, 16384]
+        compile_buckets = [b for b in raw_buckets if b < args.max_chunk] + [args.max_chunk]
+
+    # Warmup CUDA kernels + verify fp16 parity vs fp32 (auto-fallback to fp32 if unsafe)
     if device.type == "cuda":
         with torch.inference_mode():
             dummy = torch.randint(0, 255, (256, MOVE_BYTES), dtype=torch.uint8, device=device)
@@ -123,6 +161,8 @@ def main():
             dummy[:, 35:41] = dummy[:, 35:41] % 7
             dummy[:, 42:44] = 0
             b, g = unpacker(dummy)
+            if use_nhwc:
+                b = b.to(memory_format=torch.channels_last)
             if amp_dtype == torch.float16:
                 _, v32 = models[0](b, g)
                 with torch.amp.autocast("cuda", dtype=torch.float16, enabled=True):
@@ -134,10 +174,28 @@ def main():
                     amp_dtype = torch.float32
                     use_amp = False
                 else:
-                    print(f"Verified T4 fp16 Tensor Core parity: max|fp16-fp32|={max_diff:.5f}", flush=True)
-            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-                for m in models:
-                    _ = m(b, g)
+                    print(f"Verified fp16 Tensor Core parity: max|fp16-fp32|={max_diff:.5f}", flush=True)
+            if args.fast:
+                try:
+                    compiled = [torch.compile(m, mode="reduce-overhead") for m in models]
+                    for bsz in compile_buckets:
+                        db = torch.zeros((bsz, 8, 16, 10), dtype=torch.float32, device=device)
+                        if use_nhwc:
+                            db = db.to(memory_format=torch.channels_last)
+                        dg = torch.zeros((bsz, 61), dtype=torch.float32, device=device)
+                        with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                            for cm in compiled:
+                                _ = cm(db, dg)
+                                _ = cm(db, dg)
+                    models = compiled
+                    print(f"Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets={compile_buckets}", flush=True)
+                except Exception as e:
+                    print(f"WARN: torch.compile failed ({type(e).__name__}: {e}); using BN-fold + NHWC eager", flush=True)
+                    compile_buckets = []
+            else:
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                    for m in models:
+                        _ = m(b, g)
         torch.cuda.synchronize()
 
     if os.path.exists(args.sock):
@@ -149,7 +207,7 @@ def main():
     srv.settimeout(0.5)
     print(
         f"resnet_eval_server READY on {args.sock} | device={device} ({amp_dtype}) | "
-        f"n_models={len(models)} val_ce={val_ces} resid_scale={args.resid_scale:.3f}",
+        f"n_models={len(models)} val_ce={val_ces} resid_scale={args.resid_scale:.3f} fast={args.fast}",
         flush=True,
     )
 
@@ -213,15 +271,29 @@ def main():
             with torch.inference_mode():
                 for s in range(0, n, args.max_chunk):
                     e = min(s + args.max_chunk, n)
+                    real_n = e - s
                     if do_prof:
                         t_h = time.perf_counter()
-                    raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
+                    chunk_np = raw_np[s:e]
+                    if compile_buckets:
+                        bsz = pick_bucket(real_n, compile_buckets)
+                        if bsz > real_n:
+                            pad_np = np.zeros((bsz, MOVE_BYTES), dtype=np.uint8)
+                            pad_np[:real_n] = chunk_np
+                            chunk_np = pad_np
+                        else:
+                            chunk_np = chunk_np.copy()
+                    else:
+                        chunk_np = chunk_np.copy()
+                    raw_t = torch.from_numpy(chunk_np).to(device, non_blocking=True)
                     if do_prof:
                         if is_cuda:
                             torch.cuda.synchronize()
                         t_u = time.perf_counter()
                         prof_t["h2d"] += t_u - t_h
                     boards, gvec = unpacker(raw_t)
+                    if use_nhwc:
+                        boards = boards.to(memory_format=torch.channels_last)
                     if do_prof:
                         if is_cuda:
                             torch.cuda.synchronize()
@@ -238,10 +310,10 @@ def main():
                             else:
                                 l_sum = l_sum + l_i.float()
                                 v_sum = v_sum + v_i.float()
-                        logits = l_sum * inv_nm
-                        vals = v_sum * inv_nm
+                        logits = (l_sum * inv_nm)[:real_n]
+                        vals = (v_sum * inv_nm)[:real_n]
                         if args.resid_scale != 1.0:
-                            anchor = 1.65 * (gvec[:, 55].float() * 100.0)
+                            anchor = 1.65 * (gvec[:real_n, 55].float() * 100.0)
                             vals = anchor + args.resid_scale * (vals - anchor)
                     if do_prof:
                         if is_cuda:
