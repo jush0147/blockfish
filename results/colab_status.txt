@@ -1,4 +1,4 @@
-RUNNING commit=422539cd heartbeat=2026-12-04T08:05:35Z cores=12
+RUNNING commit=422539cd heartbeat=2026-12-04T08:07:38Z cores=12
 --- tail /tmp/colab_run.log ---
 models/polaris784_m5005_c48b4_u.pt               | val_ce=0.7194 | within_std(V)=1.507 | resid_mean=+10.89 resid_std=4.162 | tgt_resid_std=3.910 chosen_resid_mean=+8.14 | vmae=2.380 vbias=+0.289
 models/polaris771_hto_m5005_c48b4_u.pt           | val_ce=0.7156 | within_std(V)=1.482 | resid_mean=+10.38 resid_std=4.034 | tgt_resid_std=3.758 chosen_resid_mean=+7.61 | vmae=2.336 vbias=-0.252
