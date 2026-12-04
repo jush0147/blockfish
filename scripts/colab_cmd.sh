@@ -2,52 +2,48 @@
 set -euo pipefail
 
 NCORES=$(nproc)
+GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
 echo "================================================================"
-echo " Colab Run #81-GPU (POLARIS-784 C=48 B=4 — WARM-START + PER-EPOCH AUTO-PUSH!)"
-echo "   Run #80 ALREADY hit val_ce=0.7301, top1=76.70%, top3=95.05% at Ep 4 before timeout!"
-echo "   Fix: 1) Warm-start from Champion (val_ce=0.8103) -> converges in 3-4 epochs (~18m T4)"
-echo "        2) --git-push-best pushes checkpoint to GitHub after EVERY *BEST* epoch!"
-echo "           (ZERO lost work even if Colab ever disconnects mid-run!)"
+echo " Colab Run #82-GPU (8-PLY BEAM.RS PAIRED A/B: POLARIS-784 vs CHAMPION!)"
+echo "   Model: models/polaris784_m5005_c48b4_u.pt (Ep 4: val_ce=0.7194, top1=76.61%, top3=94.96%, vmae=2.38)"
+echo "   Locked search: fullmlp_2stage_w16_resnet (H=8, W=16, B=28, k=56, BC-4 pre, a=80%, cvar=+25)"
+echo "   Champion paired baselines:"
+echo "     101..=105    (n=5): 180.80 [175, 182, 182, 183, 182]"
+echo "     30001..=30005(n=5): 184.60 [183, 184, 180, 188, 188]"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
+echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/3] Building export_polaris_bfds ---"
+echo "--- [0/2] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
+  --example bench_legal
 
-echo "--- [1/3] Exporting bfds_mix4 (784 Polaris x1 + 233 m5005) ---"
-BFDS_784=/tmp/polaris784_m5005_bfds.bin
-./target/release/examples/export_polaris_bfds bfds_mix4 \
-  scripts/polaris195_compact.json \
-  scripts/polaris_extra71_compact.json \
-  scripts/polaris_201_800_compact.json \
-  scripts/m5005_elite_compact.json \
-  "$BFDS_784" 1
-ls -lh "$BFDS_784"
+CKPT=models/polaris784_m5005_c48b4_u.pt
+ls -lh "$CKPT"
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 40); do
+  [ -S "$SOCK" ] && break
+  sleep 0.5
+done
 
-INIT_CKPT=models/polaris195_m5005_resnet_c48b4_u.pt
-OUT_48=models/polaris784_m5005_c48b4_u.pt
+echo "--- [1/2] Polaris784 C=48 B=4 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+  ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
 
-echo "--- [2/3] Training Polaris784 C=48 B=4 (warm-start from Champion, ep=4, bs=128, auto-push) ---"
-python3 scripts/train_resnet.py \
-  --data "$BFDS_784" \
-  --init-ckpt "$INIT_CKPT" \
-  --channels 48 --blocks 4 --epochs 4 --batch-size 128 \
-  --lr 1.2e-3 --wd 1e-4 --val-weight 0.02 --max-neg 0 \
-  --unified --temp 0.35 --seed 42 \
-  --git-push-best \
-  --out "$OUT_48"
-ls -lh "$OUT_48"
-
-echo "--- [3/3] Final git sync check for $OUT_48 ---"
-git add -f "$OUT_48"
-if ! git diff --cached --quiet; then
-  git commit -m "model(scale): persist polaris784_m5005_c48b4_u.pt from Colab Run #81 [skip ci]"
-  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_48" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
+  echo "--- [2/2] Fast GPU (${GPU_NAME}) detected -> also running 30001..=30005 (n=5) vs Champion 184.60 ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
 else
-  echo "GIT_ALREADY_PUSHED: $OUT_48"
+  echo "--- [2/2] Skipping 30001..=30005 on ${GPU_NAME} to stay safely under Colab timeout ---"
 fi
 
-echo "=== Colab Run #81-GPU COMPLETE ==="
+kill $SRV_PID 2>/dev/null || true
+wait $SRV_PID 2>/dev/null || true
+echo "=== Colab Run #82-GPU COMPLETE ==="
