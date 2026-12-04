@@ -1,1 +1,17 @@
-RUNNING commit=cd5e5f76 started=2026-12-04T06:24:00Z cores=8
+RUNNING commit=cd5e5f76 heartbeat=2026-12-04T06:26:02Z cores=8
+--- tail /tmp/colab_run.log ---
+     |
+1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 21.47s
+-rw-r--r-- 1 root root 856K Dec  4 06:23 models/polaris195_m5005_resnet_c48b4_u.pt
+Verified T4 fp16 Tensor Core parity: max|fp16-fp32|=0.02029
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103]
+--- [1/2] Collecting 6 fresh 8-ply Champion games (200017..=200022) -> data/champ_selfplay_b03.json ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
