@@ -1,17 +1,17 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:13:18Z cores=12
+RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:15:21Z cores=12
 --- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
-    Finished `release` profile [optimized] target(s) in 2.85s
---- [1/3] Exporting distillation dataset -> /tmp/distill_dagger1.bfds ---
-Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + [scripts/polaris771_safe_hto_compact.json(771g x1 -> 127196d), scripts/m5005_233_safe_hto_compact.json(233g x2 -> 77136d), scripts/champ22_safe_hto_compact.json(22g x4 -> 15272d)]): 221746 decisions (train=219604, val=2142) -> /tmp/distill_dagger1.bfds (453.3 MB) in 3.0s
---- [2/3] Distilling Champion C=48 B=4 -> models/champ_distill_c32b3_u.pt (C=32 B=3, 6 epochs, auto-push) ---
-Device: cuda | amp_dtype=torch.float16
-Teacher: C=48 B=4 (210,065 params, val_ce=0.8103) -> Student: C=32 B=3 (74,801 params, 2.81x smaller)
-Loading /tmp/distill_dagger1.bfds (BFDS0001, rp_scale=1.0): 1039 games, 221746 decisions (453.3 MB raw)...
 Loaded 10,242,911 moves in 1.06s (train_decs=219,604, val_decs=2,142)
   [ep 1 | batch 250/1716 | 41.0s | tr_kl=0.3688 tr_vmae=1.3934]
   [ep 1 | batch 500/1716 | 81.2s | tr_kl=0.2512 tr_vmae=0.9961]
   [ep 1 | batch 750/1716 | 121.8s | tr_kl=0.2031 tr_vmae=0.8545]
   [ep 1 | batch 1000/1716 | 162.8s | tr_kl=0.1725 tr_vmae=0.7700]
   [ep 1 | batch 1250/1716 | 203.7s | tr_kl=0.1505 tr_vmae=0.7218]
+  [ep 1 | batch 1500/1716 | 244.7s | tr_kl=0.1364 tr_vmae=0.6869]
+ep  1/6 | lr=0.00280 | tr_kl=0.1267 tr_vmae=0.6614 | val_ce=0.8592 t_kl=0.0609 t_vmae=0.3736 t_top1=90.85% t_top3=64.05% | 281.4s *BEST*
+[rescue/independent-validation-20261116 b1d7b105] ckpt(distill): champ_distill_c32b3_u.pt ep=1 t_kl=0.0609 vmae=0.374 t_top1=90.8% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/champ_distill_c32b3_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   8fa9e630..b1d7b105  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=1)
