@@ -1,9 +1,5 @@
-RUNNING commit=6616f98c heartbeat=2026-12-04T05:05:06Z cores=12
+RUNNING commit=6616f98c heartbeat=2026-12-04T05:07:09Z cores=12
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.83s
--rw-r--r-- 1 root root 1.8M Dec  4 04:42 models/polaris784_pure_c64b5_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7255]
 --- [1/2] Polaris784-PURE C=64 B=5 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
   [seed 101] pcs=179 nds=61 0ds=79 (cov=31 O=16 nar= 7 wide=20 end= 5) cov_nxt=20.0% | 661.3s
@@ -15,3 +11,7 @@ fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.20 min=179 max=194 <=
   seeds: [101:179, 102:188, 103:186, 104:184, 105:194]
 --- [2/2] Fast GPU (NVIDIA L4) detected -> also running 30001..=30005 (n=5) vs Champion 184.60 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 30004] pcs=181 nds=62 0ds=81 (cov=37 O=17 nar= 2 wide=20 end= 5) cov_nxt=22.0% | 643.1s
+  [seed 30003] pcs=183 nds=61 0ds=83 (cov=23 O=19 nar=11 wide=28 end= 2) cov_nxt=13.0% | 652.8s
+  [seed 30001] pcs=188 nds=64 0ds=88 (cov=28 O=19 nar=13 wide=25 end= 3) cov_nxt=14.0% | 682.3s
+  [seed 30005] pcs=179 nds=60 0ds=79 (cov=30 O=17 nar= 7 wide=21 end= 4) cov_nxt=14.0% | 682.4s
