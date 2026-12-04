@@ -1206,6 +1206,11 @@ pub struct SpatialValueModel {
     pub fast_ready: bool,
     pub active_h1: usize,
     pub active_h2: usize,
+    // L1-resident LUTs for zero-allocation fast linear pre-filter evaluation
+    pub fast_row_lut: Box<[[f32; 1024]; 8]>,
+    pub fast_h1_win5_lut: [[f32; 32]; 5],
+    pub fast_h2_win3_lut: [[f32; 8]; 5],
+    pub fast_avail_lut: [f32; 128],
 }
 
 impl Default for SpatialValueModel {
@@ -1236,6 +1241,10 @@ impl Default for SpatialValueModel {
             fast_ready: false,
             active_h1: SPATIAL_H1,
             active_h2: SPATIAL_H2,
+            fast_row_lut: Box::new([[0.0; 1024]; 8]),
+            fast_h1_win5_lut: [[0.0; 32]; 5],
+            fast_h2_win3_lut: [[0.0; 8]; 5],
+            fast_avail_lut: [0.0; 128],
         }
     }
 }
@@ -1249,6 +1258,55 @@ impl SpatialValueModel {
             lb -= fl * self.dense_mean[j];
         }
         self.fast_lin_bias = lb;
+
+        // Build L1-resident LUTs for zero-allocation linear pre-filter evaluation
+        for rel in 0..8usize {
+            let base = rel * 10;
+            for mask in 0..1024usize {
+                let mut s = 0.0f32;
+                let mut m = mask;
+                while m != 0 {
+                    let c = m.trailing_zeros() as usize;
+                    s += self.lin_sparse[base + c];
+                    m &= m - 1;
+                }
+                self.fast_row_lut[rel][mask] = s;
+            }
+        }
+        for rel in 0..5usize {
+            let base = 120 + rel * 5;
+            for mask in 0..32usize {
+                let mut s = 0.0f32;
+                for dc in 0..5usize {
+                    if ((mask >> dc) & 1) != 0 {
+                        s += self.lin_sparse[base + dc];
+                    }
+                }
+                self.fast_h1_win5_lut[rel][mask] = s;
+            }
+        }
+        for rel in 0..5usize {
+            let base = 145 + rel * 3;
+            for mask in 0..8usize {
+                let mut s = 0.0f32;
+                for dc in 0..3usize {
+                    if ((mask >> dc) & 1) != 0 {
+                        s += self.lin_sparse[base + dc];
+                    }
+                }
+                self.fast_h2_win3_lut[rel][mask] = s;
+            }
+        }
+        for mask in 0..128usize {
+            let mut s = 0.0f32;
+            let mut m = mask;
+            while m != 0 {
+                let p = m.trailing_zeros() as usize;
+                s += self.lin_sparse[173 + p];
+                m &= m - 1;
+            }
+            self.fast_avail_lut[mask] = s;
+        }
 
         for h in 0..SPATIAL_H1 {
             self.fast_b1[h] = self.b1[h];
@@ -1533,7 +1591,7 @@ impl SpatialValueModel {
     }
 
     #[inline]
-    pub fn evaluate_linear_board_with_bag_no_pe(
+    pub fn evaluate_linear_board_with_bag_no_pe_slow(
         &self,
         board: &FastBoard,
         rem_garbage: u16,
@@ -1561,6 +1619,828 @@ impl SpatialValueModel {
             &mut dense,
         );
         (self.predict_linear_extracted(&active_bits[..n_act], &dense) * 100.0).round() as i64
+    }
+
+    #[inline]
+    pub fn evaluate_linear_board_with_bag_no_pe(
+        &self,
+        board: &FastBoard,
+        rem_garbage: u16,
+        in_hand: Option<u8>,
+        avail_mask: u8,
+    ) -> i64 {
+        if !self.fast_ready {
+            return self.evaluate_linear_board_with_bag_no_pe_slow(board, rem_garbage, in_hand, avail_mask);
+        }
+        let col_h = board.col_heights();
+        let mut max_h_u8 = 0u8;
+        for &h in &col_h {
+            if h > max_h_u8 {
+                max_h_u8 = h;
+            }
+        }
+        let max_h = max_h_u8 as i64;
+        let center_max_h = col_h[3].max(col_h[4]).max(col_h[5]).max(col_h[6]) as i64;
+        if max_h >= 20 || center_max_h >= 19 {
+            return 5_000_000 + max_h * 10_000 + center_max_h * 10_000;
+        }
+        if rem_garbage == 0 {
+            return -10_000_000 + (board.rows as i64) * 5;
+        }
+
+        let ls = &self.lin_sparse;
+        let wd = &self.fast_lin_dense;
+        let mut lin = self.fast_lin_bias;
+
+        let g = board.garbage_rows as usize;
+        let n = board.rows as usize;
+
+        // 1. Absolute 8x10 spatial window above garbage (`0..80`) via L1 LUT
+        let w_end = n.min(g + 8);
+        for r in g..w_end {
+            let bits = (board.data[r] & 0x3FF) as usize;
+            lin += self.fast_row_lut[r - g][bits];
+        }
+
+        let mut stack_h = [0i32; 10];
+        let mut stack_h_sq: i32 = 0;
+        let mut stack_over2_sq: i32 = 0;
+        let mut max_stack_h: i32 = 0;
+        let mut min_stack_h: i32 = 99;
+        for c in 0..10usize {
+            let sh = (col_h[c] as i32 - g as i32).max(0);
+            stack_h[c] = sh;
+            lin += wd[8 + c] * (sh as f32);
+            stack_h_sq += sh * sh;
+            if sh > 2 {
+                let ex = sh - 2;
+                stack_over2_sq += ex * ex;
+            }
+            if sh > max_stack_h {
+                max_stack_h = sh;
+            }
+            if sh < min_stack_h {
+                min_stack_h = sh;
+            }
+            if sh > 8 {
+                lin += ls[80 + c];
+            }
+        }
+
+        let mut stack_cells: i32 = 0;
+        let stack_cells_row_g: i32 = if n > g {
+            (board.data[g] & 0x3FF).count_ones() as i32
+        } else {
+            0
+        };
+        let mut stack_cells_above1: i32 = 0;
+        let mut stack_cells_above2: i32 = 0;
+        let mut upper_cells: i32 = 0;
+        let mut covered_holes: i32 = 0;
+        let mut hole_rows: i32 = 0;
+        let mut blocks_over_holes: i32 = 0;
+        let mut shallow_holes: i32 = 0;
+        let mut bottom_covered_holes: i32 = 0;
+        let mut row_transitions: i32 = 0;
+        let mut col_transitions: i32 = 0;
+        let mut near_full_9: i32 = 0;
+        let mut near_full_8: i32 = 0;
+        let mut even_parity: i32 = 0;
+        let mut odd_parity: i32 = 0;
+
+        let mut row_empty_cnt = [0i32; 32];
+        let mut row_holes_buf = [0u16; 32];
+        let mut above_mask: u16 = 0;
+        let mut prev_bits: u16 = 0;
+
+        let mut i = n;
+        while i > g {
+            i -= 1;
+            let bits = board.data[i] & 0x3FF;
+            let cnt = bits.count_ones() as i32;
+            let rel = i - g;
+            stack_cells += cnt;
+            if rel >= 1 {
+                stack_cells_above1 += cnt;
+            }
+            if rel >= 2 {
+                stack_cells_above2 += cnt;
+            }
+            upper_cells += (rel as i32) * cnt;
+            row_empty_cnt[rel] = 10 - cnt;
+
+            let rholes = (!bits & 0x3FF) & above_mask;
+            row_holes_buf[rel] = rholes;
+            above_mask |= bits;
+
+            if rholes != 0 {
+                let hc = rholes.count_ones() as i32;
+                hole_rows += 1;
+                covered_holes += hc;
+                if n - 1 - i <= 1 {
+                    shallow_holes += hc;
+                }
+                if rel == 0 {
+                    bottom_covered_holes += hc;
+                }
+            }
+
+            let padded = (bits << 1) | 1 | (1 << 11);
+            row_transitions += ((padded ^ (padded >> 1)) & 0x7FF).count_ones() as i32;
+            col_transitions += (bits ^ prev_bits).count_ones() as i32;
+            prev_bits = bits;
+
+            let e_cols = (bits & 0x155).count_ones() as i32;
+            let o_cols = cnt - e_cols;
+            if (rel & 1) == 0 {
+                even_parity += e_cols;
+                odd_parity += o_cols;
+            } else {
+                even_parity += o_cols;
+                odd_parity += e_cols;
+            }
+
+            if cnt == 9 {
+                near_full_9 += 1;
+            } else if cnt == 8 {
+                near_full_8 += 1;
+            }
+        }
+        if n > g {
+            let g_bits = if g > 0 { board.data[g - 1] & 0x3FF } else { 0x3FF };
+            col_transitions += (prev_bits ^ g_bits).count_ones() as i32;
+        }
+
+        if hole_rows > 0 {
+            let mut below_hole: u16 = 0;
+            for r in g..n {
+                let bits = board.data[r] & 0x3FF;
+                blocks_over_holes += (bits & below_hole).count_ones() as i32;
+                below_hole |= row_holes_buf[r - g];
+            }
+        }
+
+        let mut h1_col: Option<usize> = None;
+        let mut h2_col: Option<usize> = None;
+        let mut h1_blocks: i32 = 0;
+        let mut h1_contig_cover: i32 = 0;
+        let mut h1_empty_blocking: i32 = 0;
+        let mut h1_height: i32 = 0;
+        let mut h2_blocks: i32 = 0;
+        let mut h2_contig_cover: i32 = 0;
+        let mut h2_empty_blocking: i32 = 0;
+        let mut h2_extra_empty: i32 = 0;
+        let mut h3_blocks: i32 = 0;
+        let mut h3_extra_empty: i32 = 0;
+        let mut h4_blocks: i32 = 0;
+        let mut req1: usize = 0;
+        let mut req2: usize = 0;
+
+        if g >= 1 {
+            let c1 = (!board.data[g - 1] & 0x3FF).trailing_zeros() as usize;
+            if c1 < 10 {
+                h1_col = Some(c1);
+                lin += ls[90 + c1];
+                let ch = col_h[c1] as usize;
+                if ch > g {
+                    req1 = ch - g;
+                    h1_height = req1 as i32;
+                    let mut contig = true;
+                    for r in g..ch {
+                        if (board.data[r] >> c1) & 1 != 0 {
+                            h1_blocks += 1;
+                            if contig {
+                                h1_contig_cover += 1;
+                            }
+                        } else {
+                            contig = false;
+                        }
+                        h1_empty_blocking += row_empty_cnt[r - g];
+                    }
+                }
+            }
+        }
+        if g >= 2 {
+            let c2 = (!board.data[g - 2] & 0x3FF).trailing_zeros() as usize;
+            if c2 < 10 {
+                h2_col = Some(c2);
+                lin += ls[100 + c2];
+                let ch = col_h[c2] as usize;
+                if ch > g {
+                    req2 = ch - g;
+                    let mut contig = true;
+                    for r in g..ch {
+                        if (board.data[r] >> c2) & 1 != 0 {
+                            h2_blocks += 1;
+                            if contig {
+                                h2_contig_cover += 1;
+                            }
+                        } else {
+                            contig = false;
+                        }
+                        h2_empty_blocking += row_empty_cnt[r - g];
+                    }
+                    if req2 > req1 {
+                        for rel in req1..req2 {
+                            h2_extra_empty += row_empty_cnt[rel];
+                        }
+                    }
+                }
+            }
+        }
+        if g >= 3 {
+            let c3 = (!board.data[g - 3] & 0x3FF).trailing_zeros() as usize;
+            if c3 < 10 {
+                lin += ls[110 + c3];
+                let ch = col_h[c3] as usize;
+                if ch > g {
+                    let req3 = ch - g;
+                    for r in g..ch {
+                        if (board.data[r] >> c3) & 1 != 0 {
+                            h3_blocks += 1;
+                        }
+                    }
+                    let req12 = req1.max(req2);
+                    if req3 > req12 {
+                        for rel in req12..req3 {
+                            h3_extra_empty += row_empty_cnt[rel];
+                        }
+                    }
+                }
+            }
+        }
+        if g >= 4 {
+            let c4 = (!board.data[g - 4] & 0x3FF).trailing_zeros() as usize;
+            if c4 < 10 {
+                let ch = col_h[c4] as usize;
+                for r in g..ch {
+                    if (board.data[r] >> c4) & 1 != 0 {
+                        h4_blocks += 1;
+                    }
+                }
+            }
+        }
+
+        // 4. 5x5 window around h1 (`120..145`) + 16. 3x3 pattern (`374..886`) via bit-shifts & LUT
+        if let Some(c1) = h1_col {
+            let mut pat1: usize = 0;
+            for rel in 0..5usize {
+                let row_bits = if g + rel < n { board.data[g + rel] & 0x3FF } else { 0 };
+                let pad5 = (row_bits << 2) | 0x3u16 | (0x3u16 << 12);
+                lin += self.fast_h1_win5_lut[rel][((pad5 >> c1) & 0x1F) as usize];
+                if rel < 3 {
+                    let pad3 = (row_bits << 1) | 1 | (1 << 11);
+                    pat1 |= (((pad3 >> c1) & 7) as usize) << (rel * 3);
+                }
+            }
+            lin += ls[374 + pat1];
+        }
+
+        // 5. 5x3 window around h2 (`145..160`) + 17. 3x3 pattern (`886..1398`) via bit-shifts & LUT
+        if let Some(c2) = h2_col {
+            let mut pat2: usize = 0;
+            for rel in 0..5usize {
+                let row_bits = if g + rel < n { board.data[g + rel] & 0x3FF } else { 0 };
+                let pad3 = (row_bits << 1) | 1 | (1 << 11);
+                let m3 = ((pad3 >> c2) & 7) as usize;
+                lin += self.fast_h2_win3_lut[rel][m3];
+                if rel < 3 {
+                    pat2 |= m3 << (rel * 3);
+                }
+            }
+            lin += ls[886 + pat2];
+        }
+
+        // 6. Relative h1->h2 & edge bits (`160..166`)
+        if let Some(c1) = h1_col {
+            if c1 == 0 || c1 == 9 {
+                lin += ls[160];
+            }
+            if let Some(c2) = h2_col {
+                if c2 == 0 || c2 == 9 {
+                    lin += ls[161];
+                }
+                let d = (c1 as i32 - c2 as i32).abs();
+                if d == 1 {
+                    lin += ls[162];
+                } else if d == 2 {
+                    lin += ls[163];
+                } else {
+                    lin += ls[164];
+                }
+                if c2 < c1 {
+                    lin += ls[165];
+                }
+            }
+        }
+
+        // 7. Piece in hand (`166..173`) & available bag (`173..180`) via LUT
+        if let Some(p) = in_hand {
+            if (p as usize) < 7 {
+                lin += ls[166 + p as usize];
+            }
+        }
+        lin += self.fast_avail_lut[(avail_mask & 0x7F) as usize];
+
+        let h1_open = g >= 1 && h1_height == 0;
+        let h2_open = g >= 2 && h2_blocks == 0;
+
+        // 8. Regime bits (`180..186`)
+        if g == 0 && rem_garbage > 0 {
+            lin += ls[180];
+        }
+        if g >= 5 {
+            lin += ls[181];
+        }
+        if rem_garbage <= 9 && (rem_garbage as usize) == g {
+            lin += ls[182];
+        }
+        if h1_open {
+            lin += ls[183];
+        }
+        if h2_open {
+            lin += ls[184];
+        }
+        if h1_open && h2_open {
+            lin += ls[185];
+        }
+
+        let mut cells_to_uncover_h1: i32 = 0;
+        let mut cells_to_uncover_h12: i32 = 0;
+        let m1 = h1_col.map_or(0u16, |c| 1u16 << c);
+        let m12 = m1 | h2_col.map_or(0u16, |c| 1u16 << c);
+        if m12 != 0 && n > g {
+            for r in g..n {
+                let bits = board.data[r] & 0x3FF;
+                let emp = row_empty_cnt[r - g];
+                if (bits & m1) != 0 {
+                    cells_to_uncover_h1 += emp;
+                }
+                if (bits & m12) != 0 {
+                    cells_to_uncover_h12 += emp;
+                }
+            }
+        }
+
+        let mut bumpiness: i32 = 0;
+        let mut sharp_diff: i32 = 0;
+        let mut flat_pairs_cnt: i32 = 0;
+        let mut dh_b = [0usize; 9];
+        for c in 0..9usize {
+            let diff = stack_h[c + 1] - stack_h[c];
+            if diff == 0 {
+                flat_pairs_cnt += 1;
+            }
+            let d = diff.abs();
+            bumpiness += d;
+            if d >= 2 {
+                let ex = d - 1;
+                sharp_diff += ex * ex;
+            }
+            let bucket = (diff.clamp(-3, 3) + 3) as usize;
+            dh_b[c] = bucket;
+            lin += ls[186 + c * 7 + bucket];
+        }
+        // 18. Translation-invariant 3-col surface contour (`1398..1447`)
+        let mut seen_3col: u64 = 0;
+        for c in 0..8usize {
+            let p = dh_b[c] * 7 + dh_b[c + 1];
+            let bit = 1u64 << p;
+            if (seen_3col & bit) == 0 {
+                seen_3col |= bit;
+                lin += ls[1398 + p];
+            }
+        }
+
+        let mut i_dep_depth: i32 = 0;
+        let mut i_dep_cols: i32 = 0;
+        let mut two_well_cnt: i32 = 0;
+        let mut h1_narrow_1: i32 = 0;
+        let mut h1_narrow_2plus: i32 = 0;
+        let mut well_sum_non_h1: i32 = 0;
+        let mut pillars_2plus: i32 = 0;
+        let mut top_empty_cols: i32 = 0;
+
+        for c in 0..10usize {
+            let left = if c == 0 { 99 } else { stack_h[c - 1] };
+            let right = if c == 9 { 99 } else { stack_h[c + 1] };
+            let wall_min = left.min(right);
+            let well = wall_min - stack_h[c];
+            if Some(c) == h1_col && stack_h[c] == 0 {
+                if wall_min == 1 {
+                    h1_narrow_1 = 1;
+                } else if wall_min >= 2 {
+                    h1_narrow_2plus = wall_min - 1;
+                }
+            } else if well >= 3 {
+                i_dep_depth += well - 2;
+                i_dep_cols += 1;
+            } else if well == 2 {
+                two_well_cnt += 1;
+            }
+            if Some(c) != h1_col {
+                if well >= 2 {
+                    well_sum_non_h1 += well - 1;
+                }
+                if stack_h[c] == 0 {
+                    top_empty_cols += 1;
+                }
+            }
+            let dl = if c == 0 { 99 } else { stack_h[c] - stack_h[c - 1] };
+            let dr = if c == 9 { 99 } else { stack_h[c] - stack_h[c + 1] };
+            if dl >= 2 && dr >= 2 {
+                pillars_2plus += 1;
+            }
+        }
+
+        let mut h1_fit_cnt = 0.0f32;
+        let mut hand_fits_h1 = 0.0f32;
+        let mut bag_fit_frac = 0.0f32;
+        let mut h1_clean_fit_cnt = 0.0f32;
+        let mut hand_clean_fits_h1 = 0.0f32;
+        let mut bag_clean_fit_frac = 0.0f32;
+        let mut h1_above_h2_cover_risk = 0.0f32;
+        let denom_avail = avail_mask.count_ones().max(1) as f32;
+        if h1_open {
+            if let Some(c1) = h1_col {
+                let l1 = if c1 == 0 { 99 } else { stack_h[c1 - 1] };
+                let r1 = if c1 == 9 { 99 } else { stack_h[c1 + 1] };
+                let l2 = if c1 <= 1 { 99 } else { stack_h[c1 - 2] };
+                let r2 = if c1 >= 8 { 99 } else { stack_h[c1 + 2] };
+                let mut fits: u8 = 1;
+                if l1 == 0 || r1 == 0 { fits |= 1 << 2; }
+                if l1 == 0 { fits |= 1 << 3; }
+                if r1 == 0 { fits |= 1 << 4; }
+                if r1 <= 1 || (l1 == 0 && l2 == 0) { fits |= 1 << 5; }
+                if l1 <= 1 || (r1 == 0 && r2 == 0) { fits |= 1 << 6; }
+                h1_fit_cnt = fits.count_ones() as f32;
+                if let Some(p) = in_hand {
+                    if (p as usize) < 7 && ((fits >> p) & 1) != 0 {
+                        hand_fits_h1 = 1.0;
+                    }
+                }
+                bag_fit_frac = (fits & avail_mask).count_ones() as f32 / denom_avail;
+
+                let c2_avoid: Option<usize> = if h2_open { h2_col } else { None };
+                let avoid = |col: usize| -> bool { c2_avoid == Some(col) };
+                let mut clean_fits: u8 = 1;
+                if (l1 == 0 && c1 > 0 && !avoid(c1 - 1)) || (r1 == 0 && c1 < 9 && !avoid(c1 + 1)) {
+                    clean_fits |= 1 << 2;
+                }
+                if (l1 == 0 && c1 > 0 && !avoid(c1 - 1))
+                    || (r1 == 0 && c1 + 2 < 10 && !avoid(c1 + 1) && !avoid(c1 + 2))
+                {
+                    clean_fits |= 1 << 3;
+                }
+                if (r1 == 0 && c1 < 9 && !avoid(c1 + 1))
+                    || (l1 == 0 && c1 >= 2 && !avoid(c1 - 1) && !avoid(c1 - 2))
+                {
+                    clean_fits |= 1 << 4;
+                }
+                if (r1 <= 1 && c1 < 9 && !avoid(c1 + 1))
+                    || (l1 == 0 && l2 == 0 && c1 >= 2 && !avoid(c1 - 1) && !avoid(c1 - 2))
+                {
+                    clean_fits |= 1 << 5;
+                }
+                if (l1 <= 1 && c1 > 0 && !avoid(c1 - 1))
+                    || (r1 == 0 && r2 == 0 && c1 + 2 < 10 && !avoid(c1 + 1) && !avoid(c1 + 2))
+                {
+                    clean_fits |= 1 << 6;
+                }
+                h1_clean_fit_cnt = clean_fits.count_ones() as f32;
+                if let Some(p) = in_hand {
+                    if (p as usize) < 7 && ((clean_fits >> p) & 1) != 0 {
+                        hand_clean_fits_h1 = 1.0;
+                    }
+                }
+                bag_clean_fit_frac = (clean_fits & avail_mask).count_ones() as f32 / denom_avail;
+                if let Some(c2) = c2_avoid {
+                    if (c1 as i32 - c2 as i32).abs() <= 2 && stack_h[c2] == 0 {
+                        h1_above_h2_cover_risk = 1.0;
+                    }
+                    if h1_clean_fit_cnt <= 1.5 {
+                        lin += ls[330];
+                    } else if h1_clean_fit_cnt <= 2.5 {
+                        lin += ls[331];
+                    } else {
+                        lin += ls[332];
+                    }
+                    if hand_clean_fits_h1 > 0.5 {
+                        lin += ls[333];
+                    } else if hand_fits_h1 > 0.5 {
+                        lin += ls[334];
+                    }
+                }
+                // 10. Exact h1 3-col contour (`249..265`) + outer 5-col (`338..348`) + 19. 5-col (`1447..1591`)
+                let dl1 = if c1 == 0 { 3 } else { stack_h[c1 - 1].clamp(0, 3) } as usize;
+                let dr1 = if c1 == 9 { 3 } else { stack_h[c1 + 1].clamp(0, 3) } as usize;
+                lin += ls[249 + dl1 * 4 + dr1];
+                let d_l2_5 = if c1 >= 2 { (stack_h[c1 - 2] - stack_h[c1 - 1]).clamp(-2, 2) + 2 } else { 4 } as usize;
+                let d_r2_5 = if c1 + 2 < 10 { (stack_h[c1 + 2] - stack_h[c1 + 1]).clamp(-2, 2) + 2 } else { 4 } as usize;
+                lin += ls[338 + d_l2_5] + ls[343 + d_r2_5];
+                let dl2_3 = if c1 >= 2 { ((stack_h[c1 - 2] - stack_h[c1 - 1]).clamp(-1, 1) + 1) as usize } else { 2 };
+                let dr2_3 = if c1 + 2 < 10 { ((stack_h[c1 + 2] - stack_h[c1 + 1]).clamp(-1, 1) + 1) as usize } else { 2 };
+                lin += ls[1447 + (dl2_3 * 3 + dr2_3) * 16 + dl1 * 4 + dr1];
+            }
+        }
+
+        let mut h2_narrow_1 = 0.0f32;
+        let mut h2_narrow_2plus = 0.0f32;
+        let mut h2_fit_cnt = 0.0f32;
+        if h2_open {
+            if let Some(c2) = h2_col {
+                let l1 = if c2 == 0 { 99 } else { stack_h[c2 - 1] };
+                let r1 = if c2 == 9 { 99 } else { stack_h[c2 + 1] };
+                let l2 = if c2 <= 1 { 99 } else { stack_h[c2 - 2] };
+                let r2 = if c2 >= 8 { 99 } else { stack_h[c2 + 2] };
+                let wm = l1.min(r1);
+                if wm == 1 {
+                    h2_narrow_1 = 1.0;
+                } else if wm >= 2 {
+                    h2_narrow_2plus = (wm - 1) as f32;
+                }
+                let mut fits2: u8 = 1;
+                if l1 == 0 || r1 == 0 { fits2 |= 1 << 2; }
+                if l1 == 0 { fits2 |= 1 << 3; }
+                if r1 == 0 { fits2 |= 1 << 4; }
+                if r1 <= 1 || (l1 == 0 && l2 == 0) { fits2 |= 1 << 5; }
+                if l1 <= 1 || (r1 == 0 && r2 == 0) { fits2 |= 1 << 6; }
+                h2_fit_cnt = fits2.count_ones() as f32;
+                // 11. Exact h2 3-col contour (`265..281`) + outer 5-col (`348..358`)
+                let dl = if c2 == 0 { 3 } else { stack_h[c2 - 1].clamp(0, 3) } as usize;
+                let dr = if c2 == 9 { 3 } else { stack_h[c2 + 1].clamp(0, 3) } as usize;
+                lin += ls[265 + dl * 4 + dr];
+                let d_l2 = if c2 >= 2 { (stack_h[c2 - 2] - stack_h[c2 - 1]).clamp(-2, 2) + 2 } else { 4 } as usize;
+                let d_r2 = if c2 + 2 < 10 { (stack_h[c2 + 2] - stack_h[c2 + 1]).clamp(-2, 2) + 2 } else { 4 } as usize;
+                lin += ls[348 + d_l2] + ls[353 + d_r2];
+            }
+        }
+
+        let has_o_avail = in_hand == Some(1) || (avail_mask & 2) != 0;
+        let mut clean_o_spots = 0i32;
+        let mut total_o_spots = 0i32;
+        for c in 0..9usize {
+            if stack_h[c] == stack_h[c + 1] {
+                if Some(c) != h1_col && Some(c + 1) != h1_col {
+                    total_o_spots += 1;
+                }
+                if stack_h[c] <= 4
+                    && Some(c) != h1_col
+                    && Some(c + 1) != h1_col
+                    && (g < 2 || h2_blocks > 0 || (Some(c) != h2_col && Some(c + 1) != h2_col))
+                {
+                    clean_o_spots += 1;
+                }
+            }
+        }
+
+        let (row_g_9_aligned, row_g_8_aligned, row_g_clearable_with_h1) = if g >= 1 && n > g {
+            if let Some(c1) = h1_col {
+                let rg = board.data[g] & 0x3FF;
+                let cnt = rg.count_ones();
+                let empty_at_c1 = ((rg >> c1) & 1) == 0;
+                (
+                    if empty_at_c1 && cnt == 9 { 1.0 } else { 0.0 },
+                    if empty_at_c1 && cnt == 8 { 1.0 } else { 0.0 },
+                    if h1_open && empty_at_c1 && cnt >= 7 { 1.0 } else { 0.0 },
+                )
+            } else {
+                (0.0, 0.0, 0.0)
+            }
+        } else {
+            (0.0, 0.0, 0.0)
+        };
+
+        let mut adj_mask: u16 = 0;
+        if let Some(c1) = h1_col {
+            adj_mask |= 1u16 << c1;
+            if c1 > 0 { adj_mask |= 1u16 << (c1 - 1); }
+            if c1 + 1 < 10 { adj_mask |= 1u16 << (c1 + 1); }
+        }
+        if let Some(c2) = h2_col {
+            adj_mask |= 1u16 << c2;
+        }
+        let mut h12_adj_overhangs: i32 = 0;
+        let mut clean_skim_rows: i32 = 0;
+        if n > g {
+            let mut below_h: u16 = 0;
+            for r in g..n {
+                let rel = r - g;
+                let rh = row_holes_buf[rel];
+                if rh != 0 && adj_mask != 0 {
+                    h12_adj_overhangs += (rh & adj_mask).count_ones() as i32;
+                }
+                if row_empty_cnt[rel] <= 2 && below_h == 0 {
+                    clean_skim_rows += 1;
+                }
+                below_h |= rh;
+            }
+        }
+
+        let max_cliff_around_h1: i32 = if let Some(c1) = h1_col {
+            let ch = stack_h[c1];
+            let dl = if c1 > 0 { (stack_h[c1 - 1] - ch).max(0) } else { 0 };
+            let dr = if c1 + 1 < 10 { (stack_h[c1 + 1] - ch).max(0) } else { 0 };
+            dl.max(dr)
+        } else {
+            0
+        };
+
+        // 12. Nonlinear cover & hole threshold buckets (`281..297`)
+        if g >= 1 { lin += ls[281 + (h1_blocks.clamp(0, 3)) as usize]; }
+        if g >= 2 { lin += ls[285 + (h2_blocks.clamp(0, 3)) as usize]; }
+        if g >= 3 { lin += ls[289 + (h3_blocks.clamp(0, 3)) as usize]; }
+        lin += ls[293 + (covered_holes.clamp(0, 3)) as usize];
+
+        // 13. h1/h2 interaction, row_g skim, hand tactical bits (`297..313`)
+        if h1_open && g >= 2 && h2_blocks == 1 { lin += ls[297]; }
+        if h1_open && g >= 2 && h2_blocks >= 2 { lin += ls[298]; }
+        if g >= 2 && h1_blocks == 1 && h2_open { lin += ls[299]; }
+        let rg_clean = n > g && row_holes_buf[0] == 0;
+        let rg_emp = if n > g { row_empty_cnt[0] } else { 10 };
+        if g >= 1 && h1_blocks == 1 && rg_clean {
+            if rg_emp == 1 {
+                lin += ls[300];
+            } else if rg_emp == 2 {
+                lin += ls[301];
+                let emp_mask = !board.data[g] & 0x3FF;
+                if (emp_mask & (emp_mask >> 1)) != 0 {
+                    lin += ls[303];
+                }
+            } else if rg_emp == 3 {
+                lin += ls[302];
+            }
+        }
+        if h1_open && h2_open {
+            if let (Some(c1), Some(c2)) = (h1_col, h2_col) {
+                if (c1 as i32 - c2 as i32).abs() == 1 {
+                    lin += ls[304];
+                } else {
+                    lin += ls[305];
+                }
+            }
+        }
+        if g >= 1 && h1_blocks >= 1 && h1_contig_cover == 0 { lin += ls[306]; }
+        if g >= 1 && h1_blocks >= 1 && n > g && row_holes_buf[0] != 0 { lin += ls[307]; }
+        if h1_open && hand_fits_h1 > 0.5 && h2_open { lin += ls[308]; }
+        if h1_open && hand_fits_h1 == 0.0 { lin += ls[309]; }
+        if in_hand == Some(0) && (h1_narrow_2plus > 0 || h2_narrow_2plus > 0.5 || i_dep_cols > 0) {
+            lin += ls[310];
+        }
+        if in_hand == Some(1) {
+            lin += if clean_o_spots == 0 { ls[311] } else { ls[312] };
+        }
+        // 14. Piece-in-hand x h1_open (`313..327`)
+        if let Some(p) = in_hand {
+            if (p as usize) < 7 {
+                lin += ls[if h1_open { 313 } else { 320 } + p as usize];
+            }
+        }
+        // 15. Stack height regime (`327..330`)
+        if max_stack_h <= 2 {
+            lin += ls[327];
+        } else if max_stack_h >= 6 {
+            lin += ls[328];
+            if max_stack_h >= 9 {
+                lin += ls[329];
+            }
+        }
+
+        let has_i_avail = in_hand == Some(0) || (avail_mask & 1) != 0;
+        if h1_narrow_1 > 0 && hand_fits_h1 == 0.0 { lin += ls[335]; }
+        if h1_narrow_2plus > 0 && !has_i_avail { lin += ls[336]; }
+        if h2_narrow_2plus > 0.5 && !has_i_avail { lin += ls[337]; }
+
+        // Skim, I-dep, stack-mass, garbage-height (`358..374`)
+        lin += ls[358 + (near_full_9.clamp(0, 2) as usize)];
+        if clean_skim_rows >= 1 { lin += ls[361]; }
+        lin += ls[362 + (i_dep_cols.clamp(0, 2) as usize)];
+        if pillars_2plus >= 1 { lin += ls[365]; }
+        let sc_bucket = if stack_cells <= 8 { 0 } else if stack_cells <= 16 { 1 } else if stack_cells <= 24 { 2 } else { 3 };
+        lin += ls[366 + sc_bucket];
+        if g == 4 {
+            lin += ls[370];
+        } else if g == 5 || g == 6 {
+            lin += ls[371];
+        } else if g == 7 || g == 8 {
+            lin += ls[372];
+        } else if g >= 9 {
+            lin += ls[373];
+        }
+
+        // Direct dense dot product (zero array allocation!)
+        let ex13 = (max_h as i32 - 13).max(0);
+        let h2_blocked_row_g = if n > g {
+            h2_col.map_or(0.0, |c2| if ((board.data[g] >> c2) & 1) != 0 { 1.0 } else { 0.0 })
+        } else {
+            0.0
+        };
+        let row_g_empty_when_h1_cov = if g >= 1 && h1_blocks > 0 && n > g { row_empty_cnt[0] as f32 } else { 0.0 };
+        let row_g1_empty_when_h1_cov2 = if g >= 1 && h1_blocks >= 2 && n > g + 1 { row_empty_cnt[1] as f32 } else { 0.0 };
+        let (h1_left_h, h1_right_h) = if let Some(c1) = h1_col {
+            (
+                if c1 > 0 { stack_h[c1 - 1] as f32 } else { 0.0 },
+                if c1 < 9 { stack_h[c1 + 1] as f32 } else { 0.0 },
+            )
+        } else {
+            (0.0, 0.0)
+        };
+        let (h2_left_h, h2_right_h) = if let Some(c2) = h2_col {
+            (
+                if c2 > 0 { stack_h[c2 - 1] as f32 } else { 0.0 },
+                if c2 < 9 { stack_h[c2 + 1] as f32 } else { 0.0 },
+            )
+        } else {
+            (0.0, 0.0)
+        };
+        let row_g_2emp_adj = if rg_clean && rg_emp == 2 {
+            let emp_mask = !board.data[g] & 0x3FF;
+            if (emp_mask & (emp_mask >> 1)) != 0 { 1.0 } else { 0.0 }
+        } else {
+            0.0
+        };
+
+        lin += wd[0] * (rem_garbage as f32)
+            + wd[1] * (g as f32)
+            + wd[3] * (stack_cells as f32)
+            + wd[4] * (stack_cells_row_g as f32)
+            + wd[5] * (stack_cells_above1 as f32)
+            + wd[6] * (stack_cells_above2 as f32)
+            + wd[7] * (upper_cells as f32)
+            + wd[18] * (max_stack_h as f32)
+            + wd[19] * (min_stack_h as f32)
+            + wd[20] * (stack_h_sq as f32)
+            + wd[21] * (stack_over2_sq as f32)
+            + wd[22] * ((ex13 * ex13) as f32)
+            + wd[23] * (covered_holes as f32)
+            + wd[24] * (hole_rows as f32)
+            + wd[25] * (blocks_over_holes as f32)
+            + wd[26] * (shallow_holes as f32)
+            + wd[27] * (bottom_covered_holes as f32)
+            + wd[28] * (h1_blocks as f32)
+            + wd[29] * (h1_height as f32)
+            + wd[30] * (h1_empty_blocking as f32)
+            + wd[31] * (h1_narrow_1 as f32)
+            + wd[32] * (h1_narrow_2plus as f32)
+            + wd[33] * h1_fit_cnt
+            + wd[34] * hand_fits_h1
+            + wd[35] * bag_fit_frac
+            + wd[36] * (h2_blocks as f32)
+            + wd[37] * (h2_empty_blocking as f32)
+            + wd[38] * (h2_extra_empty as f32)
+            + wd[39] * h2_narrow_1
+            + wd[40] * h2_narrow_2plus
+            + wd[41] * h2_fit_cnt
+            + wd[42] * (h3_blocks as f32)
+            + wd[43] * (h3_extra_empty as f32)
+            + wd[44] * (h4_blocks as f32)
+            + wd[45] * (cells_to_uncover_h1 as f32)
+            + wd[46] * (cells_to_uncover_h12 as f32)
+            + wd[47] * (bumpiness as f32)
+            + wd[48] * (sharp_diff as f32)
+            + wd[49] * (row_transitions as f32)
+            + wd[50] * (col_transitions as f32)
+            + wd[51] * (i_dep_depth as f32)
+            + wd[52] * (i_dep_cols as f32)
+            + wd[53] * (two_well_cnt as f32)
+            + wd[54] * (clean_o_spots.min(3) as f32)
+            + wd[55] * (total_o_spots.min(4) as f32)
+            + wd[56] * (near_full_9 as f32)
+            + wd[57] * (near_full_8 as f32)
+            + wd[58] * row_g_9_aligned
+            + wd[59] * row_g_8_aligned
+            + wd[60] * row_g_clearable_with_h1
+            + wd[61] * (clean_skim_rows as f32)
+            + wd[62] * ((even_parity - odd_parity).abs() as f32)
+            + wd[63] * (pillars_2plus as f32)
+            + wd[64] * (h12_adj_overhangs as f32)
+            + wd[65] * (max_cliff_around_h1 as f32)
+            + wd[66] * (if has_o_avail && clean_o_spots == 0 && total_o_spots <= 1 { 1.0 } else { 0.0 })
+            + wd[67] * (avail_mask.count_ones() as f32)
+            + wd[68] * (if h1_narrow_2plus > 0 && !has_i_avail { 1.0 } else { 0.0 })
+            + wd[69] * (if !has_i_avail { i_dep_cols as f32 } else { 0.0 })
+            + wd[70] * (if g >= 2 && h2_blocks == 1 && h2_blocked_row_g > 0.5 { 1.0 } else { 0.0 })
+            + wd[71] * (if row_g_9_aligned > 0.5 && h2_open { 1.0 } else { 0.0 })
+            + wd[72] * (h1_contig_cover as f32)
+            + wd[73] * (h2_contig_cover as f32)
+            + wd[74] * row_g_empty_when_h1_cov
+            + wd[75] * row_g1_empty_when_h1_cov2
+            + wd[76] * h1_left_h
+            + wd[77] * h1_right_h
+            + wd[78] * h2_left_h
+            + wd[79] * h2_right_h
+            + wd[80] * (well_sum_non_h1 as f32)
+            + wd[81] * (flat_pairs_cnt as f32)
+            + wd[82] * h1_clean_fit_cnt
+            + wd[83] * hand_clean_fits_h1
+            + wd[84] * bag_clean_fit_frac
+            + wd[85] * (h1_fit_cnt - h1_clean_fit_cnt).max(0.0)
+            + wd[86] * row_g_2emp_adj
+            + wd[87] * h1_above_h2_cover_risk
+            + wd[88] * ((max_stack_h - min_stack_h).max(0) as f32)
+            + wd[89] * (top_empty_cols as f32);
+
+        (lin * 100.0).round() as i64
     }
 
     pub fn save_to_file(&self, path: &str) -> std::io::Result<()> {
@@ -1877,5 +2757,93 @@ mod tests {
         assert_eq!(m_lin.evaluate_board_with_bag(&fb, 50, Some(1), 0x7E), expected);
         assert_eq!(m_lin.evaluate_linear_board_with_bag(&fb, 50, Some(1), 0x7E), expected);
         assert_eq!(m_lin.evaluate_linear_board_with_bag_no_pe(&fb, 50, Some(1), 0x7E), expected);
+    }
+
+    #[test]
+    fn test_fast_linear_bc4_parity_and_bench() {
+        let model_path = "../models/spatial_bc4.txt";
+        let mut m = SpatialValueModel::load_from_file(model_path)
+            .expect("load models/spatial_bc4.txt");
+        m.prepare_fast();
+
+        let mut rng: u64 = 0x123456789ABCDEF0;
+        let mut next_u64 = || -> u64 {
+            rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            rng
+        };
+
+        let mut boards = Vec::with_capacity(4096);
+        for _ in 0..4096 {
+            let mut b = FastBoard::empty();
+            let g = (next_u64() % 10) as usize;
+            let extra = (next_u64() % 10) as usize;
+            for r in 0..g {
+                let h = (next_u64() % 10) as usize;
+                b.data[r] = 0xFFFFu16 & !(1u16 << h);
+            }
+            let mut max_r = g;
+            for rel in 0..extra {
+                let r = g + rel;
+                if r >= 20 { break; }
+                let mask = (next_u64() as u16) & 0x3FF;
+                if mask != 0x3FF {
+                    b.data[r] = 0xFC00 | mask;
+                    if mask != 0 { max_r = r + 1; }
+                }
+            }
+            b.rows = max_r as u8;
+            b.garbage_rows = g as u8;
+            let rem_g = (g as u16) + ((next_u64() % 90) as u16);
+            let in_hand = {
+                let v = (next_u64() % 8) as u8;
+                if v < 7 { Some(v) } else { None }
+            };
+            let avail = (next_u64() as u8) & 0x7F;
+            boards.push((b, rem_g, in_hand, avail));
+        }
+
+        let mut max_diff = 0i64;
+        let mut n_diff = 0usize;
+        for &(b, rem_g, ih, av) in &boards {
+            let s_slow = m.evaluate_linear_board_with_bag_no_pe_slow(&b, rem_g, ih, av);
+            let s_fast = m.evaluate_linear_board_with_bag_no_pe(&b, rem_g, ih, av);
+            let d = (s_fast - s_slow).abs();
+            if d > max_diff { max_diff = d; }
+            if d > 0 { n_diff += 1; }
+        }
+        eprintln!(
+            "BC4Pre parity on 4096 boards: max_diff={} cp, n_diff={}/4096",
+            max_diff, n_diff
+        );
+        assert!(max_diff <= 1, "max_diff={} exceeded 1 centipiece!", max_diff);
+
+        let iters = 200usize;
+        let t0 = std::time::Instant::now();
+        let mut acc_slow = 0i64;
+        for _ in 0..iters {
+            for &(b, rem_g, ih, av) in &boards {
+                acc_slow = acc_slow.wrapping_add(m.evaluate_linear_board_with_bag_no_pe_slow(&b, rem_g, ih, av));
+            }
+        }
+        let dt_slow = t0.elapsed().as_secs_f64();
+
+        let t1 = std::time::Instant::now();
+        let mut acc_fast = 0i64;
+        for _ in 0..iters {
+            for &(b, rem_g, ih, av) in &boards {
+                acc_fast = acc_fast.wrapping_add(m.evaluate_linear_board_with_bag_no_pe(&b, rem_g, ih, av));
+            }
+        }
+        let dt_fast = t1.elapsed().as_secs_f64();
+        let n_evals = (iters * boards.len()) as f64;
+        eprintln!(
+            "BC4Pre bench ({:.0} evals): slow={:.1} ns/eval | fast={:.1} ns/eval | speedup={:.2}x (chk {} {})",
+            n_evals,
+            dt_slow * 1e9 / n_evals,
+            dt_fast * 1e9 / n_evals,
+            dt_slow / dt_fast,
+            acc_slow & 0xFF,
+            acc_fast & 0xFF
+        );
     }
 }
