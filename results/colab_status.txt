@@ -1,4 +1,4 @@
-RUNNING commit=e68658de heartbeat=2026-12-04T03:43:10Z cores=8
+RUNNING commit=e68658de heartbeat=2026-12-04T03:45:11Z cores=8
 --- tail /tmp/colab_run.log ---
 Warm-started model weights from models/polaris784_pure_c64b5_u.pt (prev val_ce=0.7826)
 BlockfishResNet(C=64, B=5, unified=True, temp=0.35) | params=451,537
