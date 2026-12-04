@@ -1,4 +1,4 @@
-RUNNING commit=c53d2d11 heartbeat=2026-12-04T13:46:37Z cores=12
+RUNNING commit=c53d2d11 heartbeat=2026-12-04T13:48:40Z cores=12
 --- tail /tmp/colab_run.log ---
   [AUTO_PUSH_OK] models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt (ep=1, val_ce=0.7627)
 ep  2/4 | lr=0.00061 | tr_ce=0.7713 tr_top1=74.86% tr_vmae=1.49 | val_ce=0.7291 val_top1=75.96% val_top3=94.68% val_vmae=1.39 | 349.9s *BEST*
