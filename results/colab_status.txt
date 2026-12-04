@@ -1,12 +1,5 @@
-RUNNING commit=e68658de heartbeat=2026-12-04T03:49:14Z cores=8
+RUNNING commit=e68658de heartbeat=2026-12-04T03:51:16Z cores=8
 --- tail /tmp/colab_run.log ---
-BlockfishResNet(C=64, B=5, unified=True, temp=0.35) | params=451,537
-  [ep 1 | batch 150/999 | 70.1s | tr_ce=0.7641]
-  [ep 1 | batch 300/999 | 140.8s | tr_ce=0.7672]
-  [ep 1 | batch 450/999 | 211.6s | tr_ce=0.7647]
-  [ep 1 | batch 600/999 | 282.3s | tr_ce=0.7602]
-  [ep 1 | batch 750/999 | 352.7s | tr_ce=0.7591]
-  [ep 1 | batch 900/999 | 423.2s | tr_ce=0.7567]
 ep  1/3 | lr=0.00045 | tr_ce=0.7551 tr_top1=75.49% tr_vmae=2.46 | val_ce=0.7374 val_top1=75.63% val_top3=94.82% val_vmae=2.46 | 472.0s *BEST*
 [rescue/independent-validation-20261116 897f8279] ckpt(auto): polaris784_pure_c64b5_u.pt ep=1 val_ce=0.7374 [skip ci]
  1 file changed, 0 insertions(+), 0 deletions(-)
@@ -15,3 +8,10 @@ To https://github.com/jush0147/blockfish.git
    5ef40000..897f8279  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=1, val_ce=0.7374)
 [W1204 03:47:23.221645230 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 528482304 bytes (free: 385679360, total: 15637086208).
+ep  2/3 | lr=0.00016 | tr_ce=0.7229 tr_top1=76.31% tr_vmae=2.46 | val_ce=0.7278 val_top1=75.49% val_top3=95.00% val_vmae=2.47 | 472.3s *BEST*
+[rescue/independent-validation-20261116 d69b3ff4] ckpt(auto): polaris784_pure_c64b5_u.pt ep=2 val_ce=0.7278 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   ddd31852..d69b3ff4  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=2, val_ce=0.7278)
