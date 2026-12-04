@@ -1009,6 +1009,72 @@ fn cmd_bfds_mix4(
     );
 }
 
+fn cmd_bfds_hto(
+    val_source_json: &str,
+    hto_train_json: &str,
+    m5005_json: &str,
+    out_bin: &str,
+    hto_rep: usize,
+) {
+    let t0 = Instant::now();
+    // Strictly extract ONLY the 13 untouched held-out val games (gi % 10 == 0) from val_source_json!
+    let p_all: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(val_source_json).expect("read val source")).expect("parse val source");
+    let val_only: Vec<CompactGame> = p_all
+        .into_iter()
+        .enumerate()
+        .filter(|(gi, _)| gi % 10 == 0)
+        .map(|(_, g)| g)
+        .collect();
+    let hto_games: Vec<CompactGame> =
+        serde_json::from_str(&fs::read_to_string(hto_train_json).expect("read hto")).expect("parse hto");
+    let m_games: Vec<CompactGame> = if m5005_json == "none" {
+        Vec::new()
+    } else {
+        serde_json::from_str(&fs::read_to_string(m5005_json).expect("read m5005")).expect("parse m5005")
+    };
+
+    let fst = FastShapeTable::new_srs();
+    let mut pgen = FastPlaceGen::new();
+    let mut places = Vec::with_capacity(128);
+    let mut body: Vec<u8> = Vec::with_capacity(512 * 1024 * 1024);
+    let mut n_decs = 0u32;
+    let mut n_val = 0u32;
+
+    // 1. Exact 13 held-out val games: force is_val = true by passing val_mod10=true on a 1-element slice per game
+    for vg in &val_only {
+        append_games_to_bfds(std::slice::from_ref(vg), true, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    }
+    // 2. Safe-HTO train games (771): 100% train
+    append_games_to_bfds(&hto_games, false, hto_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    // 3. Optional m5005 (233): 100% train
+    if !m_games.is_empty() {
+        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    }
+
+    let total_games = (val_only.len() + hto_games.len() + m_games.len()) as u32;
+    let f = File::create(out_bin).expect("create bfds");
+    let mut w = BufWriter::new(f);
+    w.write_all(b"BFDS0001").unwrap();
+    w.write_all(&total_games.to_le_bytes()).unwrap();
+    w.write_all(&n_decs.to_le_bytes()).unwrap();
+    w.write_all(&body).unwrap();
+    w.flush().unwrap();
+    println!(
+        "Exported BFDS0001 (hto val_only={} + hto_train={} x{} + m5005={}): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        val_only.len(),
+        hto_games.len(),
+        hto_rep,
+        m_games.len(),
+        n_decs,
+        n_decs - n_val,
+        n_val,
+        out_bin,
+        (16 + body.len()) as f64 / 1e6,
+        t0.elapsed().as_secs_f64()
+    );
+}
+
 fn mirror_board(b: &FastBoard) -> FastBoard {
     let mut out = FastBoard::empty();
     out.rows = b.rows;
@@ -1198,6 +1264,10 @@ fn main() {
             let rep: usize = args.get(7).and_then(|s| s.parse().ok()).unwrap_or(1);
             cmd_bfds_mix4(&args[2], &args[3], &args[4], &args[5], &args[6], rep);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_all|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post|bfds_mix4> ..."),
+        Some("bfds_hto") => {
+            let rep: usize = args.get(6).and_then(|s| s.parse().ok()).unwrap_or(1);
+            cmd_bfds_hto(&args[2], &args[3], &args[4], &args[5], rep);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_all|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post|bfds_mix4|bfds_hto> ..."),
     }
 }
