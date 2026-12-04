@@ -1,4 +1,4 @@
-RUNNING commit=c6572c66 heartbeat=2026-12-04T16:30:11Z cores=12
+RUNNING commit=c6572c66 heartbeat=2026-12-04T16:32:14Z cores=12
 --- tail /tmp/colab_run.log ---
   bf16_eager               | B=8192:110,354/s | max|dV|=0.12918 mean|dV|=0.01938 | top1= 98.79% top3= 95.99%
   bf16_fold_nhwc           | B=8192:149,101/s | max|dV|=0.13756 mean|dV|=0.02137 | top1= 98.74% top3= 96.22%
