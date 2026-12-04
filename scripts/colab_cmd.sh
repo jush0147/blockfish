@@ -39,8 +39,8 @@ python3 scripts/train_resnet.py \
   --data "$BFDS" \
   --channels 48 --blocks 4 \
   --epochs 4 --batch-size 128 --lr 1.2e-3 --wd 1e-4 \
-  --val-weight 0.02 --max-neg 11 \
-  --unified --temp 0.35 \
+  --val-weight 0.02 --max-neg 0 \
+  --unified --temp 0.35 --seed 42 \
   --init-ckpt models/polaris195_m5005_resnet_c48b4_u.pt \
   --out "$OUT_CKPT" \
   --git-push-best --push-status
