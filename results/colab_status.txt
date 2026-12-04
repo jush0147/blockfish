@@ -1,4 +1,4 @@
-RUNNING commit=2cd011e9 heartbeat=2026-12-04T21:13:53Z cores=12
+RUNNING commit=2cd011e9 heartbeat=2026-12-04T21:15:56Z cores=12
 --- tail /tmp/colab_run.log ---
   [seed 30012] pcs=186 nds=63 0ds=86 (cov=32 O=18 nar= 4 wide=27 end= 5) cov_nxt=20.0% | 501.0s
   [seed 30011] pcs=192 nds=66 0ds=92 (cov=35 O=17 nar= 9 wide=29 end= 2) cov_nxt=18.0% | 504.2s
