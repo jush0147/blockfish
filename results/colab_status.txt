@@ -1,17 +1,1 @@
-RUNNING commit=c6572c66 heartbeat=2026-12-04T16:44:31Z cores=12
---- tail /tmp/colab_run.log ---
-resnet_eval_server SHUTDOWN | batches=6349 boards=42,433,504 (87,725 boards/s)
-=== PYTHON GPU SERVER PROFILE ===
-  Wall=483.71s | WorkerActive=201.72s (41.7%) | WorkerIdle=281.69s (58.3%)
-  Batches=6349 (avg_coalesce=1.08 reqs/batch) | batch_size: min=832 p50=6272 mean=6683.5 max=23792
-  Active throughput: 210,361 boards/s (fwd-only: 228,222 boards/s)
-  1. Coalesce + concat    :    0.14s (  0.1% of active |   0.0% of wall)
-  2. Copy + H2D transfer  :    2.03s (  1.0% of active |   0.4% of wall)
-  3. GPUUnpacker          :   12.46s (  6.2% of active |   2.6% of wall)
-  4. Model forward        :  185.93s ( 92.2% of active |  38.5% of wall)
-  5. D2H + tobytes        :    1.16s (  0.6% of active |   0.2% of wall)
---- [3/3] 12-game concurrent throughput profile (30001..=30012, --fast --dtype fp16) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01547
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
+DONE commit=c6572c66 exit=0 finished=2026-12-04T16:46:27Z
