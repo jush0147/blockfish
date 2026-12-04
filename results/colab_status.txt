@@ -1,8 +1,5 @@
-RUNNING commit=11ee576d heartbeat=2026-12-04T15:45:15Z cores=12
+RUNNING commit=11ee576d heartbeat=2026-12-04T15:47:18Z cores=12
 --- tail /tmp/colab_run.log ---
-  7. Root/Init/Other    :    0.44s (  0.1%)
-resnet_eval_server SHUTDOWN | batches=1376 boards=8,592,848 (17,267 boards/s)
-=== PYTHON GPU SERVER PROFILE ===
   Wall=497.65s | WorkerActive=79.83s (16.1%) | WorkerIdle=417.22s (83.9%)
   Batches=1376 (avg_coalesce=1.00 reqs/batch) | batch_size: min=832 p50=6272 mean=6244.8 max=10752
   Active throughput: 107,638 boards/s (fwd-only: 111,901 boards/s)
@@ -15,3 +12,6 @@ resnet_eval_server SHUTDOWN | batches=1376 boards=8,592,848 (17,267 boards/s)
 --- [2/2: MULTI-GAME THROUGHPUT PROFILE (8x)] Starting profiled server + 8 games (30001..=30008) ---
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.8103] resid_scale=1.000
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=8, full_has_mlp=true, ah=64x32) ===
+  [seed 30008] pcs=177 nds=59 0ds=77 (cov=29 O=15 nar= 3 wide=27 end= 3) cov_nxt=16.0% | 661.9s
+  [seed 30003] pcs=185 nds=63 0ds=85 (cov=29 O=16 nar= 9 wide=27 end= 4) cov_nxt=16.0% | 677.5s
+  [seed 30004] pcs=186 nds=63 0ds=86 (cov=40 O=12 nar= 9 wide=21 end= 4) cov_nxt=17.0% | 706.0s
