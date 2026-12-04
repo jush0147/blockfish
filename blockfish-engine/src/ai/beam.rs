@@ -38,6 +38,16 @@ static PROF_IPC_CALLS: AtomicU64 = AtomicU64::new(0);
 static PROF_IPC_BOARDS: AtomicU64 = AtomicU64::new(0);
 static PROF_STAGE2_NS: AtomicU64 = AtomicU64::new(0);
 static PROF_TOTAL_LOCKSTEP_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_PLY_TOT: [AtomicU64; 12] = [
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+];
+static PROF_PLY_UNIQ: [AtomicU64; 12] = [
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+    AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
+];
 
 pub fn reset_beam_profile() {
     PROF_CALLS.store(0, Ordering::Relaxed);
@@ -52,6 +62,10 @@ pub fn reset_beam_profile() {
     PROF_IPC_BOARDS.store(0, Ordering::Relaxed);
     PROF_STAGE2_NS.store(0, Ordering::Relaxed);
     PROF_TOTAL_LOCKSTEP_NS.store(0, Ordering::Relaxed);
+    for i in 0..12 {
+        PROF_PLY_TOT[i].store(0, Ordering::Relaxed);
+        PROF_PLY_UNIQ[i].store(0, Ordering::Relaxed);
+    }
 }
 
 pub fn print_beam_profile(label: &str) {
@@ -92,6 +106,27 @@ pub fn print_beam_profile(label: &str) {
     row("5. IPC + GPU wait", ipc);
     row("6. Stage2 BC4 + Blend", st2);
     row("7. Root/Init/Other", other);
+    let mut sum_tot = 0u64;
+    let mut sum_uniq = 0u64;
+    let mut ply_parts = Vec::new();
+    for p in 1..12 {
+        let pt = PROF_PLY_TOT[p].load(Ordering::Relaxed);
+        if pt > 0 {
+            let pu = PROF_PLY_UNIQ[p].load(Ordering::Relaxed);
+            sum_tot += pt;
+            sum_uniq += pu;
+            ply_parts.push(format!("p{}={:.1}%", p, 100.0 * (pt - pu) as f64 / pt as f64));
+        }
+    }
+    if sum_tot > 0 {
+        eprintln!(
+            "  Cross-world 44B dup : overall={:.1}% ({}/{} unique) | per-ply dup: {}",
+            100.0 * (sum_tot - sum_uniq) as f64 / sum_tot as f64,
+            sum_uniq,
+            sum_tot,
+            ply_parts.join(" ")
+        );
+    }
 }
 
 #[derive(Default)]
@@ -4345,6 +4380,17 @@ impl BeamSearcher {
 
             if self.resnet_pack.is_empty() {
                 break;
+            }
+            if prof && step < 12 {
+                let mut uniq_set: HashSet<[u8; 44], BuildHasherDefault<FxHasher>> =
+                    HashSet::with_capacity_and_hasher(self.resnet_pack.len() / 44, Default::default());
+                for chunk in self.resnet_pack.chunks_exact(44) {
+                    let mut arr = [0u8; 44];
+                    arr.copy_from_slice(chunk);
+                    uniq_set.insert(arr);
+                }
+                PROF_PLY_TOT[step].fetch_add((self.resnet_pack.len() / 44) as u64, Ordering::Relaxed);
+                PROF_PLY_UNIQ[step].fetch_add(uniq_set.len() as u64, Ordering::Relaxed);
             }
             // ONE single GPU forward pass for ALL roots × ALL worlds at this ply!
             let t_ipc = if prof { Some(Instant::now()) } else { None };

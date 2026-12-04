@@ -60,12 +60,28 @@ def main():
         action="store_true",
         help="Measure exact GPU-side stage times (idle, concat, H2D, unpack, forward, D2H) and print on shutdown",
     )
+    ap.add_argument(
+        "--dtype",
+        choices=["auto", "bf16", "fp16", "fp32"],
+        default="auto",
+        help="Inference precision (auto=bf16 on Ampere/Ada+, fp16 on T4, fp32 on CPU)",
+    )
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_bf16 = device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
-    amp_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if device.type == "cuda" else torch.float32)
-    use_amp = device.type == "cuda"
+    if device.type != "cuda" or args.dtype == "fp32":
+        amp_dtype = torch.float32
+        use_amp = False
+    elif args.dtype == "bf16":
+        amp_dtype = torch.bfloat16
+        use_amp = True
+    elif args.dtype == "fp16":
+        amp_dtype = torch.float16
+        use_amp = True
+    else:
+        amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
+        use_amp = True
 
     ckpt_paths = [p.strip() for p in args.ckpt.split(",") if p.strip()]
     models = []
