@@ -1,12 +1,5 @@
-RUNNING commit=a5c3342f heartbeat=2026-12-04T07:15:26Z cores=12
+RUNNING commit=a5c3342f heartbeat=2026-12-04T07:17:29Z cores=12
 --- tail /tmp/colab_run.log ---
-  [ep 1 | batch 750/1716 | 155.9s | tr_ce=0.8480]
-  [ep 1 | batch 900/1716 | 186.5s | tr_ce=0.8460]
-  [ep 1 | batch 1050/1716 | 217.0s | tr_ce=0.8417]
-  [ep 1 | batch 1200/1716 | 247.6s | tr_ce=0.8394]
-  [ep 1 | batch 1350/1716 | 278.2s | tr_ce=0.8369]
-  [ep 1 | batch 1500/1716 | 308.7s | tr_ce=0.8349]
-  [ep 1 | batch 1650/1716 | 339.3s | tr_ce=0.8322]
 ep  1/4 | lr=0.00103 | tr_ce=0.8309 tr_top1=73.25% tr_vmae=3.10 | val_ce=0.7710 val_top1=75.72% val_top3=94.86% val_vmae=2.52 | 353.9s *BEST*
 [rescue/independent-validation-20261116 e32dab39] ckpt(auto): polaris771_hto_dagger1_c48b4_u.pt ep=1 val_ce=0.7710 [skip ci]
  1 file changed, 0 insertions(+), 0 deletions(-)
@@ -15,3 +8,10 @@ Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
    7838264c..e32dab39  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris771_hto_dagger1_c48b4_u.pt (ep=1, val_ce=0.7710)
+ep  2/4 | lr=0.00061 | tr_ce=0.7780 tr_top1=74.64% tr_vmae=3.09 | val_ce=0.7467 val_top1=75.82% val_top3=94.44% val_vmae=2.36 | 350.5s *BEST*
+[rescue/independent-validation-20261116 602011a3] ckpt(auto): polaris771_hto_dagger1_c48b4_u.pt ep=2 val_ce=0.7467 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   eecb1e46..602011a3  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_dagger1_c48b4_u.pt (ep=2, val_ce=0.7467)
