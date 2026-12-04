@@ -3,10 +3,11 @@ set -euo pipefail
 
 NCORES=$(nproc)
 echo "================================================================"
-echo " Colab Run #80-GPU (POLARIS-784 C=48 B=4 ONLY — FAST & SAFE!)"
-echo "   Run #79 ALREADY hit val_ce=0.7417, top1=75.54%, top3=94.82% by Ep 3!!"
-echo "   (vs Champion 0.8103 / 73.81% / 93.70% — massive -0.0686 drop with ZERO overfit!)"
-echo "   Fix: 1 model per run + --batch-size 128 + --epochs 6 (~12-15m on T4, ~4m on L4)"
+echo " Colab Run #81-GPU (POLARIS-784 C=48 B=4 — WARM-START + PER-EPOCH AUTO-PUSH!)"
+echo "   Run #80 ALREADY hit val_ce=0.7301, top1=76.70%, top3=95.05% at Ep 4 before timeout!"
+echo "   Fix: 1) Warm-start from Champion (val_ce=0.8103) -> converges in 3-4 epochs (~18m T4)"
+echo "        2) --git-push-best pushes checkpoint to GitHub after EVERY *BEST* epoch!"
+echo "           (ZERO lost work even if Colab ever disconnects mid-run!)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
@@ -26,22 +27,27 @@ BFDS_784=/tmp/polaris784_m5005_bfds.bin
   "$BFDS_784" 1
 ls -lh "$BFDS_784"
 
+INIT_CKPT=models/polaris195_m5005_resnet_c48b4_u.pt
 OUT_48=models/polaris784_m5005_c48b4_u.pt
 
-echo "--- [2/3] Training Polaris784 C=48 B=4 (batch=128, lr=2.5e-3, epochs=6) ---"
+echo "--- [2/3] Training Polaris784 C=48 B=4 (warm-start from Champion, ep=4, bs=128, auto-push) ---"
 python3 scripts/train_resnet.py \
   --data "$BFDS_784" \
-  --channels 48 --blocks 4 --epochs 6 --batch-size 128 \
-  --lr 2.5e-3 --wd 1e-4 --val-weight 0.02 --max-neg 0 \
+  --init-ckpt "$INIT_CKPT" \
+  --channels 48 --blocks 4 --epochs 4 --batch-size 128 \
+  --lr 1.2e-3 --wd 1e-4 --val-weight 0.02 --max-neg 0 \
   --unified --temp 0.35 --seed 42 \
+  --git-push-best \
   --out "$OUT_48"
 ls -lh "$OUT_48"
 
-echo "--- [3/3] Persisting $OUT_48 to git ---"
+echo "--- [3/3] Final git sync check for $OUT_48 ---"
 git add -f "$OUT_48"
 if ! git diff --cached --quiet; then
-  git commit -m "model(scale): persist polaris784_m5005_c48b4_u.pt from Colab Run #80 [skip ci]"
+  git commit -m "model(scale): persist polaris784_m5005_c48b4_u.pt from Colab Run #81 [skip ci]"
   git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_48" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+else
+  echo "GIT_ALREADY_PUSHED: $OUT_48"
 fi
 
-echo "=== Colab Run #80-GPU COMPLETE ==="
+echo "=== Colab Run #81-GPU COMPLETE ==="

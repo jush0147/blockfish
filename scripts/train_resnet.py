@@ -420,6 +420,8 @@ def main():
     ap.add_argument("--out", default="/tmp/resnet_v2_unified.pt")
     ap.add_argument("--order-blind", action="store_true", help="Collapse Next-5 slot order to unordered counts (Placebo control)")
     ap.add_argument("--hflip", action="store_true", help="Random 50% horizontal mirror augmentation (c->9-c, S<->Z, J<->L)")
+    ap.add_argument("--init-ckpt", default="", help="Optional checkpoint to warm-start / resume from")
+    ap.add_argument("--git-push-best", action="store_true", help="Immediately git commit+push --out after every *BEST* epoch")
     ap.add_argument("--push-status", action="store_true", help="Push live epoch metrics to results/colab_status.txt")
     args = ap.parse_args()
 
@@ -435,6 +437,24 @@ def main():
             subprocess.run(["git", "push", "origin", "rescue/independent-validation-20261116", "--quiet"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception:
             pass
+
+    def push_best_ckpt(ep_num: int, vce: float):
+        if not args.git_push_best:
+            return
+        try:
+            import subprocess
+            subprocess.run(["git", "add", "-f", args.out], check=True)
+            diff_r = subprocess.run(["git", "diff", "--cached", "--quiet"])
+            if diff_r.returncode != 0:
+                subprocess.run(
+                    ["git", "commit", "-m", f"ckpt(auto): {os.path.basename(args.out)} ep={ep_num} val_ce={vce:.4f} [skip ci]"],
+                    check=True,
+                )
+                subprocess.run(["git", "pull", "--rebase"], check=True)
+                subprocess.run(["git", "push"], check=True)
+                print(f"  [AUTO_PUSH_OK] {args.out} (ep={ep_num}, val_ce={vce:.4f})", flush=True)
+        except Exception as e:
+            print(f"  [AUTO_PUSH_WARN] {e}", flush=True)
 
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -459,6 +479,10 @@ def main():
     model = BlockfishResNet(
         channels=args.channels, blocks=args.blocks, unified=args.unified, temp=args.temp
     ).to(device)
+    if args.init_ckpt:
+        init_ck = torch.load(args.init_ckpt, map_location="cpu", weights_only=True)
+        model.load_state_dict(init_ck["state_dict"])
+        print(f"Warm-started model weights from {args.init_ckpt} (prev val_ce={init_ck.get('val_ce', -1):.4f})", flush=True)
     n_params = sum(p.numel() for p in model.parameters())
     print(
         f"BlockfishResNet(C={args.channels}, B={args.blocks}, unified={args.unified}, temp={args.temp}) | params={n_params:,}",
@@ -568,6 +592,8 @@ def main():
             f"{dt:.1f}s{marker}"
         )
         print(line, flush=True)
+        if marker:
+            push_best_ckpt(ep, val_ce)
         if ep == 1 or ep % 3 == 0 or ep == args.epochs:
             push_live_status(f"ep {ep}/{args.epochs} val_ce={val_ce:.4f} top1={val_top1:.1f}% vmae={val_vmae:.2f} ({dt:.1f}s)")
 
