@@ -1,17 +1,1 @@
-RUNNING commit=ea87a9d9 heartbeat=2026-12-04T14:13:16Z cores=12
---- tail /tmp/colab_run.log ---
---- [1/2] 8-ply beam.rs paired A/B: 101..=105 (K=10 vw=0.25) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=175 nds=59 0ds=75 (cov=17 O=22 nar=15 wide=20 end= 1) cov_nxt=12.0% | 470.9s
-  [seed 102] pcs=185 nds=63 0ds=85 (cov=33 O=15 nar=10 wide=25 end= 2) cov_nxt=22.0% | 500.3s
-  [seed 103] pcs=179 nds=60 0ds=79 (cov=25 O=17 nar= 5 wide=29 end= 3) cov_nxt=18.0% | 515.3s
-  [seed 104] pcs=188 nds=64 0ds=88 (cov=37 O=14 nar=10 wide=22 end= 5) cov_nxt=20.0% | 532.7s
-  [seed 105] pcs=191 nds=65 0ds=91 (cov=36 O=21 nar= 5 wide=25 end= 4) cov_nxt=16.0% | 561.8s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.60 min=175 max=191 <=166: 0 top= 0 | nds=62.20 0ds=83.60 (cov=29.6 O=17.8 nar=9.0 wide=24.2 g0=0.0 end=3.0) cov_nxt=17.6% avg_c=12.4 | 561.8s
-  seeds: [101:175, 102:185, 103:179, 104:188, 105:191]
---- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30004] pcs=181 nds=62 0ds=81 (cov=37 O=16 nar= 2 wide=21 end= 5) cov_nxt=21.0% | 480.9s
-  [seed 30003] pcs=184 nds=62 0ds=84 (cov=20 O=18 nar=15 wide=25 end= 6) cov_nxt=13.0% | 505.3s
-  [seed 30001] pcs=184 nds=62 0ds=84 (cov=29 O=17 nar= 8 wide=23 end= 7) cov_nxt=14.0% | 516.4s
-  [seed 30002] pcs=186 nds=63 0ds=86 (cov=44 O=13 nar= 7 wide=19 end= 3) cov_nxt=23.0% | 520.4s
+DONE commit=ea87a9d9 exit=0 finished=2026-12-04T14:13:48Z
