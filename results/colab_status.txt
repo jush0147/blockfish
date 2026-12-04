@@ -1,17 +1,17 @@
-RUNNING commit=9a60c3cd heartbeat=2026-12-04T05:55:07Z cores=12
+RUNNING commit=9a60c3cd heartbeat=2026-12-04T05:57:09Z cores=12
 --- tail /tmp/colab_run.log ---
-help: add the missing arguments
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
     Finished `release` profile [optimized] target(s) in 20.99s
 -rw-r--r-- 1 root root 855K Dec  4 05:46 models/polaris771_hto_m5005_c48b4_u.pt
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7156]
 --- [1/2] Polaris771-SafeHTO in 8-ply beam.rs on 101..=105 (n=5) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 103] pcs=173 nds=58 0ds=73 (cov=26 O=17 nar= 6 wide=20 end= 4) cov_nxt=19.0% | 481.1s
+  [seed 104] pcs=186 nds=63 0ds=86 (cov=26 O=18 nar= 7 wide=30 end= 5) cov_nxt=14.0% | 503.7s
+  [seed 102] pcs=185 nds=63 0ds=85 (cov=39 O=15 nar= 8 wide=18 end= 5) cov_nxt=20.0% | 528.8s
+  [seed 101] pcs=185 nds=63 0ds=85 (cov=28 O=19 nar= 7 wide=27 end= 4) cov_nxt=14.0% | 530.2s
+  [seed 105] pcs=189 nds=65 0ds=89 (cov=34 O=18 nar=12 wide=23 end= 2) cov_nxt=20.0% | 558.7s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.60 min=173 max=189 <=166: 0 top= 0 | nds=62.40 0ds=83.60 (cov=30.6 O=17.4 nar=8.0 wide=23.6 g0=0.0 end=4.0) cov_nxt=17.4% avg_c=12.3 | 558.7s
+  seeds: [101:185, 102:185, 103:173, 104:186, 105:189]
+--- [2/2] Fast GPU (NVIDIA L4) detected -> also running 30001..=30005 (n=5) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
