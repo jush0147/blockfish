@@ -1,17 +1,17 @@
-RUNNING commit=fa312089 heartbeat=2026-12-04T00:10:42Z cores=12
+RUNNING commit=fa312089 heartbeat=2026-12-04T00:12:45Z cores=12
 --- tail /tmp/colab_run.log ---
-Exported BFDS0001 (mix4 polaris=124+71+589 x1 + m5005=233): 168936 decisions (train=166794, val=2142) -> /tmp/polaris784_m5005_bfds.bin (343.7 MB) in 2.3s
--rw-r--r-- 1 root root 328M Dec  4 00:07 /tmp/polaris784_m5005_bfds.bin
---- [2/3] Training Polaris784 C=48 B=4 (warm-start from Champion, ep=4, bs=128, auto-push) ---
-Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
-GPU: NVIDIA L4
-Loading /tmp/polaris784_m5005_bfds.bin: 1017 games, 168936 decisions (343.7 MB raw)...
-Loaded 7,765,095 moves in 0.80s (train_decs=166,794, val_decs=2,142)
-Warm-started model weights from models/polaris195_m5005_resnet_c48b4_u.pt (prev val_ce=0.8103)
-BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
-  [ep 1 | batch 150/1304 | 32.0s | tr_ce=0.8341]
   [ep 1 | batch 300/1304 | 61.8s | tr_ce=0.8279]
   [ep 1 | batch 450/1304 | 91.6s | tr_ce=0.8304]
   [ep 1 | batch 600/1304 | 121.6s | tr_ce=0.8308]
   [ep 1 | batch 750/1304 | 151.5s | tr_ce=0.8307]
   [ep 1 | batch 900/1304 | 181.6s | tr_ce=0.8304]
+  [ep 1 | batch 1050/1304 | 211.7s | tr_ce=0.8289]
+  [ep 1 | batch 1200/1304 | 241.9s | tr_ce=0.8287]
+ep  1/4 | lr=0.00103 | tr_ce=0.8270 tr_top1=73.57% tr_vmae=2.54 | val_ce=0.7712 val_top1=75.12% val_top3=94.63% val_vmae=2.40 | 263.9s *BEST*
+[rescue/independent-validation-20261116 41b2eba1] ckpt(auto): polaris784_m5005_c48b4_u.pt ep=1 val_ce=0.7712 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris784_m5005_c48b4_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   d215d1eb..41b2eba1  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris784_m5005_c48b4_u.pt (ep=1, val_ce=0.7712)
