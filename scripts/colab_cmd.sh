@@ -9,14 +9,14 @@ if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
 fi
 
 echo "================================================================"
-echo " Colab Run #97-GPU (8-PLY PAIRED A/B: LOCAL K=10 VALUE MODEL — ALL-TIME BEST val_ce=0.7056!)"
-echo "   Checkpoint: models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt"
-echo "     - val_ce=0.7056 (-0.0192 vs Run #90 on same data! -0.0100 vs all-time best!)"
-echo "     - K=10 vmae=1.377, vbias=-0.022, resid_std=1.886 (2.2x cleaner cross-state drift than Champion 4.110!)"
-echo "   Locked 8-ply search: H=8, W=16, B=28, K=56, CVaR=25, alpha=80%, resid_scale=1.00"
-echo "   Paired targets:"
-echo "     - Champion        : 101..=105=180.80 | 30001..=30005=184.60 | 10-seed=182.70 (dev20=184.35)"
-echo "     - Run #90 (full)  : 101..=105=183.60 | 30001..=30005=185.20 | 10-seed=184.40"
+echo " Colab Run #98-GPU (SINGLE-VAR A/B: RESNET_ROOT_PROPOSE=6 @ H=8!)"
+echo "   Pure single-variable isolation vs Run #97 (RESNET_ROOT_PROPOSE=0):"
+echo "     - Checkpoint: models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt (val_ce=0.7056)"
+echo "     - Search: LOCKED H=8, W=16, B=28, K=56, CVaR=25, alpha=80%, resid_scale=1.00"
+echo "     - ONLY change: RESNET_ROOT_PROPOSE=0 -> 6 (rescues top-6 ResNet roots from BC-4!)"
+echo "   Paired baselines:"
+echo "     - Run #97 (propose=0): 101..=105=183.60 | 30001..=30005=185.80 | 10-seed=184.70"
+echo "     - Champion (propose=0): 101..=105=180.80 | 30001..=30005=184.60 | 10-seed=182.70"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
@@ -36,14 +36,14 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-echo "--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (K=10 vw=0.25) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+echo "--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (RESNET_ROOT_PROPOSE=6, H=8) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 RESNET_ROOT_PROPOSE=6 PIMC_CVAR=25 PIMC_H=8 \
   ./target/release/examples/bench_legal \
   wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
 
 if [ "$IS_FAST_GPU" -eq 1 ]; then
   echo "--- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---"
-  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 RESNET_ROOT_PROPOSE=6 PIMC_CVAR=25 PIMC_H=8 \
     ./target/release/examples/bench_legal \
     wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
 else
@@ -52,4 +52,4 @@ fi
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #97-GPU COMPLETE ==="
+echo "=== Colab Run #98-GPU COMPLETE ==="
