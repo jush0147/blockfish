@@ -1,6 +1,5 @@
-RUNNING commit=a5c3342f heartbeat=2026-12-04T07:33:49Z cores=12
+RUNNING commit=a5c3342f heartbeat=2026-12-04T07:35:52Z cores=12
 --- tail /tmp/colab_run.log ---
-     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
      = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
 help: add the missing arguments
      |
@@ -15,3 +14,4 @@ warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fi
     Finished `release` profile [optimized] target(s) in 3.52s
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7248]
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 101] pcs=176 nds=60 0ds=76 (cov=26 O=17 nar= 7 wide=21 end= 5) cov_nxt=16.0% | 487.1s
