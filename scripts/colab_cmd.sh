@@ -4,48 +4,47 @@ set -euo pipefail
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
 echo "================================================================"
-echo " Colab Run #85-GPU (RESUME POLARIS-784 PURE C=64 B=5 Ep 4..6!)"
-echo "   Resuming from auto-saved models/polaris784_pure_c64b5_u.pt (Ep 3 val_ce=0.7826)"
-echo "   3 more epochs (lr=6e-4 -> 1e-5, bs=128, vw=0.05) + --git-push-best every epoch!"
+echo " Colab Run #86-GPU (8-PLY BEAM.RS PAIRED A/B: POLARIS-784-PURE C=64 B=5!)"
+echo "   Model: models/polaris784_pure_c64b5_u.pt (Ep 6: val_ce=0.7255, top1=76.24%, top3=95.00%)"
+echo "          100% PURE 784 Polaris (zero BC-4 m5005 dilution), C=64 B=5, vw=0.05"
+echo "   Locked search: fullmlp_2stage_w16_resnet (H=8, W=16, B=28, k=56, BC-4 pre, a=80%, cvar=+25)"
+echo "   Paired baselines:"
+echo "     101..=105    (n=5): Champion 180.80 [175, 182, 182, 183, 182] | Polaris784-C48 183.00"
+echo "     30001..=30005(n=5): Champion 184.60 [183, 184, 180, 188, 188] | Polaris784-C48 184.40"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/3] Building export_polaris_bfds ---"
+echo "--- [0/2] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
+  --example bench_legal
 
-echo "--- [1/3] Exporting bfds_mix4 PURE Polaris784 (m5005=none) ---"
-BFDS_PURE=/tmp/polaris784_pure_bfds.bin
-./target/release/examples/export_polaris_bfds bfds_mix4 \
-  scripts/polaris195_compact.json \
-  scripts/polaris_extra71_compact.json \
-  scripts/polaris_201_800_compact.json \
-  none \
-  "$BFDS_PURE" 1
-ls -lh "$BFDS_PURE"
+CKPT=models/polaris784_pure_c64b5_u.pt
+ls -lh "$CKPT"
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 40); do
+  [ -S "$SOCK" ] && break
+  sleep 0.5
+done
 
-OUT_PT=models/polaris784_pure_c64b5_u.pt
-ls -lh "$OUT_PT"
+echo "--- [1/2] Polaris784-PURE C=64 B=5 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+  ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
 
-echo "--- [2/3] Resuming Polaris784-PURE C=64 B=5 (ep=3, lr=6e-4, bs=128, auto-push) ---"
-python3 scripts/train_resnet.py \
-  --data "$BFDS_PURE" \
-  --init-ckpt "$OUT_PT" \
-  --channels 64 --blocks 5 --epochs 3 --batch-size 128 \
-  --lr 6.0e-4 --wd 1e-4 --val-weight 0.05 --max-neg 0 \
-  --unified --temp 0.35 --seed 1042 \
-  --git-push-best \
-  --out "$OUT_PT"
-ls -lh "$OUT_PT"
-
-echo "--- [3/3] Final git sync check for $OUT_PT ---"
-git add -f "$OUT_PT"
-if ! git diff --cached --quiet; then
-  git commit -m "model(scale): persist resumed polaris784_pure_c64b5_u.pt from Colab Run #85 [skip ci]"
-  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_PT" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
+  echo "--- [2/2] Fast GPU (${GPU_NAME}) detected -> also running 30001..=30005 (n=5) vs Champion 184.60 ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
 else
-  echo "GIT_ALREADY_PUSHED: $OUT_PT"
+  echo "--- [2/2] Skipping 30001..=30005 on ${GPU_NAME} to stay safely under Colab timeout ---"
 fi
 
-echo "=== Colab Run #85-GPU COMPLETE ==="
+kill $SRV_PID 2>/dev/null || true
+wait $SRV_PID 2>/dev/null || true
+echo "=== Colab Run #86-GPU COMPLETE ==="
