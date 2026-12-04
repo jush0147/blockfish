@@ -1,9 +1,5 @@
-RUNNING commit=c53d2d11 heartbeat=2026-12-04T13:32:18Z cores=12
+RUNNING commit=c53d2d11 heartbeat=2026-12-04T13:34:21Z cores=12
 --- tail /tmp/colab_run.log ---
-Exported BFDS0002 (hto_dagger local_k=10 val_only=13 + [scripts/polaris771_safe_hto_compact.json(771g x1 -> 127196d), scripts/m5005_233_safe_hto_compact.json(233g x2 -> 77136d), scripts/champ22_safe_hto_compact.json(22g x4 -> 15272d)]): 221746 decisions (train=219604, val=2142) -> /tmp/polaris771_hto_dagger1_k10.bfds (453.3 MB) in 3.0s
---- [2/3] Training models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt (K=10, vw=0.25, temp=0.35, ep=4, bs=128, max-neg=0, auto-push) ---
-Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
-GPU: NVIDIA L4
 Loading /tmp/polaris771_hto_dagger1_k10.bfds (BFDS0002, rp_scale=0.01): 1039 games, 221746 decisions (453.3 MB raw)...
 Loaded 10,242,911 moves in 1.09s (train_decs=219,604, val_decs=2,142)
 Warm-started model weights from models/polaris195_m5005_resnet_c48b4_u.pt (prev val_ce=0.8103)
@@ -15,3 +11,7 @@ BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
   [ep 1 | batch 750/1716 | 152.7s | tr_ce=0.8522]
   [ep 1 | batch 900/1716 | 183.2s | tr_ce=0.8495]
   [ep 1 | batch 1050/1716 | 213.6s | tr_ce=0.8445]
+  [ep 1 | batch 1200/1716 | 244.2s | tr_ce=0.8417]
+  [ep 1 | batch 1350/1716 | 274.6s | tr_ce=0.8384]
+  [ep 1 | batch 1500/1716 | 305.1s | tr_ce=0.8358]
+  [ep 1 | batch 1650/1716 | 335.7s | tr_ce=0.8327]
