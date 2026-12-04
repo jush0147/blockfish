@@ -1,17 +1,1 @@
-RUNNING commit=a5c3342f heartbeat=2026-12-04T07:09:18Z cores=12
---- tail /tmp/colab_run.log ---
-GPU: NVIDIA L4
-Loading /tmp/polaris771_hto_dagger1.bfds: 1039 games, 221746 decisions (453.3 MB raw)...
-Loaded 10,242,911 moves in 1.05s (train_decs=219,604, val_decs=2,142)
-Warm-started model weights from models/polaris195_m5005_resnet_c48b4_u.pt (prev val_ce=0.8103)
-BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
-  [ep 1 | batch 150/1716 | 33.5s | tr_ce=0.8578]
-  [ep 1 | batch 300/1716 | 64.2s | tr_ce=0.8522]
-  [ep 1 | batch 450/1716 | 94.7s | tr_ce=0.8533]
-  [ep 1 | batch 600/1716 | 125.3s | tr_ce=0.8517]
-  [ep 1 | batch 750/1716 | 155.9s | tr_ce=0.8480]
-  [ep 1 | batch 900/1716 | 186.5s | tr_ce=0.8460]
-  [ep 1 | batch 1050/1716 | 217.0s | tr_ce=0.8417]
-  [ep 1 | batch 1200/1716 | 247.6s | tr_ce=0.8394]
-  [ep 1 | batch 1350/1716 | 278.2s | tr_ce=0.8369]
-  [ep 1 | batch 1500/1716 | 308.7s | tr_ce=0.8349]
+ep 1/4 val_ce=0.7710 top1=75.7% vmae=2.52 (353.9s)
