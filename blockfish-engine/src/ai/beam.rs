@@ -455,6 +455,9 @@ pub struct BeamSearcher {
     #[cfg(unix)]
     resnet_stream: Option<std::os::unix::net::UnixStream>,
     resnet_pack: Vec<u8>,
+    resnet_uniq_pack: Vec<u8>,
+    resnet_dedup_map: HashMap<[u8; 44], u32, FxBuildHasher>,
+    resnet_dedup_idx: Vec<u32>,
     resnet_req: Vec<u8>,
     resnet_resp: Vec<u8>,
 }
@@ -488,6 +491,9 @@ impl BeamSearcher {
             #[cfg(unix)]
             resnet_stream: None,
             resnet_pack: Vec::new(),
+            resnet_uniq_pack: Vec::new(),
+            resnet_dedup_map: HashMap::with_capacity_and_hasher(8192, FxBuildHasher::default()),
+            resnet_dedup_idx: Vec::with_capacity(12288),
             resnet_req: Vec::new(),
             resnet_resp: Vec::new(),
         }
@@ -4381,21 +4387,38 @@ impl BeamSearcher {
             if self.resnet_pack.is_empty() {
                 break;
             }
-            if prof && step < 12 {
-                let mut uniq_set: HashSet<[u8; 44], BuildHasherDefault<FxHasher>> =
-                    HashSet::with_capacity_and_hasher(self.resnet_pack.len() / 44, Default::default());
-                for chunk in self.resnet_pack.chunks_exact(44) {
-                    let mut arr = [0u8; 44];
-                    arr.copy_from_slice(chunk);
-                    uniq_set.insert(arr);
+            // Cross-world 44-byte deduplication (100% exact): send each unique board state to GPU once!
+            let t_dd = if prof { Some(Instant::now()) } else { None };
+            let n_total_rec = self.resnet_pack.len() / 44;
+            self.resnet_dedup_map.clear();
+            self.resnet_dedup_idx.clear();
+            self.resnet_uniq_pack.clear();
+            for chunk in self.resnet_pack.chunks_exact(44) {
+                let mut key = [0u8; 44];
+                key.copy_from_slice(chunk);
+                if let Some(&uid) = self.resnet_dedup_map.get(&key) {
+                    self.resnet_dedup_idx.push(uid);
+                } else {
+                    let uid = (self.resnet_uniq_pack.len() / 44) as u32;
+                    self.resnet_dedup_map.insert(key, uid);
+                    self.resnet_uniq_pack.extend_from_slice(chunk);
+                    self.resnet_dedup_idx.push(uid);
                 }
-                PROF_PLY_TOT[step].fetch_add((self.resnet_pack.len() / 44) as u64, Ordering::Relaxed);
-                PROF_PLY_UNIQ[step].fetch_add(uniq_set.len() as u64, Ordering::Relaxed);
             }
-            // ONE single GPU forward pass for ALL roots × ALL worlds at this ply!
+            let n_uniq_rec = self.resnet_uniq_pack.len() / 44;
+            if let Some(t0) = t_dd {
+                loc_pack_ns += t0.elapsed().as_nanos() as u64;
+                if step < 12 {
+                    PROF_PLY_TOT[step].fetch_add(n_total_rec as u64, Ordering::Relaxed);
+                    PROF_PLY_UNIQ[step].fetch_add(n_uniq_rec as u64, Ordering::Relaxed);
+                }
+            }
+            // ONE single GPU forward pass for ALL unique boards across ALL roots × ALL worlds at this ply!
             let t_ipc = if prof { Some(Instant::now()) } else { None };
-            let n_packed = (self.resnet_pack.len() / 44) as u64;
+            let n_packed = n_uniq_rec as u64;
+            std::mem::swap(&mut self.resnet_pack, &mut self.resnet_uniq_pack);
             let res_out = self.eval_resnet_packed(sock);
+            std::mem::swap(&mut self.resnet_pack, &mut self.resnet_uniq_pack);
             if let Some(t0) = t_ipc {
                 loc_ipc_ns += t0.elapsed().as_nanos() as u64;
                 loc_ipc_calls += 1;
@@ -4412,7 +4435,8 @@ impl BeamSearcher {
                 let world_q = &world_qs[w][..need_q_len];
                 let end_bag = world_end_bags[w];
                 for (i, ch) in beams[s].iter_mut().enumerate() {
-                    let res_eval = (res_out[off + i].1 * 100.0).round() as i64;
+                    let uid = self.resnet_dedup_idx[off + i] as usize;
+                    let res_eval = (res_out[uid].1 * 100.0).round() as i64;
                     let combined = if cfg.resnet_is_residual {
                         let ch_qc = ch.q_cursor as usize;
                         let ch_hand = Self::hand_piece(ch.held, ch_qc, world_q);
