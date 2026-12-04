@@ -1,16 +1,14 @@
 ================================================================
- Colab Run #101-GPU (DEPLOY & VERIFY --fast: fp16 + BN-FOLD + NHWC + torch.compile!)
-   Run #100 proved:
-     - fp16 restores 100% BIT-IDENTICAL Champion 30001..=30005 = 184.60 [183,184,180,188,188]!
-     - fp16 + BN-fold + NHWC + torch.compile = 267k boards/s (2.42x faster GPU forward!)
-   This run verifies BOTH accuracy AND real end-to-end throughput:
-     1) Compiled eval_m parity check (e661a44 fixed bench_gpu_infer.py) on all 2,142 val13 decs
-     2) Paired 5-game gameplay parity on 30001..=30005 (--fast --dtype fp16 vs 184.60 eager)
-     3) 12-game concurrent throughput profile (target: ~32-40s/game = 90-110+ games/hr on L4!)
+ Colab Run #102-GPU (STEP 2: ZERO-ALLOC LUT BC4Pre + --fast fp16 THROUGHPUT!)
+   Run #101 baseline (12 games, 30001..=30012, --fast --dtype fp16):
+     - mean=183.92 (0/12 topout) | Wall=737.5s (61.5s/game = 58.6 games/hr)
+     - Bottleneck: Rust Expand+Spawn+BC4Pre = 4,558.9s (64.3% CPU), GPU idle = 34.3%!
+   Now testing zero-allocation L1-LUT evaluate_linear_board_with_bag_no_pe:
+     - Paired parity & throughput on 30001..=30012 (exact same seeds!)
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
 ================================================================
---- [0/3] Building export_polaris_bfds & bench_legal ---
+--- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -20,6 +18,7 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -141,104 +140,44 @@ help: or add a "{}" format string to use the message literally
 1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
-warning: field `lines_remaining_before` is never read
-  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
-   |
-18 | struct Placement {
-   |        --------- field in this struct
-...
-26 |     lines_remaining_before: u16,
-   |     ^^^^^^^^^^^^^^^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
-
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
-    Finished `release` profile [optimized] target(s) in 0.05s
-Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + []): 2142 decisions (train=0, val=2142) -> /tmp/polaris_val13.bfds (4.3 MB) in 0.0s
---- [1/3] Compiled eval_m exact parity check (val13, 97,832 moves) ---
-Loading /tmp/polaris_val13.bfds (BFDS0001, rp_scale=1.0): 13 games, 2142 decisions (4.3 MB raw)...
-Loaded 97,832 moves in 0.01s (train_decs=0, val_decs=2,142)
-=== GPU Inference Micro-Benchmark (device=cuda, val_decs=2142, ckpt=models/polaris195_m5005_resnet_c48b4_u.pt) ===
-  fp32_eager               | B=8192:58,580/s | max|dV|=0.00191 mean|dV|=0.00002 | top1=100.00% top3=100.00%
-  bf16_eager               | B=8192:110,354/s | max|dV|=0.12918 mean|dV|=0.01938 | top1= 98.79% top3= 95.99%
-  bf16_fold_nhwc           | B=8192:149,101/s | max|dV|=0.13756 mean|dV|=0.02137 | top1= 98.74% top3= 96.22%
-W1204 16:24:30.284000 104036 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-  bf16_fold_nhwc_compile   | B=8192:278,365/s | max|dV|=0.12805 mean|dV|=0.02111 | top1= 98.88% top3= 96.73%
-  bf16_fold_nhwc_maxauto   | B=8192:273,300/s | max|dV|=0.12805 mean|dV|=0.02111 | top1= 98.88% top3= 96.73%
-  fp16_eager               | B=8192:110,177/s | max|dV|=0.01662 mean|dV|=0.00254 | top1= 99.86% top3= 99.53%
-  fp16_fold_nhwc           | B=8192:146,110/s | max|dV|=0.01662 mean|dV|=0.00274 | top1= 99.91% top3= 99.49%
-  fp16_fold_nhwc_compile   | B=8192:270,847/s | max|dV|=0.01498 mean|dV|=0.00240 | top1= 99.86% top3= 99.58%
-  fp16_fold_nhwc_maxauto   | B=8192:267,125/s | max|dV|=0.01498 mean|dV|=0.00240 | top1= 99.86% top3= 99.58%
---- [2/3] Paired 5-game gameplay parity: 30001..=30005 (--fast --dtype fp16 vs 184.60 eager) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01801
-W1204 16:25:45.117000 104696 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+    Finished `release` profile [optimized] target(s) in 13.03s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01808
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30004] pcs=188 nds=64 0ds=88 (cov=32 O=16 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 416.9s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=26 O=14 nar=15 wide=24 end= 5) cov_nxt=18.0% | 425.2s
-  [seed 30003] pcs=180 nds=61 0ds=80 (cov=28 O=13 nar= 7 wide=29 end= 3) cov_nxt=15.0% | 433.1s
-  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 443.8s
-  [seed 30001] pcs=191 nds=66 0ds=91 (cov=30 O=21 nar= 8 wide=27 end= 5) cov_nxt=18.0% | 483.3s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.20 min=180 max=191 <=166: 0 top= 0 | nds=63.60 0ds=86.20 (cov=29.2 O=16.6 nar=9.8 wide=25.8 g0=0.0 end=4.8) cov_nxt=16.6% avg_c=12.3 | 483.3s
-  seeds: [30001:191, 30002:184, 30003:180, 30004:188, 30005:188]
-=== RUST BEAM PROFILE [fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80] (thread-sum across all workers) ===
-  Total lockstep time : 1874.83s | moves=856 | pgen_calls=19088480 | pre_evals=874278286 | ipc_calls=6848 | resnet_boards=42433504 (avg_batch=6196.5)
-  1. FastPlaceGen (pgen):  167.04s (  8.9%)
-  2. Expand+Spawn+BC4Pre: 1229.67s ( 65.6%)
-  3. Sort + Dedup       :   49.84s (  2.7%)
-  4. Pack ResNet recs   :    1.51s (  0.1%)
-  5. IPC + GPU wait     :  284.01s ( 15.1%)
-  6. Stage2 BC4 + Blend :  136.44s (  7.3%)
-  7. Root/Init/Other    :    6.31s (  0.3%)
-  Cross-world 44B dup : overall=12.4% (37169371/42433504 unique) | per-ply dup: p1=31.4% p2=17.8% p3=10.8% p4=8.8% p5=8.5% p6=8.6% p7=8.6% p8=8.6%
-resnet_eval_server SHUTDOWN | batches=6349 boards=42,433,504 (87,725 boards/s)
-=== PYTHON GPU SERVER PROFILE ===
-  Wall=483.71s | WorkerActive=201.72s (41.7%) | WorkerIdle=281.69s (58.3%)
-  Batches=6349 (avg_coalesce=1.08 reqs/batch) | batch_size: min=832 p50=6272 mean=6683.5 max=23792
-  Active throughput: 210,361 boards/s (fwd-only: 228,222 boards/s)
-  1. Coalesce + concat    :    0.14s (  0.1% of active |   0.0% of wall)
-  2. Copy + H2D transfer  :    2.03s (  1.0% of active |   0.4% of wall)
-  3. GPUUnpacker          :   12.46s (  6.2% of active |   2.6% of wall)
-  4. Model forward        :  185.93s ( 92.2% of active |  38.5% of wall)
-  5. D2H + tobytes        :    1.16s (  0.6% of active |   0.2% of wall)
---- [3/3] 12-game concurrent throughput profile (30001..=30012, --fast --dtype fp16) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01547
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+--- [1/1] Running 12-game concurrent parity & throughput (30001..=30012) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30009] pcs=175 nds=59 0ds=75 (cov=26 O=17 nar=11 wide=17 end= 4) cov_nxt=18.0% | 628.5s
-  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=11 wide=19 end= 3) cov_nxt=14.0% | 647.7s
-  [seed 30008] pcs=178 nds=60 0ds=78 (cov=26 O=16 nar= 5 wide=28 end= 3) cov_nxt=15.0% | 664.1s
-  [seed 30004] pcs=188 nds=64 0ds=88 (cov=32 O=16 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 668.2s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=26 O=14 nar=15 wide=24 end= 5) cov_nxt=18.0% | 673.0s
-  [seed 30007] pcs=187 nds=64 0ds=87 (cov=20 O=20 nar=11 wide=34 end= 2) cov_nxt= 8.0% | 683.5s
-  [seed 30003] pcs=180 nds=61 0ds=80 (cov=28 O=13 nar= 7 wide=29 end= 3) cov_nxt=15.0% | 684.6s
-  [seed 30012] pcs=178 nds=60 0ds=78 (cov=25 O=18 nar= 6 wide=25 end= 4) cov_nxt=13.0% | 688.5s
-  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 700.7s
-  [seed 30011] pcs=191 nds=65 0ds=91 (cov=37 O=17 nar= 8 wide=27 end= 2) cov_nxt=20.0% | 700.7s
-  [seed 30006] pcs=187 nds=64 0ds=87 (cov=31 O=17 nar= 7 wide=29 end= 3) cov_nxt=18.0% | 723.0s
-  [seed 30001] pcs=191 nds=66 0ds=91 (cov=30 O=21 nar= 8 wide=27 end= 5) cov_nxt=18.0% | 737.5s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=183.92 min=175 max=191 <=166: 0 top= 0 | nds=62.58 0ds=83.92 (cov=28.3 O=17.2 nar=9.0 wide=25.7 g0=0.0 end=3.8) cov_nxt=15.8% avg_c=12.3 | 737.5s
+  [seed 30009] pcs=175 nds=59 0ds=75 (cov=26 O=17 nar=11 wide=17 end= 4) cov_nxt=18.0% | 494.4s
+  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=11 wide=19 end= 3) cov_nxt=14.0% | 519.5s
+  [seed 30007] pcs=187 nds=64 0ds=87 (cov=20 O=20 nar=11 wide=34 end= 2) cov_nxt= 8.0% | 529.9s
+  [seed 30004] pcs=188 nds=64 0ds=88 (cov=32 O=16 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 537.0s
+  [seed 30002] pcs=184 nds=63 0ds=84 (cov=26 O=14 nar=15 wide=24 end= 5) cov_nxt=18.0% | 540.7s
+  [seed 30008] pcs=178 nds=60 0ds=78 (cov=26 O=16 nar= 5 wide=28 end= 3) cov_nxt=15.0% | 542.0s
+  [seed 30003] pcs=180 nds=61 0ds=80 (cov=28 O=13 nar= 7 wide=29 end= 3) cov_nxt=15.0% | 546.0s
+  [seed 30012] pcs=178 nds=60 0ds=78 (cov=25 O=18 nar= 6 wide=25 end= 4) cov_nxt=13.0% | 551.6s
+  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 552.7s
+  [seed 30011] pcs=191 nds=65 0ds=91 (cov=37 O=17 nar= 8 wide=27 end= 2) cov_nxt=20.0% | 571.4s
+  [seed 30006] pcs=187 nds=64 0ds=87 (cov=31 O=17 nar= 7 wide=29 end= 3) cov_nxt=18.0% | 581.0s
+  [seed 30001] pcs=191 nds=66 0ds=91 (cov=30 O=21 nar= 8 wide=27 end= 5) cov_nxt=18.0% | 596.3s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=183.92 min=175 max=191 <=166: 0 top= 0 | nds=62.58 0ds=83.92 (cov=28.3 O=17.2 nar=9.0 wide=25.7 g0=0.0 end=3.8) cov_nxt=15.8% avg_c=12.3 | 596.3s
 === RUST BEAM PROFILE [fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80] (thread-sum across all workers) ===
-  Total lockstep time : 7092.48s | moves=2032 | pgen_calls=45042448 | pre_evals=2057570362 | ipc_calls=16256 | resnet_boards=100060080 (avg_batch=6155.3)
-  1. FastPlaceGen (pgen):  595.00s (  8.4%)
-  2. Expand+Spawn+BC4Pre: 4558.90s ( 64.3%)
-  3. Sort + Dedup       :  172.61s (  2.4%)
-  4. Pack ResNet recs   :    5.21s (  0.1%)
-  5. IPC + GPU wait     : 1167.59s ( 16.5%)
-  6. Stage2 BC4 + Blend :  574.77s (  8.1%)
-  7. Root/Init/Other    :   18.41s (  0.3%)
-  Cross-world 44B dup : overall=12.3% (87801270/100060080 unique) | per-ply dup: p1=31.0% p2=17.5% p3=10.8% p4=8.7% p5=8.4% p6=8.5% p7=8.5% p8=8.5%
-resnet_eval_server SHUTDOWN | batches=11541 boards=100,060,080 (135,549 boards/s)
+  Total lockstep time : 5467.01s | moves=2032 | pgen_calls=45042448 | pre_evals=2057570480 | ipc_calls=16256 | resnet_boards=100060080 (avg_batch=6155.3)
+  1. FastPlaceGen (pgen):  526.41s (  9.6%)
+  2. Expand+Spawn+BC4Pre: 2469.67s ( 45.2%)
+  3. Sort + Dedup       :  159.99s (  2.9%)
+  4. Pack ResNet recs   :    4.62s (  0.1%)
+  5. IPC + GPU wait     : 1780.07s ( 32.6%)
+  6. Stage2 BC4 + Blend :  509.09s (  9.3%)
+  7. Root/Init/Other    :   17.17s (  0.3%)
+  Cross-world 44B dup : overall=12.3% (87801223/100060080 unique) | per-ply dup: p1=31.0% p2=17.5% p3=10.8% p4=8.7% p5=8.4% p6=8.5% p7=8.5% p8=8.5%
+resnet_eval_server SHUTDOWN | batches=7790 boards=100,060,080 (167,622 boards/s)
 === PYTHON GPU SERVER PROFILE ===
-  Wall=738.18s | WorkerActive=484.24s (65.7%) | WorkerIdle=252.85s (34.3%)
-  Batches=11541 (avg_coalesce=1.41 reqs/batch) | batch_size: min=832 p50=7168 mean=8670.0 max=27008
-  Active throughput: 206,633 boards/s (fwd-only: 227,930 boards/s)
-  1. Coalesce + concat    :    2.25s (  0.5% of active |   0.3% of wall)
-  2. Copy + H2D transfer  :    7.35s (  1.5% of active |   1.0% of wall)
-  3. GPUUnpacker          :   32.69s (  6.8% of active |   4.4% of wall)
-  4. Model forward        :  438.99s ( 90.7% of active |  59.6% of wall)
-  5. D2H + tobytes        :    2.95s (  0.6% of active |   0.4% of wall)
-=== Colab Run #101-GPU COMPLETE ===
+  Wall=596.94s | WorkerActive=463.38s (77.7%) | WorkerIdle=132.68s (22.3%)
+  Batches=7790 (avg_coalesce=2.09 reqs/batch) | batch_size: min=960 p50=12544 mean=12844.7 max=26624
+  Active throughput: 215,933 boards/s (fwd-only: 233,482 boards/s)
+  1. Coalesce + concat    :    2.00s (  0.4% of active |   0.3% of wall)
+  2. Copy + H2D transfer  :    4.43s (  1.0% of active |   0.7% of wall)
+  3. GPUUnpacker          :   26.18s (  5.6% of active |   4.4% of wall)
+  4. Model forward        :  428.56s ( 92.5% of active |  71.9% of wall)
+  5. D2H + tobytes        :    2.23s (  0.5% of active |   0.4% of wall)
+=== Colab Run #102-GPU COMPLETE ===
