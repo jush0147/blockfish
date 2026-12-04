@@ -1,1 +1,1 @@
-ep 4/4 val_ce=0.7056 top1=76.0% vmae=1.38 (349.9s)
+DONE commit=c53d2d11 exit=0 finished=2026-12-04T13:52:44Z
