@@ -1,4 +1,4 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:15:21Z cores=12
+RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:17:24Z cores=12
 --- tail /tmp/colab_run.log ---
 Loaded 10,242,911 moves in 1.06s (train_decs=219,604, val_decs=2,142)
   [ep 1 | batch 250/1716 | 41.0s | tr_kl=0.3688 tr_vmae=1.3934]
