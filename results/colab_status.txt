@@ -1,12 +1,5 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:17:24Z cores=12
+RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:19:27Z cores=12
 --- tail /tmp/colab_run.log ---
-Loaded 10,242,911 moves in 1.06s (train_decs=219,604, val_decs=2,142)
-  [ep 1 | batch 250/1716 | 41.0s | tr_kl=0.3688 tr_vmae=1.3934]
-  [ep 1 | batch 500/1716 | 81.2s | tr_kl=0.2512 tr_vmae=0.9961]
-  [ep 1 | batch 750/1716 | 121.8s | tr_kl=0.2031 tr_vmae=0.8545]
-  [ep 1 | batch 1000/1716 | 162.8s | tr_kl=0.1725 tr_vmae=0.7700]
-  [ep 1 | batch 1250/1716 | 203.7s | tr_kl=0.1505 tr_vmae=0.7218]
-  [ep 1 | batch 1500/1716 | 244.7s | tr_kl=0.1364 tr_vmae=0.6869]
 ep  1/6 | lr=0.00280 | tr_kl=0.1267 tr_vmae=0.6614 | val_ce=0.8592 t_kl=0.0609 t_vmae=0.3736 t_top1=90.85% t_top3=64.05% | 281.4s *BEST*
 [rescue/independent-validation-20261116 b1d7b105] ckpt(distill): champ_distill_c32b3_u.pt ep=1 t_kl=0.0609 vmae=0.374 t_top1=90.8% [skip ci]
  1 file changed, 0 insertions(+), 0 deletions(-)
@@ -15,3 +8,10 @@ Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
    8fa9e630..b1d7b105  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=1)
+ep  2/6 | lr=0.00225 | tr_kl=0.0420 tr_vmae=0.3986 | val_ce=0.8219 t_kl=0.0312 t_vmae=0.2388 t_top1=93.51% t_top3=73.67% | 280.8s *BEST*
+[rescue/independent-validation-20261116 95acd3b5] ckpt(distill): champ_distill_c32b3_u.pt ep=2 t_kl=0.0312 vmae=0.239 t_top1=93.5% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   35d948fc..95acd3b5  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=2)
