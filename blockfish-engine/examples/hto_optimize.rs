@@ -669,7 +669,11 @@ fn eval_move_legal_pimc(
                     break;
                 }
             }
-            if won_d.is_some() || nxt.is_empty() {
+            if won_d.is_some() {
+                break;
+            }
+            if nxt.is_empty() {
+                beam.clear();
                 break;
             }
             if nxt.len() > bw {
