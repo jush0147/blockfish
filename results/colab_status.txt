@@ -1,4 +1,4 @@
-RUNNING commit=46624f0b heartbeat=2026-12-04T02:22:37Z cores=8
+RUNNING commit=46624f0b heartbeat=2026-12-04T02:24:40Z cores=8
 --- tail /tmp/colab_run.log ---
   [AUTO_PUSH_OK] models/polaris784_pure_c64b5_u.pt (ep=1, val_ce=0.8350)
 ep  2/6 | lr=0.00151 | tr_ce=0.8553 tr_top1=72.86% tr_vmae=2.51 | val_ce=0.8094 val_top1=74.60% val_top3=93.88% val_vmae=2.66 | 457.7s *BEST*
