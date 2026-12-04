@@ -53,8 +53,8 @@ def main():
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_bf16 = device.type == "cuda" and torch.cuda.get_device_capability(0)[0] >= 8 and torch.cuda.is_bf16_supported()
-    amp_dtype = torch.bfloat16 if use_bf16 else torch.float32
-    use_amp = device.type == "cuda" and use_bf16
+    amp_dtype = torch.bfloat16 if use_bf16 else (torch.float16 if device.type == "cuda" else torch.float32)
+    use_amp = device.type == "cuda"
 
     ckpt_paths = [p.strip() for p in args.ckpt.split(",") if p.strip()]
     models = []
@@ -86,13 +86,31 @@ def main():
         val_ces.append(round(float(ckpt.get("val_ce", -1)), 4))
     unpacker = GPUUnpacker().to(device)
 
-    # Warmup CUDA kernels
+    # Warmup CUDA kernels + verify fp16 parity vs fp32 on T4 (auto-fallback to fp32 if unsafe)
     if device.type == "cuda":
-        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-            dummy = torch.zeros((256, MOVE_BYTES), dtype=torch.uint8, device=device)
+        with torch.inference_mode():
+            dummy = torch.randint(0, 255, (256, MOVE_BYTES), dtype=torch.uint8, device=device)
+            dummy[:, 32] = 10
+            dummy[:, 33] = 5
+            dummy[:, 34] = 80
+            dummy[:, 35:41] = dummy[:, 35:41] % 7
+            dummy[:, 42:44] = 0
             b, g = unpacker(dummy)
-            for m in models:
-                _ = m(b, g)
+            if amp_dtype == torch.float16:
+                _, v32 = models[0](b, g)
+                with torch.amp.autocast("cuda", dtype=torch.float16, enabled=True):
+                    _, v16 = models[0](b, g)
+                v16f = v16.float()
+                max_diff = float((v16f - v32.float()).abs().max().item()) if torch.isfinite(v16f).all() else 999.0
+                if max_diff > 0.10:
+                    print(f"WARN: fp16 max_diff={max_diff:.4f} > 0.10, falling back to float32", flush=True)
+                    amp_dtype = torch.float32
+                    use_amp = False
+                else:
+                    print(f"Verified T4 fp16 Tensor Core parity: max|fp16-fp32|={max_diff:.5f}", flush=True)
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                for m in models:
+                    _ = m(b, g)
         torch.cuda.synchronize()
 
     if os.path.exists(args.sock):
