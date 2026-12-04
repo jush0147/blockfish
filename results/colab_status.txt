@@ -1,17 +1,17 @@
-RUNNING commit=11ee576d heartbeat=2026-12-04T15:35:01Z cores=12
+RUNNING commit=11ee576d heartbeat=2026-12-04T15:37:04Z cores=12
 --- tail /tmp/colab_run.log ---
-help: add the missing arguments
-     |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 12.45s
+  7. Root/Init/Other    :    0.44s (  0.1%)
+resnet_eval_server SHUTDOWN | batches=1376 boards=8,592,848 (17,267 boards/s)
+=== PYTHON GPU SERVER PROFILE ===
+  Wall=497.65s | WorkerActive=79.83s (16.1%) | WorkerIdle=417.22s (83.9%)
+  Batches=1376 (avg_coalesce=1.00 reqs/batch) | batch_size: min=832 p50=6272 mean=6244.8 max=10752
+  Active throughput: 107,638 boards/s (fwd-only: 111,901 boards/s)
+  1. Coalesce + concat    :    0.02s (  0.0% of active |   0.0% of wall)
+  2. Copy + H2D transfer  :    0.47s (  0.6% of active |   0.1% of wall)
+  3. GPUUnpacker          :    2.30s (  2.9% of active |   0.5% of wall)
+  4. Model forward        :   76.79s ( 96.2% of active |  15.4% of wall)
+  5. D2H + tobytes        :    0.26s (  0.3% of active |   0.1% of wall)
 ================================================================
---- [1/2: SINGLE-GAME LATENCY PROFILE] Starting profiled server + 1 games (30001..=30001) ---
+--- [2/2: MULTI-GAME THROUGHPUT PROFILE (8x)] Starting profiled server + 8 games (30001..=30008) ---
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.8103] resid_scale=1.000
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=8, full_has_mlp=true, ah=64x32) ===
