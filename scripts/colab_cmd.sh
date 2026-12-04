@@ -9,12 +9,11 @@ if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
 fi
 
 echo "================================================================"
-echo " Colab Run #93-GPU (BRACKET RESID-SCALE CURVE: s=0.75 vs s=0.85 vs s=1.00!)"
-echo "   Run #92 Breakthrough on Polaris771-SafeHTO (val_ce=0.7156, ZERO retraining):"
-echo "     - s=1.00 (Run #88): 101..=105=183.60, 30001..=30005=184.00 | 10-seed=183.80"
-echo "     - s=0.85 (Run #92): 101..=105=183.00, 30001..=30005=182.60 | 10-seed=182.80 (-1.00 pcs! -2.00 vs Champ on 30001..05!)"
-echo "     - Champion (s=1.0): 101..=105=180.80, 30001..=30005=184.60 | 10-seed=182.70 (dev20=184.35)"
-echo "   Now testing --resid-scale 0.75 on the EXACT same checkpoint & seeds!"
+echo " Colab Run #94-GPU (FULL dev20 CHALLENGE: Polaris771-SafeHTO @ resid_scale=0.85!)"
+echo "   U-curve confirmed on 10-seed paired dev (Polaris771-SafeHTO, val_ce=0.7156):"
+echo "     - s=1.00: 183.80 | s=0.85: 182.80 (SHARP OPTIMUM!) | s=0.75: 185.20"
+echo "   Already leads Champion on 30001..=30005: 182.60 vs 184.60 (-2.00 pcs/game)!"
+echo "   Now extending to 30006..=30010 (+ 30011..=30015 on L4) toward full dev20 vs Champion (184.35)!"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
@@ -26,7 +25,7 @@ cargo build --release --manifest-path blockfish-engine/Cargo.toml --features blo
 CKPT=models/polaris771_hto_m5005_c48b4_u.pt
 SOCK=/tmp/beam_resnet.sock
 rm -f "$SOCK"
-python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 --resid-scale 0.75 &
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 --resid-scale 0.85 &
 SRV_PID=$!
 trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
 for _ in $(seq 1 40); do
@@ -34,20 +33,20 @@ for _ in $(seq 1 40); do
   sleep 0.5
 done
 
-echo "--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (resid_scale=0.75) ---"
+echo "--- [1/2] 8-ply beam.rs dev20 part 2: 30006..=30010 (resid_scale=0.85) ---"
 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
   ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30006
 
 if [ "$IS_FAST_GPU" -eq 1 ]; then
-  echo "--- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---"
+  echo "--- [2/2] Fast GPU detected: running dev20 part 3 (30011..=30015) ---"
   RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
     ./target/release/examples/bench_legal \
-    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30011
 else
-  echo "--- [2/2] T4 GPU detected: stopping cleanly after 101..=105 ---"
+  echo "--- [2/2] T4 GPU detected: stopping cleanly after 30006..=30010 ---"
 fi
 
 kill $SRV_PID 2>/dev/null || true
 wait $SRV_PID 2>/dev/null || true
-echo "=== Colab Run #93-GPU COMPLETE ==="
+echo "=== Colab Run #94-GPU COMPLETE ==="
