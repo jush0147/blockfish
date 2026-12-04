@@ -38,21 +38,28 @@ def fold_conv_bn_inplace(model: nn.Module) -> nn.Module:
 
 
 @torch.no_grad()
-def eval_val_predictions(model, unpacker, data, val_idx, device, amp_dtype, use_amp, channels_last):
+def eval_val_predictions(model, unpacker, data, val_idx, device, amp_dtype, use_amp, channels_last, fixed_bs=0):
     offsets = data["offsets"]
     moves_raw = data["moves_raw"]
+    chunks = [moves_raw[offsets[j] : offsets[j + 1]] for j in val_idx]
+    flat = np.concatenate(chunks, axis=0)
+    n_total = flat.shape[0]
+    step = fixed_bs if fixed_bs > 0 else 4096
     all_vals = []
-    for i in range(0, len(val_idx), 128):
-        bidx = val_idx[i : i + 128]
-        chunks = [moves_raw[offsets[j] : offsets[j + 1]] for j in bidx]
-        flat = np.concatenate(chunks, axis=0)
-        raw_t = torch.from_numpy(flat).to(device, non_blocking=True)
+    for s in range(0, n_total, step):
+        e = min(s + step, n_total)
+        cur = flat[s:e]
+        real_n = cur.shape[0]
+        if fixed_bs > 0 and real_n < fixed_bs:
+            pad = np.zeros((fixed_bs - real_n, cur.shape[1]), dtype=cur.dtype)
+            cur = np.concatenate([cur, pad], axis=0)
+        raw_t = torch.from_numpy(cur.copy()).to(device, non_blocking=True)
         boards, gvec = unpacker(raw_t)
         if channels_last:
             boards = boards.to(memory_format=torch.channels_last)
         with torch.amp.autocast(device.type, dtype=amp_dtype, enabled=use_amp):
             _, vals = model(boards, gvec)
-        all_vals.append(vals.float().cpu().numpy())
+        all_vals.append(vals[:real_n].float().cpu().numpy())
     return np.concatenate(all_vals, axis=0)
 
 
@@ -162,34 +169,30 @@ def main():
     warmup = 8 if device.type == "cuda" else 1
 
     for name, dt, use_amp, do_fold, do_nhwc, compile_mode in configs:
-        m = copy.deepcopy(base_model).to(device).eval()
-        if do_fold:
-            m = fold_conv_bn_inplace(m)
-        if do_nhwc:
-            m = m.to(memory_format=torch.channels_last)
-        eval_m = m
-        if compile_mode is not None:
-            try:
-                eval_m = torch.compile(m, mode=compile_mode)
-            except Exception as e:
-                print(f"  {name:24s} | COMPILE_FAILED: {e}", flush=True)
-                continue
-        # Evaluate ranking agreement on real val13 (use uncompiled folded model if dynamic shapes slow compile,
-        # or evaluate compiled with dynamic=False on padded chunks? No, test actual eval_m on val13!)
-        v_pred = eval_val_predictions(
-            m if compile_mode is not None else eval_m, unpacker, data, val_idx, device, dt, use_amp, do_nhwc
-        )
-        max_d, mean_d, top1, top3 = compare_rankings(v_ref, v_pred, data, val_idx)
-        tputs = []
-        for bs in bs_list:
-            b_in, g_in = sample_batches[bs]
-            bps = bench_throughput(eval_m, b_in, g_in, device, dt, use_amp, do_nhwc, warmup=warmup, iters=iters)
-            tputs.append(f"B={bs}:{bps:,.0f}/s")
-        print(
-            f"  {name:24s} | {' | '.join(tputs)} | max|dV|={max_d:.5f} mean|dV|={mean_d:.5f} "
-            f"| top1={top1:6.2f}% top3={top3:6.2f}%",
-            flush=True,
-        )
+        try:
+            m = copy.deepcopy(base_model).to(device).eval()
+            if do_fold:
+                m = fold_conv_bn_inplace(m)
+            if do_nhwc:
+                m = m.to(memory_format=torch.channels_last)
+            eval_m = torch.compile(m, mode=compile_mode) if compile_mode is not None else m
+            tputs = []
+            for bs in bs_list:
+                b_in, g_in = sample_batches[bs]
+                bps = bench_throughput(eval_m, b_in, g_in, device, dt, use_amp, do_nhwc, warmup=warmup, iters=iters)
+                tputs.append(f"B={bs}:{bps:,.0f}/s")
+            # Directly verify the EXACT compiled model `eval_m` using fixed_bs=bs_list[0] (reuses compiled graph!)
+            v_pred = eval_val_predictions(
+                eval_m, unpacker, data, val_idx, device, dt, use_amp, do_nhwc, fixed_bs=bs_list[0]
+            )
+            max_d, mean_d, top1, top3 = compare_rankings(v_ref, v_pred, data, val_idx)
+            print(
+                f"  {name:24s} | {' | '.join(tputs)} | max|dV|={max_d:.5f} mean|dV|={mean_d:.5f} "
+                f"| top1={top1:6.2f}% top3={top3:6.2f}%",
+                flush=True,
+            )
+        except Exception as e:
+            print(f"  {name:24s} | FAILED: {type(e).__name__}: {e}", flush=True)
 
 
 if __name__ == "__main__":
