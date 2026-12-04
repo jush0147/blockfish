@@ -1,17 +1,1 @@
-RUNNING commit=6296b3aa heartbeat=2026-12-04T10:30:22Z cores=12
---- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.24s
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7156] resid_scale=0.850
---- [1/2] 8-ply beam.rs paired A/B: 101..=105 (resid_scale=0.85 vs s=1.00 183.60 / Champion 180.80) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 103] pcs=175 nds=59 0ds=75 (cov=29 O=19 nar=11 wide=13 end= 3) cov_nxt=18.0% | 481.9s
-  [seed 101] pcs=179 nds=61 0ds=79 (cov=20 O=21 nar=11 wide=22 end= 5) cov_nxt=18.0% | 488.6s
-  [seed 105] pcs=183 nds=62 0ds=83 (cov=37 O=15 nar= 6 wide=21 end= 4) cov_nxt=18.0% | 497.3s
-  [seed 104] pcs=188 nds=64 0ds=88 (cov=22 O=20 nar=11 wide=31 end= 4) cov_nxt= 9.0% | 505.2s
-  [seed 102] pcs=190 nds=65 0ds=90 (cov=39 O=17 nar=11 wide=21 end= 2) cov_nxt=16.0% | 527.2s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.00 min=175 max=190 <=166: 0 top= 0 | nds=62.20 0ds=83.00 (cov=29.4 O=18.4 nar=10.0 wide=21.6 g0=0.0 end=3.6) cov_nxt=15.8% avg_c=12.3 | 527.2s
-  seeds: [101:179, 102:190, 103:175, 104:188, 105:183]
---- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+DONE commit=6296b3aa exit=0 finished=2026-12-04T10:32:17Z

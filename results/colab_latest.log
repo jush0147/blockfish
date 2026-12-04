@@ -1,13 +1,14 @@
 ================================================================
- Colab Run #91-GPU (VALUE-SCALE DIAGNOSTIC + 8-PLY PAIRED A/B FOR DAGGER-1!)
-   1) 15s Value Scale & Cross-State Calibration Diagnostic on 13 untouched Polaris val games:
-      Champion vs Run #81 (Polaris784) vs Run #87 (Safe-HTO) vs Run #90 (Safe-HTO DAgger-1)
-   2) 8-ply beam.rs paired A/B for models/polaris771_hto_dagger1_c48b4_u.pt on 30001..=30005
-      (+ 30006..=30010 on L4/A100/H100; completes 10-seed / 15-seed paired dev comparison)
+ Colab Run #92-GPU (ZERO-RETRAIN INFERENCE VALUE-SCALE CALIBRATION A/B!)
+   Pure single-variable test of the Run #91 diagnostic finding:
+     - Checkpoint: models/polaris771_hto_m5005_c48b4_u.pt (ALL-TIME BEST val_ce=0.7156, vmae=2.336)
+     - Baseline s=1.00 (Run #88): within_std(V)=1.482 | 101..=105=183.60, 30001..=30005=184.00 (10s=183.80)
+     - Champion        (s=1.00): within_std(V)=1.307 | 101..=105=180.80, 30001..=30005=184.60 (10s=182.70)
+     - Test: --resid-scale 0.85 -> aligns within_std(V) to ~1.26 with ZERO retraining!
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: NVIDIA L4 | FastGPU: 1 | Cores: 12 | RAM: 52Gi
 ================================================================
---- [0/3] Building export_polaris_bfds & bench_legal ---
+--- [0/2] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -19,30 +20,30 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded itoa v0.4.6
-  Downloaded serde v1.0.118
-  Downloaded getrandom v0.1.15
   Downloaded autocfg v1.0.1
-  Downloaded thiserror-impl v1.0.22
+  Downloaded getrandom v0.1.15
   Downloaded cfg-if v0.1.10
-  Downloaded libc v0.2.119
-  Downloaded rand_pcg v0.2.1
-  Downloaded syn v1.0.48
+  Downloaded unicode-xid v0.2.1
+  Downloaded itoa v0.4.6
+  Downloaded num-integer v0.1.44
   Downloaded red_union_find v0.2.5
+  Downloaded thiserror-impl v1.0.22
+  Downloaded num-traits v0.2.14
   Downloaded thiserror v1.0.22
   Downloaded ppv-lite86 v0.2.10
-  Downloaded rand v0.7.3
-  Downloaded rand_chacha v0.2.2
-  Downloaded rand_core v0.5.1
-  Downloaded num-integer v0.1.44
+  Downloaded serde_json v1.0.60
   Downloaded proc-macro2 v1.0.24
-  Downloaded unicode-xid v0.2.1
+  Downloaded rand_chacha v0.2.2
+  Downloaded rand_pcg v0.2.1
+  Downloaded rand_core v0.5.1
+  Downloaded quote v1.0.7
   Downloaded log v0.4.11
   Downloaded ryu v1.0.5
-  Downloaded quote v1.0.7
-  Downloaded serde_json v1.0.60
+  Downloaded serde v1.0.118
   Downloaded serde_derive v1.0.118
-  Downloaded num-traits v0.2.14
+  Downloaded rand v0.7.3
+  Downloaded syn v1.0.48
+  Downloaded libc v0.2.119
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
    Compiling libc v0.2.119
@@ -53,8 +54,8 @@ warning: `blockfish-client` (manifest) generated 1 warning
    Compiling serde_derive v1.0.118
    Compiling serde v1.0.118
    Compiling ryu v1.0.5
-   Compiling ppv-lite86 v0.2.10
    Compiling serde_json v1.0.60
+   Compiling ppv-lite86 v0.2.10
    Compiling log v0.4.11
    Compiling itoa v0.4.6
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
@@ -156,17 +157,6 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: field `lines_remaining_before` is never read
-  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
-   |
-18 | struct Placement {
-   |        --------- field in this struct
-...
-26 |     lines_remaining_before: u16,
-   |     ^^^^^^^^^^^^^^^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
-
 warning: unused variable: `e`
     --> blockfish-engine/examples/bench_legal.rs:1579:34
      |
@@ -201,35 +191,25 @@ help: or add a "{}" format string to use the message literally
 1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 20.89s
---- [1/3] Running Value Scale & Calibration Diagnostic (13 untouched Polaris val games) ---
-Exported BFDS0001 (hto_dagger val_only=13 + []): 2142 decisions (train=0, val=2142) -> /tmp/polaris_val13.bfds (4.3 MB) in 0.0s
-Loading /tmp/polaris_val13.bfds: 13 games, 2142 decisions (4.3 MB raw)...
-Loaded 97,832 moves in 0.01s (train_decs=0, val_decs=2,142)
-=== Value Scale & Calibration Diagnostic (val_decs=2142, device=cuda) ===
-models/polaris195_m5005_resnet_c48b4_u.pt        | val_ce=0.8103 | within_std(V)=1.307 | resid_mean=+9.04 resid_std=4.110 | tgt_resid_std=3.858 chosen_resid_mean=+6.68 | vmae=2.445 vbias=-1.149
-models/polaris784_m5005_c48b4_u.pt               | val_ce=0.7194 | within_std(V)=1.507 | resid_mean=+10.89 resid_std=4.162 | tgt_resid_std=3.910 chosen_resid_mean=+8.14 | vmae=2.380 vbias=+0.289
-models/polaris771_hto_m5005_c48b4_u.pt           | val_ce=0.7156 | within_std(V)=1.482 | resid_mean=+10.38 resid_std=4.034 | tgt_resid_std=3.758 chosen_resid_mean=+7.61 | vmae=2.336 vbias=-0.252
-models/polaris771_hto_dagger1_c48b4_u.pt         | val_ce=0.7248 | within_std(V)=1.499 | resid_mean=+9.20 resid_std=3.977 | tgt_resid_std=3.655 chosen_resid_mean=+6.53 | vmae=2.448 vbias=-1.305
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7248]
---- [2/3] 8-ply beam.rs paired A/B: 30001..=30005 (completes 10-seed dev comparison) ---
+    Finished `release` profile [optimized] target(s) in 21.24s
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7156] resid_scale=0.850
+--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (resid_scale=0.85 vs s=1.00 183.60 / Champion 180.80) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30003] pcs=183 nds=62 0ds=83 (cov=28 O=17 nar= 8 wide=28 end= 2) cov_nxt=15.0% | 485.1s
-  [seed 30005] pcs=180 nds=61 0ds=80 (cov=29 O=16 nar= 5 wide=26 end= 4) cov_nxt=14.0% | 498.7s
-  [seed 30004] pcs=183 nds=62 0ds=83 (cov=37 O=15 nar= 3 wide=21 end= 7) cov_nxt=24.0% | 508.5s
-  [seed 30001] pcs=188 nds=64 0ds=88 (cov=26 O=19 nar=10 wide=30 end= 3) cov_nxt=17.0% | 513.5s
-  [seed 30002] pcs=192 nds=66 0ds=92 (cov=36 O=19 nar=10 wide=21 end= 6) cov_nxt=17.0% | 570.5s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=185.20 min=180 max=192 <=166: 0 top= 0 | nds=63.00 0ds=85.20 (cov=31.2 O=17.2 nar=7.2 wide=25.2 g0=0.0 end=4.4) cov_nxt=17.4% avg_c=12.3 | 570.5s
-  seeds: [30001:188, 30002:192, 30003:183, 30004:183, 30005:180]
---- [3/3] Fast GPU detected: extending 8-ply paired A/B to 30006..=30010 ---
+  [seed 103] pcs=175 nds=59 0ds=75 (cov=29 O=19 nar=11 wide=13 end= 3) cov_nxt=18.0% | 481.9s
+  [seed 101] pcs=179 nds=61 0ds=79 (cov=20 O=21 nar=11 wide=22 end= 5) cov_nxt=18.0% | 488.6s
+  [seed 105] pcs=183 nds=62 0ds=83 (cov=37 O=15 nar= 6 wide=21 end= 4) cov_nxt=18.0% | 497.3s
+  [seed 104] pcs=188 nds=64 0ds=88 (cov=22 O=20 nar=11 wide=31 end= 4) cov_nxt= 9.0% | 505.2s
+  [seed 102] pcs=190 nds=65 0ds=90 (cov=39 O=17 nar=11 wide=21 end= 2) cov_nxt=16.0% | 527.2s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.00 min=175 max=190 <=166: 0 top= 0 | nds=62.20 0ds=83.00 (cov=29.4 O=18.4 nar=10.0 wide=21.6 g0=0.0 end=3.6) cov_nxt=15.8% avg_c=12.3 | 527.2s
+  seeds: [101:179, 102:190, 103:175, 104:188, 105:183]
+--- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30009] pcs=181 nds=62 0ds=81 (cov=25 O=18 nar=10 wide=24 end= 4) cov_nxt=16.0% | 500.4s
-  [seed 30008] pcs=180 nds=61 0ds=80 (cov=31 O=16 nar= 5 wide=24 end= 4) cov_nxt=17.0% | 505.7s
-  [seed 30010] pcs=182 nds=62 0ds=82 (cov=26 O=20 nar= 6 wide=30 end= 0) cov_nxt=18.0% | 519.0s
-  [seed 30006] pcs=190 nds=65 0ds=90 (cov=29 O=21 nar= 8 wide=26 end= 6) cov_nxt=14.0% | 529.4s
-  [seed 30007] pcs=189 nds=65 0ds=89 (cov=20 O=21 nar= 9 wide=34 end= 5) cov_nxt=12.0% | 555.6s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=184.40 min=180 max=190 <=166: 0 top= 0 | nds=63.00 0ds=84.40 (cov=26.2 O=19.2 nar=7.6 wide=27.6 g0=0.0 end=3.8) cov_nxt=15.4% avg_c=11.9 | 555.6s
-  seeds: [30006:190, 30007:189, 30008:180, 30009:181, 30010:182]
-=== Colab Run #91-GPU COMPLETE ===
+  [seed 30004] pcs=181 nds=62 0ds=81 (cov=38 O=16 nar= 2 wide=20 end= 5) cov_nxt=22.0% | 478.1s
+  [seed 30005] pcs=180 nds=61 0ds=80 (cov=27 O=14 nar= 8 wide=28 end= 3) cov_nxt=18.0% | 485.0s
+  [seed 30003] pcs=187 nds=63 0ds=87 (cov=25 O=20 nar=12 wide=27 end= 3) cov_nxt=13.0% | 509.9s
+  [seed 30001] pcs=179 nds=60 0ds=79 (cov=26 O=19 nar=11 wide=20 end= 3) cov_nxt=15.0% | 518.0s
+  [seed 30002] pcs=186 nds=63 0ds=86 (cov=35 O=14 nar=10 wide=23 end= 4) cov_nxt=20.0% | 534.1s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=182.60 min=179 max=187 <=166: 0 top= 0 | nds=61.80 0ds=82.60 (cov=30.2 O=16.6 nar=8.6 wide=23.6 g0=0.0 end=3.6) cov_nxt=17.6% avg_c=12.1 | 534.1s
+  seeds: [30001:179, 30002:186, 30003:187, 30004:181, 30005:180]
+=== Colab Run #92-GPU COMPLETE ===
