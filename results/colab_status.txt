@@ -1,17 +1,17 @@
-RUNNING commit=2cd011e9 heartbeat=2026-12-04T21:11:50Z cores=12
+RUNNING commit=2cd011e9 heartbeat=2026-12-04T21:13:53Z cores=12
 --- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 0.05s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02473
-W1204 21:03:50.599000 183172 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8129] resid_scale=1.000 fast=True
---- [1/2] Wave 1: 30001..=30012 (12 concurrent games, paired vs Champ 183.92 @ 578s) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30009] pcs=175 nds=59 0ds=75 (cov=22 O=16 nar=13 wide=20 end= 4) cov_nxt=17.0% | 411.6s
-  [seed 30003] pcs=187 nds=64 0ds=87 (cov=24 O=17 nar= 7 wide=34 end= 5) cov_nxt=15.0% | 461.5s
-  [seed 30006] pcs=185 nds=63 0ds=85 (cov=32 O=18 nar=10 wide=20 end= 5) cov_nxt=19.0% | 462.5s
-  [seed 30004] pcs=192 nds=66 0ds=92 (cov=37 O=16 nar= 8 wide=25 end= 6) cov_nxt=14.0% | 463.8s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=24 O=15 nar=15 wide=25 end= 5) cov_nxt=17.0% | 466.9s
-  [seed 30008] pcs=178 nds=60 0ds=78 (cov=27 O=16 nar= 3 wide=29 end= 3) cov_nxt=15.0% | 467.8s
+  [seed 30012] pcs=186 nds=63 0ds=86 (cov=32 O=18 nar= 4 wide=27 end= 5) cov_nxt=20.0% | 501.0s
+  [seed 30011] pcs=192 nds=66 0ds=92 (cov=35 O=17 nar= 9 wide=29 end= 2) cov_nxt=18.0% | 504.2s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=184.83 min=175 max=192 <=166: 0 top= 0 | nds=62.83 0ds=84.83 (cov=28.6 O=17.7 nar=8.8 wide=26.4 g0=0.0 end=3.4) cov_nxt=16.0% avg_c=12.2 | 504.2s
+=== RUST BEAM PROFILE [fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80] (thread-sum across all workers) ===
+  Total lockstep time : 4575.90s | moves=2049 | pgen_calls=45137168 | pre_evals=2057831364 | ipc_calls=16392 | resnet_boards=87838736 (avg_batch=5358.6)
+  1. FastPlaceGen (pgen):  590.10s ( 12.9%)
+  2. Expand+Spawn+BC4Pre: 2797.78s ( 61.1%)
+  3. Sort + Dedup       :  175.86s (  3.8%)
+  4. Pack ResNet recs   :   20.02s (  0.4%)
+  5. IPC + GPU wait     :  404.73s (  8.8%)
+  6. Stage2 BC4 + Blend :  579.19s ( 12.7%)
+  7. Root/Init/Other    :    8.24s (  0.2%)
+  Cross-world 44B dup : overall=12.4% (87838736/100239312 unique) | per-ply dup: p1=31.5% p2=17.8% p3=10.8% p4=8.7% p5=8.4% p6=8.5% p7=8.6% p8=8.6%
+--- [2/2] Wave 2: 30013..=30020 (8 concurrent games -> completes FULL 20/20 dev20 vs Champ 184.35!) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=8, full_has_mlp=true, ah=64x32) ===
