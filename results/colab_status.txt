@@ -1,12 +1,5 @@
-RUNNING commit=1240aca1 heartbeat=2026-12-04T05:28:17Z cores=12
+RUNNING commit=1240aca1 heartbeat=2026-12-04T05:30:20Z cores=12
 --- tail /tmp/colab_run.log ---
-ep  1/4 | lr=0.00103 | tr_ce=0.8242 tr_top1=73.52% tr_vmae=2.81 | val_ce=0.7659 val_top1=75.68% val_top3=94.77% val_vmae=2.35 | 262.5s *BEST*
-[rescue/independent-validation-20261116 79dd35a7] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=1 val_ce=0.7659 [skip ci]
- 1 file changed, 0 insertions(+), 0 deletions(-)
- create mode 100644 models/polaris771_hto_m5005_c48b4_u.pt
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   6385928f..79dd35a7  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=1, val_ce=0.7659)
 ep  2/4 | lr=0.00061 | tr_ce=0.7834 tr_top1=74.68% tr_vmae=2.79 | val_ce=0.7424 val_top1=75.44% val_top3=94.77% val_vmae=2.33 | 263.8s *BEST*
 [rescue/independent-validation-20261116 d5834537] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=2 val_ce=0.7424 [skip ci]
@@ -15,3 +8,10 @@ Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
    72b3c9aa..d5834537  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=2, val_ce=0.7424)
+ep  3/4 | lr=0.00020 | tr_ce=0.7445 tr_top1=75.66% tr_vmae=2.78 | val_ce=0.7249 val_top1=76.47% val_top3=94.77% val_vmae=2.34 | 263.9s *BEST*
+[rescue/independent-validation-20261116 342feced] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=3 val_ce=0.7249 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   a306fc71..342feced  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=3, val_ce=0.7249)
