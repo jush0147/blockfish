@@ -1,4 +1,4 @@
-RUNNING commit=a6744a8f heartbeat=2026-12-04T16:09:54Z cores=12
+RUNNING commit=a6744a8f heartbeat=2026-12-04T16:11:57Z cores=12
 --- tail /tmp/colab_run.log ---
 === GPU Inference Micro-Benchmark (device=cuda, val_decs=2142, ckpt=models/polaris195_m5005_resnet_c48b4_u.pt) ===
   fp32_eager               | B=6144:58,606/s | B=12288:58,784/s | max|dV|=0.00000 mean|dV|=0.00000 | top1=100.00% top3=100.00%
