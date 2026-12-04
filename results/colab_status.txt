@@ -1,4 +1,4 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:21:29Z cores=12
+RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:23:32Z cores=12
 --- tail /tmp/colab_run.log ---
 ep  1/6 | lr=0.00280 | tr_kl=0.1267 tr_vmae=0.6614 | val_ce=0.8592 t_kl=0.0609 t_vmae=0.3736 t_top1=90.85% t_top3=64.05% | 281.4s *BEST*
 [rescue/independent-validation-20261116 b1d7b105] ckpt(distill): champ_distill_c32b3_u.pt ep=1 t_kl=0.0609 vmae=0.374 t_top1=90.8% [skip ci]
