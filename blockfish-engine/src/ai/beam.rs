@@ -11,7 +11,88 @@ use super::{
 use crate::{finesse::FinesseFinder, shape::ShapeTable, BasicMatrix, Color, Input};
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock};
+use std::time::Instant;
+
+static PROFILE_ENABLED: OnceLock<bool> = OnceLock::new();
+
+#[inline]
+fn prof_enabled() -> bool {
+    *PROFILE_ENABLED.get_or_init(|| {
+        std::env::var("PROFILE_BEAM")
+            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+            .unwrap_or(false)
+    })
+}
+
+static PROF_CALLS: AtomicU64 = AtomicU64::new(0);
+static PROF_PGEN_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_PGEN_CNT: AtomicU64 = AtomicU64::new(0);
+static PROF_EXPAND_PRE_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_PRE_EVALS: AtomicU64 = AtomicU64::new(0);
+static PROF_SORT_DEDUP_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_PACK_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_IPC_WAIT_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_IPC_CALLS: AtomicU64 = AtomicU64::new(0);
+static PROF_IPC_BOARDS: AtomicU64 = AtomicU64::new(0);
+static PROF_STAGE2_NS: AtomicU64 = AtomicU64::new(0);
+static PROF_TOTAL_LOCKSTEP_NS: AtomicU64 = AtomicU64::new(0);
+
+pub fn reset_beam_profile() {
+    PROF_CALLS.store(0, Ordering::Relaxed);
+    PROF_PGEN_NS.store(0, Ordering::Relaxed);
+    PROF_PGEN_CNT.store(0, Ordering::Relaxed);
+    PROF_EXPAND_PRE_NS.store(0, Ordering::Relaxed);
+    PROF_PRE_EVALS.store(0, Ordering::Relaxed);
+    PROF_SORT_DEDUP_NS.store(0, Ordering::Relaxed);
+    PROF_PACK_NS.store(0, Ordering::Relaxed);
+    PROF_IPC_WAIT_NS.store(0, Ordering::Relaxed);
+    PROF_IPC_CALLS.store(0, Ordering::Relaxed);
+    PROF_IPC_BOARDS.store(0, Ordering::Relaxed);
+    PROF_STAGE2_NS.store(0, Ordering::Relaxed);
+    PROF_TOTAL_LOCKSTEP_NS.store(0, Ordering::Relaxed);
+}
+
+pub fn print_beam_profile(label: &str) {
+    if !prof_enabled() {
+        return;
+    }
+    let tot = PROF_TOTAL_LOCKSTEP_NS.load(Ordering::Relaxed).max(1) as f64;
+    let pgen = PROF_PGEN_NS.load(Ordering::Relaxed) as f64;
+    let exp = PROF_EXPAND_PRE_NS.load(Ordering::Relaxed) as f64;
+    let sort = PROF_SORT_DEDUP_NS.load(Ordering::Relaxed) as f64;
+    let pack = PROF_PACK_NS.load(Ordering::Relaxed) as f64;
+    let ipc = PROF_IPC_WAIT_NS.load(Ordering::Relaxed) as f64;
+    let st2 = PROF_STAGE2_NS.load(Ordering::Relaxed) as f64;
+    let other = (tot - (pgen + exp + sort + pack + ipc + st2)).max(0.0);
+    let calls = PROF_CALLS.load(Ordering::Relaxed);
+    let pgen_cnt = PROF_PGEN_CNT.load(Ordering::Relaxed);
+    let pre_evals = PROF_PRE_EVALS.load(Ordering::Relaxed);
+    let ipc_calls = PROF_IPC_CALLS.load(Ordering::Relaxed);
+    let ipc_boards = PROF_IPC_BOARDS.load(Ordering::Relaxed);
+    eprintln!("=== RUST BEAM PROFILE [{label}] (thread-sum across all workers) ===");
+    eprintln!(
+        "  Total lockstep time : {:7.2}s | moves={} | pgen_calls={} | pre_evals={} | ipc_calls={} | resnet_boards={} (avg_batch={:.1})",
+        tot / 1e9,
+        calls,
+        pgen_cnt,
+        pre_evals,
+        ipc_calls,
+        ipc_boards,
+        ipc_boards as f64 / ipc_calls.max(1) as f64
+    );
+    let row = |name: &str, ns: f64| {
+        eprintln!("  {:<22}: {:7.2}s ({:5.1}%)", name, ns / 1e9, 100.0 * ns / tot);
+    };
+    row("1. FastPlaceGen (pgen)", pgen);
+    row("2. Expand+Spawn+BC4Pre", exp);
+    row("3. Sort + Dedup", sort);
+    row("4. Pack ResNet recs", pack);
+    row("5. IPC + GPU wait", ipc);
+    row("6. Stage2 BC4 + Blend", st2);
+    row("7. Root/Init/Other", other);
+}
 
 #[derive(Default)]
 pub struct FxHasher {
@@ -3996,6 +4077,18 @@ impl BeamSearcher {
         let sm_pre = cfg.prefilter_model.as_deref().unwrap_or(sm.as_ref());
         let sock = cfg.resnet_sock.as_deref().unwrap();
         let blend_w = cfg.resnet_blend_pct.clamp(0, 100);
+        let prof = prof_enabled();
+        let t_lockstep_start = if prof { Some(Instant::now()) } else { None };
+        let mut loc_pgen_ns = 0u64;
+        let mut loc_pgen_cnt = 0u64;
+        let mut loc_exp_ns = 0u64;
+        let mut loc_pre_evals = 0u64;
+        let mut loc_sort_ns = 0u64;
+        let mut loc_pack_ns = 0u64;
+        let mut loc_ipc_ns = 0u64;
+        let mut loc_ipc_calls = 0u64;
+        let mut loc_ipc_boards = 0u64;
+        let mut loc_st2_ns = 0u64;
 
         let mut beams: Vec<Vec<BeamNode>> = (0..n_slots).map(|_| Vec::with_capacity(keep_lim)).collect();
         let mut done_sc: Vec<Option<i64>> = vec![None; n_slots];
@@ -4097,9 +4190,15 @@ impl BeamSearcher {
                         (c1, c2)
                     };
 
+                    let t_pg = if prof { Some(Instant::now()) } else { None };
                     self.pgen
                         .generate_for_state(&self.fst, &node.board, c_nh, c_h, &mut self.tmp_places);
+                    if let Some(t0) = t_pg {
+                        loc_pgen_ns += t0.elapsed().as_nanos() as u64;
+                        loc_pgen_cnt += 1;
+                    }
 
+                    let t_ex = if prof { Some(Instant::now()) } else { None };
                     let ng = node
                         .no_g_moves
                         .saturating_add(u8::from(node.board.garbage_rows == 0 && node.rem_garbage > 0));
@@ -4156,6 +4255,9 @@ impl BeamSearcher {
                         let raw_eval = sm_pre.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand2, avail2);
                         let sc = (nds_new as i64) * cfg.nds_pen + raw_eval - ng_bonus;
                         evals += 1;
+                        if prof {
+                            loc_pre_evals += 1;
+                        }
 
                         self.pimc_next.push(BeamNode {
                             board: b2,
@@ -4168,10 +4270,17 @@ impl BeamSearcher {
                             score: sc,
                         });
                     }
+                    if let Some(t0) = t_ex {
+                        loc_exp_ns += t0.elapsed().as_nanos() as u64;
+                    }
                 }
 
+                let t_sd = if prof { Some(Instant::now()) } else { None };
                 beams[s].clear();
                 if self.pimc_next.is_empty() {
+                    if let Some(t0) = t_sd {
+                        loc_sort_ns += t0.elapsed().as_nanos() as u64;
+                    }
                     continue;
                 }
                 self.pimc_next.sort_unstable_by_key(|n| n.score);
@@ -4190,6 +4299,10 @@ impl BeamSearcher {
                         beams[s].push(ch);
                     }
                 }
+                if let Some(t0) = t_sd {
+                    loc_sort_ns += t0.elapsed().as_nanos() as u64;
+                }
+                let t_pk = if prof { Some(Instant::now()) } else { None };
                 slot_counts[s] = beams[s].len();
                 for ch in &beams[s] {
                     let ch_qc = ch.q_cursor as usize;
@@ -4225,13 +4338,24 @@ impl BeamSearcher {
                         ch_ds,
                     );
                 }
+                if let Some(t0) = t_pk {
+                    loc_pack_ns += t0.elapsed().as_nanos() as u64;
+                }
             }
 
             if self.resnet_pack.is_empty() {
                 break;
             }
             // ONE single GPU forward pass for ALL roots × ALL worlds at this ply!
+            let t_ipc = if prof { Some(Instant::now()) } else { None };
+            let n_packed = (self.resnet_pack.len() / 44) as u64;
             let res_out = self.eval_resnet_packed(sock);
+            if let Some(t0) = t_ipc {
+                loc_ipc_ns += t0.elapsed().as_nanos() as u64;
+                loc_ipc_calls += 1;
+                loc_ipc_boards += n_packed;
+            }
+            let t_s2 = if prof { Some(Instant::now()) } else { None };
             let mut off = 0usize;
             for s in 0..n_slots {
                 let cnt = slot_counts[s];
@@ -4267,6 +4391,24 @@ impl BeamSearcher {
                 beams[s].sort_unstable_by_key(|n| n.score);
                 beams[s].truncate(width);
             }
+            if let Some(t0) = t_s2 {
+                loc_st2_ns += t0.elapsed().as_nanos() as u64;
+            }
+        }
+
+        if let Some(t0) = t_lockstep_start {
+            PROF_CALLS.fetch_add(1, Ordering::Relaxed);
+            PROF_PGEN_NS.fetch_add(loc_pgen_ns, Ordering::Relaxed);
+            PROF_PGEN_CNT.fetch_add(loc_pgen_cnt, Ordering::Relaxed);
+            PROF_EXPAND_PRE_NS.fetch_add(loc_exp_ns, Ordering::Relaxed);
+            PROF_PRE_EVALS.fetch_add(loc_pre_evals, Ordering::Relaxed);
+            PROF_SORT_DEDUP_NS.fetch_add(loc_sort_ns, Ordering::Relaxed);
+            PROF_PACK_NS.fetch_add(loc_pack_ns, Ordering::Relaxed);
+            PROF_IPC_WAIT_NS.fetch_add(loc_ipc_ns, Ordering::Relaxed);
+            PROF_IPC_CALLS.fetch_add(loc_ipc_calls, Ordering::Relaxed);
+            PROF_IPC_BOARDS.fetch_add(loc_ipc_boards, Ordering::Relaxed);
+            PROF_STAGE2_NS.fetch_add(loc_st2_ns, Ordering::Relaxed);
+            PROF_TOTAL_LOCKSTEP_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
         }
 
         let mut out_scores = vec![5_000_000i64; n_slots];

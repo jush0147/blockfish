@@ -55,6 +55,11 @@ def main():
         default=1.0,
         help="Scale factor applied to residual V(s') - 1.65*rem_g at inference (1.0=unchanged)",
     )
+    ap.add_argument(
+        "--profile",
+        action="store_true",
+        help="Measure exact GPU-side stage times (idle, concat, H2D, unpack, forward, D2H) and print on shutdown",
+    )
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -134,20 +139,38 @@ def main():
 
     total_batches = 0
     total_boards = 0
+    total_items = 0
     t_start = time.time()
     shutdown_ev = threading.Event()
     req_q: "queue.Queue" = queue.Queue()
+    prof_t = {
+        "idle": 0.0,
+        "concat": 0.0,
+        "h2d": 0.0,
+        "unpack": 0.0,
+        "fwd": 0.0,
+        "d2h": 0.0,
+    }
+    batch_sizes = []
+    do_prof = args.profile
+    is_cuda = device.type == "cuda"
 
     def gpu_worker():
-        nonlocal total_batches, total_boards
+        nonlocal total_batches, total_boards, total_items
         inv_nm = 1.0 / len(models)
         while not shutdown_ev.is_set() or not req_q.empty():
+            t0 = time.perf_counter() if do_prof else 0.0
             try:
                 first = req_q.get(timeout=0.1)
             except queue.Empty:
+                if do_prof:
+                    prof_t["idle"] += time.perf_counter() - t0
                 continue
+            if do_prof:
+                prof_t["idle"] += time.perf_counter() - t0
             if first is None:
                 break
+            t_c = time.perf_counter() if do_prof else 0.0
             items = [first]
             total_n = first[0].shape[0]
             while total_n < args.max_chunk:
@@ -165,14 +188,29 @@ def main():
                 raw_np = items[0][0]
             else:
                 raw_np = np.concatenate([it[0] for it in items], axis=0)
+            if do_prof:
+                prof_t["concat"] += time.perf_counter() - t_c
+                batch_sizes.append(raw_np.shape[0])
 
             n = raw_np.shape[0]
             out = np.empty((n, 2), dtype=np.float32)
             with torch.inference_mode():
                 for s in range(0, n, args.max_chunk):
                     e = min(s + args.max_chunk, n)
+                    if do_prof:
+                        t_h = time.perf_counter()
                     raw_t = torch.from_numpy(raw_np[s:e].copy()).to(device, non_blocking=True)
+                    if do_prof:
+                        if is_cuda:
+                            torch.cuda.synchronize()
+                        t_u = time.perf_counter()
+                        prof_t["h2d"] += t_u - t_h
                     boards, gvec = unpacker(raw_t)
+                    if do_prof:
+                        if is_cuda:
+                            torch.cuda.synchronize()
+                        t_f = time.perf_counter()
+                        prof_t["unpack"] += t_f - t_u
                     with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                         l_sum = None
                         v_sum = None
@@ -189,17 +227,28 @@ def main():
                         if args.resid_scale != 1.0:
                             anchor = 1.65 * (gvec[:, 55].float() * 100.0)
                             vals = anchor + args.resid_scale * (vals - anchor)
+                    if do_prof:
+                        if is_cuda:
+                            torch.cuda.synchronize()
+                        t_d = time.perf_counter()
+                        prof_t["fwd"] += t_d - t_f
                     out[s:e, 0] = logits.cpu().numpy()
                     out[s:e, 1] = vals.cpu().numpy()
+                    if do_prof:
+                        prof_t["d2h"] += time.perf_counter() - t_d
 
+            t_r = time.perf_counter() if do_prof else 0.0
             off = 0
             for raw_i, ev, box in items:
                 ni = raw_i.shape[0]
                 box.append(out[off : off + ni].tobytes())
                 off += ni
                 ev.set()
+            if do_prof:
+                prof_t["d2h"] += time.perf_counter() - t_r
             total_batches += 1
             total_boards += n
+            total_items += len(items)
 
     def handle_client(conn: socket.socket):
         with conn:
@@ -251,6 +300,38 @@ def main():
             f"({total_boards/dt:,.0f} boards/s)",
             flush=True,
         )
+        if do_prof and total_batches > 0:
+            active = prof_t["concat"] + prof_t["h2d"] + prof_t["unpack"] + prof_t["fwd"] + prof_t["d2h"]
+            tot_w = active + prof_t["idle"]
+            bs_arr = np.array(batch_sizes, dtype=np.int64)
+            print("=== PYTHON GPU SERVER PROFILE ===", flush=True)
+            print(
+                f"  Wall={dt:.2f}s | WorkerActive={active:.2f}s ({100*active/max(tot_w,1e-6):.1f}%) "
+                f"| WorkerIdle={prof_t['idle']:.2f}s ({100*prof_t['idle']/max(tot_w,1e-6):.1f}%)",
+                flush=True,
+            )
+            print(
+                f"  Batches={total_batches} (avg_coalesce={total_items/total_batches:.2f} reqs/batch) "
+                f"| batch_size: min={bs_arr.min()} p50={int(np.median(bs_arr))} mean={bs_arr.mean():.1f} max={bs_arr.max()}",
+                flush=True,
+            )
+            print(
+                f"  Active throughput: {total_boards/max(active,1e-6):,.0f} boards/s "
+                f"(fwd-only: {total_boards/max(prof_t['fwd'],1e-6):,.0f} boards/s)",
+                flush=True,
+            )
+            for k, label in [
+                ("concat", "1. Coalesce + concat"),
+                ("h2d", "2. Copy + H2D transfer"),
+                ("unpack", "3. GPUUnpacker"),
+                ("fwd", "4. Model forward"),
+                ("d2h", "5. D2H + tobytes"),
+            ]:
+                v = prof_t[k]
+                print(
+                    f"  {label:<24s}: {v:7.2f}s ({100*v/max(active,1e-6):5.1f}% of active | {100*v/max(tot_w,1e-6):5.1f}% of wall)",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

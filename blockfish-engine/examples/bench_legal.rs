@@ -1570,7 +1570,9 @@ fn main() {
                 if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() },
                 if has_pre { "_pre" } else { "" }
             );
+            blockfish::ai::beam::reset_beam_profile();
             eval_seeds(&lbl, &seeds, &c_m3);
+            blockfish::ai::beam::print_beam_profile(&lbl);
         }
         if which == "fullmlp_2stage_w16_ens2" {
             let ens2_path = std::env::var("ENS2_MODEL")
