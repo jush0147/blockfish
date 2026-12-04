@@ -1,12 +1,5 @@
-RUNNING commit=fa312089 heartbeat=2026-12-04T00:14:48Z cores=12
+RUNNING commit=fa312089 heartbeat=2026-12-04T00:16:50Z cores=12
 --- tail /tmp/colab_run.log ---
-  [ep 1 | batch 300/1304 | 61.8s | tr_ce=0.8279]
-  [ep 1 | batch 450/1304 | 91.6s | tr_ce=0.8304]
-  [ep 1 | batch 600/1304 | 121.6s | tr_ce=0.8308]
-  [ep 1 | batch 750/1304 | 151.5s | tr_ce=0.8307]
-  [ep 1 | batch 900/1304 | 181.6s | tr_ce=0.8304]
-  [ep 1 | batch 1050/1304 | 211.7s | tr_ce=0.8289]
-  [ep 1 | batch 1200/1304 | 241.9s | tr_ce=0.8287]
 ep  1/4 | lr=0.00103 | tr_ce=0.8270 tr_top1=73.57% tr_vmae=2.54 | val_ce=0.7712 val_top1=75.12% val_top3=94.63% val_vmae=2.40 | 263.9s *BEST*
 [rescue/independent-validation-20261116 41b2eba1] ckpt(auto): polaris784_m5005_c48b4_u.pt ep=1 val_ce=0.7712 [skip ci]
  1 file changed, 0 insertions(+), 0 deletions(-)
@@ -15,3 +8,10 @@ Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
    d215d1eb..41b2eba1  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
   [AUTO_PUSH_OK] models/polaris784_m5005_c48b4_u.pt (ep=1, val_ce=0.7712)
+ep  2/4 | lr=0.00061 | tr_ce=0.7869 tr_top1=74.68% tr_vmae=2.52 | val_ce=0.7531 val_top1=75.58% val_top3=95.14% val_vmae=2.40 | 263.1s *BEST*
+[rescue/independent-validation-20261116 98598cdd] ckpt(auto): polaris784_m5005_c48b4_u.pt ep=2 val_ce=0.7531 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   06e576eb..98598cdd  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris784_m5005_c48b4_u.pt (ep=2, val_ce=0.7531)
