@@ -1,7 +1,5 @@
-RUNNING commit=46624f0b heartbeat=2026-12-04T02:02:11Z cores=8
+RUNNING commit=46624f0b heartbeat=2026-12-04T02:04:14Z cores=8
 --- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
     Finished `release` profile [optimized] target(s) in 22.41s
 --- [1/3] Exporting bfds_mix4 PURE Polaris784 (m5005=none) ---
 Exported BFDS0001 (mix4 polaris=124+71+589 x1 + m5005=0): 129981 decisions (train=127839, val=2142) -> /tmp/polaris784_pure_bfds.bin (263.0 MB) in 1.8s
@@ -15,3 +13,5 @@ BlockfishResNet(C=64, B=5, unified=True, temp=0.35) | params=451,537
 [W1204 01:59:41.503668181 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 511705088 bytes (free: 33357824, total: 15637086208).
   [ep 1 | batch 150/999 | 71.2s | tr_ce=1.0704]
   [ep 1 | batch 300/999 | 139.2s | tr_ce=1.0185]
+  [ep 1 | batch 450/999 | 207.6s | tr_ce=0.9879]
+  [ep 1 | batch 600/999 | 276.2s | tr_ce=0.9768]
