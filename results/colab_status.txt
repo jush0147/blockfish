@@ -1,4 +1,4 @@
-RUNNING commit=46624f0b heartbeat=2026-12-04T02:10:21Z cores=8
+RUNNING commit=46624f0b heartbeat=2026-12-04T02:12:24Z cores=8
 --- tail /tmp/colab_run.log ---
 [W1204 01:59:41.503668181 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 511705088 bytes (free: 33357824, total: 15637086208).
   [ep 1 | batch 150/999 | 71.2s | tr_ce=1.0704]
