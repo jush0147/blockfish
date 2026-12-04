@@ -1,1 +1,17 @@
-RUNNING commit=11ee576d started=2026-12-04T15:26:51Z cores=12
+RUNNING commit=11ee576d heartbeat=2026-12-04T15:28:53Z cores=12
+--- tail /tmp/colab_run.log ---
+help: add the missing arguments
+     |
+1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 12.45s
+================================================================
+--- [1/2: SINGLE-GAME LATENCY PROFILE] Starting profiled server + 1 games (30001..=30001) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.8103] resid_scale=1.000
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=1, full_has_mlp=true, ah=64x32) ===
