@@ -714,6 +714,43 @@ fn spawn_crn_cheese(b: &mut FastBoard, rem_g: u16, lines_cleared: u8, crn_holes:
     b.garbage_rows = (g + num) as u8;
 }
 
+fn compute_rem_g_after(g: &CompactGame, fst: &FastShapeTable) -> Vec<u16> {
+    let mut b = FastBoard::empty();
+    for (r, &h) in g.init_holes.iter().enumerate() {
+        b.data[r] = 0xFFFFu16 & !(1u16 << h);
+    }
+    b.rows = g.init_holes.len() as u8;
+    b.garbage_rows = g.init_holes.len() as u8;
+    let mut rem_g = 100u16;
+    let mut hole_cur = 0usize;
+    let mut out = Vec::with_capacity(g.moves.len());
+    for (step, &mv) in g.moves.iter().enumerate() {
+        let ds = if mv[2] == 255 {
+            let ov = g
+                .overrides
+                .iter()
+                .find(|(st, _, _, _)| *st as usize == step)
+                .expect("override must exist for rot==255");
+            let mut bn = FastBoard::empty();
+            bn.rows = ov.1;
+            bn.garbage_rows = ov.2;
+            for (r, &bits) in ov.3.iter().enumerate() {
+                bn.data[r] = 0xFC00 | (bits & 0x3FF);
+            }
+            b = bn;
+            mv[3]
+        } else {
+            let o = &fst.shapes[mv[1] as usize].orients[mv[2] as usize];
+            let (_l, ds, _) = b.place_and_sift(o, mv[3] as i8 as i16, mv[4] as i8 as i16);
+            ds
+        };
+        rem_g = rem_g.saturating_sub(ds as u16);
+        out.push(rem_g);
+        spawn_garbage_rows(&mut b, mv[5] as usize, &g.spawn_holes, &mut hole_cur);
+    }
+    out
+}
+
 fn append_games_to_bfds(
     games: &[CompactGame],
     val_mod10: bool,
@@ -726,11 +763,17 @@ fn append_games_to_bfds(
     body: &mut Vec<u8>,
     n_decs: &mut u32,
     n_val: &mut u32,
+    local_k: usize,
 ) {
     let mut rng: u64 = 0x9E3779B97F4A7C15;
     for (gi, g) in games.iter().enumerate() {
         let is_val = val_mod10 && ((gi % 10) == 0);
         let reps = if is_val { 1 } else { repeat_train };
+        let rem_g_after = if local_k > 0 {
+            compute_rem_g_after(g, fst)
+        } else {
+            Vec::new()
+        };
         for _ in 0..reps {
             let q: Vec<u8> = g
                 .pieces
@@ -808,7 +851,28 @@ fn append_games_to_bfds(
 
                 if !skip_endgame && places.len() >= 2 && places.len() <= 255 {
                     if let Some(ti) = target_idx {
-                        let rem_pcs = n_pcs.saturating_sub(step) as u16;
+                        let rem_pcs: u16 = if local_k > 0 {
+                            // Exact afterstate target for s'_{step}: pieces strictly after `step`
+                            // until `local_k` additional garbage lines are cleared (or game end),
+                            // plus 1.65 * rem_g_after[t_end], stored in centipieces (BFDS0002).
+                            let g0 = rem_g_after[step];
+                            let y_after: f64 = if g0 == 0 {
+                                0.0
+                            } else {
+                                let target_g = g0.saturating_sub(local_k as u16);
+                                let mut t_end = n_pcs - 1;
+                                for t in (step + 1)..n_pcs {
+                                    if rem_g_after[t] <= target_g {
+                                        t_end = t;
+                                        break;
+                                    }
+                                }
+                                (t_end - step) as f64 + 1.65 * (rem_g_after[t_end] as f64)
+                            };
+                            (y_after * 100.0).round().clamp(0.0, 65535.0) as u16
+                        } else {
+                            n_pcs.saturating_sub(step) as u16
+                        };
                         let nm = places.len() as u8;
                         let flags = if is_val { 1u8 } else { 0u8 };
                         body.extend_from_slice(&g.id.to_le_bytes());
@@ -916,13 +980,13 @@ fn cmd_bfds_mix(
     let mut n_val = 0u32;
 
     // Polaris main (124): 10% held-out val (gi % 10 == 0), train repeated `polaris_rep` times
-    append_games_to_bfds(&p_games, true, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&p_games, true, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     // Polaris extra (71): 100% train, repeated `polaris_rep` times (keeps val set 100% unchanged!)
     if !e_games.is_empty() {
-        append_games_to_bfds(&e_games, false, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(&e_games, false, polaris_rep, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     }
     // m5005 elite (233): 100% train
-    append_games_to_bfds(&m_games, false, 1, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&m_games, false, 1, post_spawn, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
 
     let total_games = (p_games.len() + e_games.len() + m_games.len()) as u32;
     let f = File::create(out_bin).expect("create bfds");
@@ -977,12 +1041,12 @@ fn cmd_bfds_mix4(
     let mut n_val = 0u32;
 
     // Polaris main (124): exact same 10% held-out val (gi % 10 == 0 = 2,142 val decs!)
-    append_games_to_bfds(&p_games, true, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&p_games, true, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     // Polaris extra (71) + new (589): 100% train (zero overlap with val!)
-    append_games_to_bfds(&e_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
-    append_games_to_bfds(&n_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&e_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
+    append_games_to_bfds(&n_games, false, polaris_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     if !m_games.is_empty() {
-        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     }
 
     let total_games = (p_games.len() + e_games.len() + n_games.len() + m_games.len()) as u32;
@@ -1043,13 +1107,13 @@ fn cmd_bfds_hto(
 
     // 1. Exact 13 held-out val games: force is_val = true by passing val_mod10=true on a 1-element slice per game
     for vg in &val_only {
-        append_games_to_bfds(std::slice::from_ref(vg), true, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(std::slice::from_ref(vg), true, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     }
     // 2. Safe-HTO train games (771): 100% train
-    append_games_to_bfds(&hto_games, false, hto_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+    append_games_to_bfds(&hto_games, false, hto_rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     // 3. Optional m5005 (233): 100% train
     if !m_games.is_empty() {
-        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(&m_games, false, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, 0);
     }
 
     let total_games = (val_only.len() + hto_games.len() + m_games.len()) as u32;
@@ -1075,7 +1139,7 @@ fn cmd_bfds_hto(
     );
 }
 
-fn cmd_bfds_hto_dagger(val_source_json: &str, out_bin: &str, sources: &[String]) {
+fn cmd_bfds_hto_dagger(val_source_json: &str, out_bin: &str, sources: &[String], local_k: usize) {
     let t0 = Instant::now();
     // Strictly extract ONLY the 13 untouched held-out val games (gi % 10 == 0) from val_source_json!
     let p_all: Vec<CompactGame> =
@@ -1097,7 +1161,7 @@ fn cmd_bfds_hto_dagger(val_source_json: &str, out_bin: &str, sources: &[String])
 
     // 1. Exact 13 held-out val games: force is_val = true
     for vg in &val_only {
-        append_games_to_bfds(std::slice::from_ref(vg), true, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(std::slice::from_ref(vg), true, 1, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, local_k);
     }
 
     // 2. Multi-source train files formatted as "path/to/file.json:rep"
@@ -1110,20 +1174,23 @@ fn cmd_bfds_hto_dagger(val_source_json: &str, out_bin: &str, sources: &[String])
         let games: Vec<CompactGame> =
             serde_json::from_str(&fs::read_to_string(path).expect("read source")).expect("parse source");
         let before = n_decs;
-        append_games_to_bfds(&games, false, rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val);
+        append_games_to_bfds(&games, false, rep, false, None, &fst, &mut pgen, &mut places, &mut body, &mut n_decs, &mut n_val, local_k);
         total_games += games.len() as u32;
         summary_parts.push(format!("{}({}g x{} -> {}d)", path, games.len(), rep, n_decs - before));
     }
 
+    let magic: &[u8; 8] = if local_k > 0 { b"BFDS0002" } else { b"BFDS0001" };
     let f = File::create(out_bin).expect("create bfds");
     let mut w = BufWriter::new(f);
-    w.write_all(b"BFDS0001").unwrap();
+    w.write_all(magic).unwrap();
     w.write_all(&total_games.to_le_bytes()).unwrap();
     w.write_all(&n_decs.to_le_bytes()).unwrap();
     w.write_all(&body).unwrap();
     w.flush().unwrap();
     println!(
-        "Exported BFDS0001 (hto_dagger val_only={} + [{}]): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        "Exported {} (hto_dagger local_k={} val_only={} + [{}]): {} decisions (train={}, val={}) -> {} ({:.1} MB) in {:.1}s",
+        std::str::from_utf8(magic).unwrap(),
+        local_k,
         val_only.len(),
         summary_parts.join(", "),
         n_decs,
@@ -1329,8 +1396,12 @@ fn main() {
             cmd_bfds_hto(&args[2], &args[3], &args[4], &args[5], rep);
         }
         Some("bfds_hto_dagger") => {
-            cmd_bfds_hto_dagger(&args[2], &args[3], &args[4..]);
+            cmd_bfds_hto_dagger(&args[2], &args[3], &args[4..], 0);
         }
-        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_all|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post|bfds_mix4|bfds_hto|bfds_hto_dagger> ..."),
+        Some("bfds_hto_dagger_k") => {
+            let local_k: usize = args[2].parse().expect("parse local_k");
+            cmd_bfds_hto_dagger(&args[3], &args[4], &args[5..], local_k);
+        }
+        _ => eprintln!("usage: export_polaris_bfds <pack|pack_extra71|pack_all|pack_m5005|audit_hflip|bfds|bfds2|bfds_mix|bfds_mix3|bfds_mix3_post|bfds_mix4|bfds_hto|bfds_hto_dagger|bfds_hto_dagger_k> ..."),
     }
 }

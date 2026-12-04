@@ -37,11 +37,13 @@ def load_bfds0001(path: str):
         with open(path, "rb") as f:
             buf = f.read()
 
-    if len(buf) < 16 or buf[:8] != b"BFDS0001":
-        raise ValueError(f"Invalid BFDS0001 header in {path}")
+    if len(buf) < 16 or buf[:8] not in (b"BFDS0001", b"BFDS0002"):
+        raise ValueError(f"Invalid BFDS0001/BFDS0002 header in {path}")
+    magic = buf[:8].decode("ascii")
+    rp_scale = 0.01 if magic == "BFDS0002" else 1.0
 
     n_games, n_decs = struct.unpack_from("<II", buf, 8)
-    print(f"Loading {path}: {n_games} games, {n_decs} decisions ({len(buf)/1e6:.1f} MB raw)...", flush=True)
+    print(f"Loading {path} ({magic}, rp_scale={rp_scale}): {n_games} games, {n_decs} decisions ({len(buf)/1e6:.1f} MB raw)...", flush=True)
 
     offsets = np.empty(n_decs + 1, dtype=np.int64)
     targets = np.empty(n_decs, dtype=np.int64)
@@ -56,7 +58,7 @@ def load_bfds0001(path: str):
         pos += DEC_HDR_BYTES
         offsets[i] = total_moves
         targets[i] = ti
-        rem_pcs[i] = float(rp)
+        rem_pcs[i] = float(rp) * rp_scale
         is_val[i] = (fl & 1) != 0
         n_moves_arr[i] = nm
         total_moves += nm
