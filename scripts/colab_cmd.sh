@@ -3,48 +3,65 @@ set -euo pipefail
 
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
+IS_FAST_GPU=0
+if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
+  IS_FAST_GPU=1
+  N_W1=12
+else
+  N_W1=5
+fi
+
 echo "================================================================"
-echo " Colab Run #104-GPU (STEP 3B: DISTILL CHAMPION C=48 B=4 -> FAST C=32 B=3 STUDENT!)"
-echo "   Run #103 locked 1.94x lossless throughput (74.7 games/hr, 12/12 bit-identical 183.92),"
-echo "   with GPU Model forward still 67% of wall (387s / 578s @ 227k boards/s)."
-echo "   Now distilling Champion (210k params) -> C=32 B=3 (~70k params, ~3x fewer FLOPs):"
-echo "     - Dense ALL-move supervision (10.24M boards: KL + 2.0 * SmoothL1(beta=0.25))"
-echo "     - Preserves FULL H=8 W=16 B=28 K=56 search with zero width reduction!"
-echo "     - Auto-pushes best checkpoint -> models/champ_distill_c32b3_u.pt"
-echo "     - Followed by compiled GPU inference micro-benchmark (bench_gpu_infer.py)"
+echo " Colab Run #105-GPU (FULL dev20 PARITY & THROUGHPUT: DISTILLED C=32 B=3 STUDENT!)"
+echo "   Checkpoint: models/champ_distill_c32b3_u.pt (319 KB, val_ce=0.8129 vs Champ 0.8103,"
+echo "     t_kl=0.0160, t_vmae=0.163, t_top1=95.6%, 635k boards/s on L4 = 5.77x vs eager!)"
+echo "   Full LOCKED search: H=8 W=16 B=28 K=56 CVaR=25 alpha=80% + 44B dedup + LUT BC4Pre"
+echo "   Paired baselines:"
+echo "     - Champion 30001..=30012 (Run #103): mean=183.92 | 578.0s (48.2s/g = 74.7 g/hr)"
+echo "     - Champion full dev20 (30001..=30020): mean=184.35 (0/20 topout)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/3] Building export_polaris_bfds ---"
+echo "--- [0/2] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
+  --example bench_legal
 
-BFDS=/tmp/distill_dagger1.bfds
-echo "--- [1/3] Exporting distillation dataset -> $BFDS ---"
-./target/release/examples/export_polaris_bfds bfds_hto_dagger \
-  scripts/polaris195_compact.json \
-  "$BFDS" \
-  scripts/polaris771_safe_hto_compact.json:1 \
-  scripts/m5005_233_safe_hto_compact.json:2 \
-  scripts/champ22_safe_hto_compact.json:4
+CKPT=models/champ_distill_c32b3_u.pt
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 --dtype fp16 --fast --profile &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 240); do
+  [ -S "$SOCK" ] && break
+  if ! kill -0 "$SRV_PID" 2>/dev/null; then
+    echo "ERROR: resnet_eval_server exited prematurely!"
+    exit 1
+  fi
+  sleep 0.5
+done
 
-OUT_CKPT=models/champ_distill_c32b3_u.pt
-echo "--- [2/3] Distilling Champion C=48 B=4 -> $OUT_CKPT (C=32 B=3, 6 epochs, auto-push) ---"
-python3 scripts/distill_student.py \
-  --teacher models/polaris195_m5005_resnet_c48b4_u.pt \
-  --data "$BFDS" \
-  --channels 32 --blocks 3 \
-  --epochs 6 --batch-size 128 --lr 3e-3 --wd 1e-4 \
-  --val-weight 2.0 --seed 42 \
-  --out "$OUT_CKPT" \
-  --git-push-best
+echo "--- [1/2] Wave 1: 30001..=$((30000+N_W1)) (${N_W1} concurrent games, paired vs Champ 183.92 @ 578s) ---"
+PROFILE_BEAM=1 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+  ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_W1" 30001 2>&1
 
-ls -lh "$OUT_CKPT"
+if [ "$IS_FAST_GPU" -eq 1 ]; then
+  echo "--- [2/2] Wave 2: 30013..=30020 (8 concurrent games -> completes FULL 20/20 dev20 vs Champ 184.35!) ---"
+  PROFILE_BEAM=1 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 8 30013 2>&1
+else
+  echo "--- [2/2] T4 GPU detected: skipping Wave 2 to stay within timeout ---"
+fi
 
-echo "--- [3/3] Compiled GPU Inference Micro-Benchmark for $OUT_CKPT ---"
-VAL_BFDS=/tmp/polaris_val13.bfds
-./target/release/examples/export_polaris_bfds bfds_hto_dagger scripts/polaris195_compact.json "$VAL_BFDS"
-python3 scripts/bench_gpu_infer.py --ckpt "$OUT_CKPT" --data "$VAL_BFDS" --batch-sizes 8192
-
-echo "=== Colab Run #104-GPU COMPLETE ==="
+python3 -c "
+import socket, struct
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.connect('$SOCK')
+s.sendall(struct.pack('<I', 0xFFFFFFFF))
+s.close()
+" 2>/dev/null || true
+wait "$SRV_PID" 2>/dev/null || true
+echo "=== Colab Run #105-GPU COMPLETE ==="
