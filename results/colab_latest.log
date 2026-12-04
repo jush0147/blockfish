@@ -1,13 +1,16 @@
 ================================================================
- Colab Run #103-GPU (STEP 3A: 44B CROSS-WORLD DEDUP + B=20 K=40 PAIRED A/B!)
-   Run #102 baseline (12 games, 30001..=30012, --fast fp16 + LUT BC4Pre):
-     - mean=183.92 (0/12 topout) | Wall=596.3s (49.7s/game = 72.4 games/hr, 1.88x)
-   Wave 1: 100% lossless cross-world 44B dedup @ B=28 K=56 (30001..=30012)
-   Wave 2 (L4): Paired width test B=20 K=40 + 44B dedup (30001..=30012 -> target 110+ games/hr!)
+ Colab Run #104-GPU (STEP 3B: DISTILL CHAMPION C=48 B=4 -> FAST C=32 B=3 STUDENT!)
+   Run #103 locked 1.94x lossless throughput (74.7 games/hr, 12/12 bit-identical 183.92),
+   with GPU Model forward still 67% of wall (387s / 578s @ 227k boards/s).
+   Now distilling Champion (210k params) -> C=32 B=3 (~70k params, ~3x fewer FLOPs):
+     - Dense ALL-move supervision (10.24M boards: KL + 2.0 * SmoothL1(beta=0.25))
+     - Preserves FULL H=8 W=16 B=28 K=56 search with zero width reduction!
+     - Auto-pushes best checkpoint -> models/champ_distill_c32b3_u.pt
+     - Followed by compiled GPU inference micro-benchmark (bench_gpu_infer.py)
    (test20 40001..=40020 STRICTLY SEALED)
-   GPU: NVIDIA L4 | FastGPU: 1 | Cores: 12 | RAM: 52Gi
+   GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
 ================================================================
---- [0/2] Building bench_legal ---
+--- [0/3] Building export_polaris_bfds ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -17,7 +20,6 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -105,116 +107,79 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: unused variable: `e`
-    --> blockfish-engine/examples/bench_legal.rs:1581:34
-     |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-help: string interpolation only works in `format!` invocations
-     |
-1581 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
-     |                                            ++++++++                       +
-help: if this is intentional, prefix it with an underscore
-     |
-1581 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
-     |                                  +
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+warning: field `lines_remaining_before` is never read
+  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
+   |
+18 | struct Placement {
+   |        --------- field in this struct
+...
+26 |     lines_remaining_before: u16,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: panic message contains unused formatting placeholders
-    --> blockfish-engine/examples/bench_legal.rs:1581:50
-     |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                                  ^^^^^^^^^^^  ^^^
-     |
-     = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
-     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
-     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
-help: add the missing arguments
-     |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 12.80s
---- [1/2] Wave 1: Lossless 44B Dedup @ B=28 K=56 (30001..=30012) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02200
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30009] pcs=175 nds=59 0ds=75 (cov=26 O=17 nar=11 wide=17 end= 4) cov_nxt=18.0% | 476.7s
-  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=11 wide=19 end= 3) cov_nxt=14.0% | 501.9s
-  [seed 30007] pcs=187 nds=64 0ds=87 (cov=20 O=20 nar=11 wide=34 end= 2) cov_nxt= 8.0% | 511.0s
-  [seed 30008] pcs=178 nds=60 0ds=78 (cov=26 O=16 nar= 5 wide=28 end= 3) cov_nxt=15.0% | 515.4s
-  [seed 30002] pcs=184 nds=63 0ds=84 (cov=26 O=14 nar=15 wide=24 end= 5) cov_nxt=18.0% | 517.5s
-  [seed 30004] pcs=188 nds=64 0ds=88 (cov=32 O=16 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 518.8s
-  [seed 30003] pcs=180 nds=61 0ds=80 (cov=28 O=13 nar= 7 wide=29 end= 3) cov_nxt=15.0% | 526.4s
-  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 535.5s
-  [seed 30012] pcs=178 nds=60 0ds=78 (cov=25 O=18 nar= 6 wide=25 end= 4) cov_nxt=13.0% | 536.4s
-  [seed 30011] pcs=191 nds=65 0ds=91 (cov=37 O=17 nar= 8 wide=27 end= 2) cov_nxt=20.0% | 545.1s
-  [seed 30006] pcs=187 nds=64 0ds=87 (cov=31 O=17 nar= 7 wide=29 end= 3) cov_nxt=18.0% | 559.2s
-  [seed 30001] pcs=191 nds=66 0ds=91 (cov=30 O=21 nar= 8 wide=27 end= 5) cov_nxt=18.0% | 578.0s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=183.92 min=175 max=191 <=166: 0 top= 0 | nds=62.58 0ds=83.92 (cov=28.3 O=17.2 nar=9.0 wide=25.7 g0=0.0 end=3.8) cov_nxt=15.8% avg_c=12.3 | 578.0s
-=== RUST BEAM PROFILE [fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80] (thread-sum across all workers) ===
-  Total lockstep time : 5214.03s | moves=2032 | pgen_calls=45042448 | pre_evals=2057570480 | ipc_calls=16256 | resnet_boards=87801223 (avg_batch=5401.2)
-  1. FastPlaceGen (pgen):  546.32s ( 10.5%)
-  2. Expand+Spawn+BC4Pre: 2572.18s ( 49.3%)
-  3. Sort + Dedup       :  164.37s (  3.2%)
-  4. Pack ResNet recs   :   19.42s (  0.4%)
-  5. IPC + GPU wait     : 1368.45s ( 26.2%)
-  6. Stage2 BC4 + Blend :  535.63s ( 10.3%)
-  7. Root/Init/Other    :    7.66s (  0.1%)
-  Cross-world 44B dup : overall=12.3% (87801223/100060080 unique) | per-ply dup: p1=31.0% p2=17.5% p3=10.8% p4=8.7% p5=8.4% p6=8.5% p7=8.5% p8=8.5%
-resnet_eval_server SHUTDOWN | batches=9027 boards=87,801,223 (151,740 boards/s)
-=== PYTHON GPU SERVER PROFILE ===
-  Wall=578.63s | WorkerActive=422.60s (73.1%) | WorkerIdle=155.13s (26.9%)
-  Batches=9027 (avg_coalesce=1.80 reqs/batch) | batch_size: min=197 p50=8113 mean=9726.5 max=26031
-  Active throughput: 207,767 boards/s (fwd-only: 226,867 boards/s)
-  1. Coalesce + concat    :    2.10s (  0.5% of active |   0.4% of wall)
-  2. Copy + H2D transfer  :    5.03s (  1.2% of active |   0.9% of wall)
-  3. GPUUnpacker          :   26.19s (  6.2% of active |   4.5% of wall)
-  4. Model forward        :  387.02s ( 91.6% of active |  67.0% of wall)
-  5. D2H + tobytes        :    2.26s (  0.5% of active |   0.4% of wall)
---- [2/2] Wave 2: Paired Width Test B=20 K=40 + 44B Dedup (30001..=30012) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01996
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30007] pcs=188 nds=64 0ds=88 (cov=25 O=20 nar= 7 wide=32 end= 4) cov_nxt=17.0% | 375.7s
-  [seed 30009] pcs=184 nds=63 0ds=84 (cov=26 O=21 nar=11 wide=24 end= 2) cov_nxt=13.0% | 390.0s
-  [seed 30008] pcs=180 nds=61 0ds=80 (cov=22 O=17 nar=12 wide=24 end= 5) cov_nxt=14.0% | 397.8s
-  [seed 30001] pcs=182 nds=62 0ds=82 (cov=27 O=21 nar= 7 wide=25 end= 2) cov_nxt=16.0% | 398.4s
-  [seed 30002] pcs=175 nds=59 0ds=75 (cov=15 O=17 nar= 6 wide=32 end= 5) cov_nxt=10.0% | 401.7s
-  [seed 30005] pcs=189 nds=65 0ds=89 (cov=34 O=16 nar=12 wide=22 end= 5) cov_nxt=18.0% | 406.8s
-  [seed 30003] pcs=184 nds=62 0ds=84 (cov=23 O=14 nar= 9 wide=32 end= 6) cov_nxt=16.0% | 414.6s
-  [seed 30012] pcs=186 nds=63 0ds=86 (cov=34 O=16 nar= 4 wide=27 end= 5) cov_nxt=17.0% | 427.2s
-  [seed 30011] pcs=185 nds=63 0ds=85 (cov=38 O=12 nar= 8 wide=24 end= 3) cov_nxt=20.0% | 431.1s
-  [seed 30004] pcs=194 nds=66 0ds=94 (cov=30 O=17 nar=12 wide=30 end= 5) cov_nxt=13.0% | 432.3s
-  [seed 30006] pcs=192 nds=65 0ds=92 (cov=28 O=16 nar=11 wide=34 end= 3) cov_nxt=17.0% | 433.5s
-  [seed 30010] pcs=192 nds=65 0ds=92 (cov=39 O=18 nar= 7 wide=23 end= 5) cov_nxt=21.0% | 451.8s
-fullmlp_2stage_w16_h8_b20_k40_c25_resnet_a80 n=12 mean=185.92 min=175 max=194 <=166: 0 top= 0 | nds=63.17 0ds=85.92 (cov=28.4 O=17.1 nar=8.8 wide=27.4 g0=0.0 end=4.2) cov_nxt=16.0% avg_c=12.1 | 451.8s
-=== RUST BEAM PROFILE [fullmlp_2stage_w16_h8_b20_k40_c25_resnet_a80] (thread-sum across all workers) ===
-  Total lockstep time : 3829.72s | moves=2047 | pgen_calls=32090080 | pre_evals=1462863073 | ipc_calls=16376 | resnet_boards=63067484 (avg_batch=3851.2)
-  1. FastPlaceGen (pgen):  380.58s (  9.9%)
-  2. Expand+Spawn+BC4Pre: 1793.07s ( 46.8%)
-  3. Sort + Dedup       :  111.35s (  2.9%)
-  4. Pack ResNet recs   :   14.37s (  0.4%)
-  5. IPC + GPU wait     : 1151.06s ( 30.1%)
-  6. Stage2 BC4 + Blend :  373.56s (  9.8%)
-  7. Root/Init/Other    :    5.73s (  0.1%)
-  Cross-world 44B dup : overall=12.6% (63067484/72140304 unique) | per-ply dup: p1=31.8% p2=17.4% p3=10.5% p4=8.6% p5=8.4% p6=8.5% p7=8.5% p8=8.5%
-resnet_eval_server SHUTDOWN | batches=8173 boards=63,067,484 (139,371 boards/s)
-=== PYTHON GPU SERVER PROFILE ===
-  Wall=452.51s | WorkerActive=323.06s (71.5%) | WorkerIdle=128.60s (28.5%)
-  Batches=8173 (avg_coalesce=2.00 reqs/batch) | batch_size: min=69 p50=6574 mean=7716.6 max=22570
-  Active throughput: 195,219 boards/s (fwd-only: 214,252 boards/s)
-  1. Coalesce + concat    :    1.95s (  0.6% of active |   0.4% of wall)
-  2. Copy + H2D transfer  :    4.23s (  1.3% of active |   0.9% of wall)
-  3. GPUUnpacker          :   20.73s (  6.4% of active |   4.6% of wall)
-  4. Model forward        :  294.36s ( 91.1% of active |  65.2% of wall)
-  5. D2H + tobytes        :    1.79s (  0.6% of active |   0.4% of wall)
-=== Colab Run #103-GPU COMPLETE ===
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2.85s
+--- [1/3] Exporting distillation dataset -> /tmp/distill_dagger1.bfds ---
+Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + [scripts/polaris771_safe_hto_compact.json(771g x1 -> 127196d), scripts/m5005_233_safe_hto_compact.json(233g x2 -> 77136d), scripts/champ22_safe_hto_compact.json(22g x4 -> 15272d)]): 221746 decisions (train=219604, val=2142) -> /tmp/distill_dagger1.bfds (453.3 MB) in 3.0s
+--- [2/3] Distilling Champion C=48 B=4 -> models/champ_distill_c32b3_u.pt (C=32 B=3, 6 epochs, auto-push) ---
+Device: cuda | amp_dtype=torch.float16
+Teacher: C=48 B=4 (210,065 params, val_ce=0.8103) -> Student: C=32 B=3 (74,801 params, 2.81x smaller)
+Loading /tmp/distill_dagger1.bfds (BFDS0001, rp_scale=1.0): 1039 games, 221746 decisions (453.3 MB raw)...
+Loaded 10,242,911 moves in 1.06s (train_decs=219,604, val_decs=2,142)
+  [ep 1 | batch 250/1716 | 41.0s | tr_kl=0.3688 tr_vmae=1.3934]
+  [ep 1 | batch 500/1716 | 81.2s | tr_kl=0.2512 tr_vmae=0.9961]
+  [ep 1 | batch 750/1716 | 121.8s | tr_kl=0.2031 tr_vmae=0.8545]
+  [ep 1 | batch 1000/1716 | 162.8s | tr_kl=0.1725 tr_vmae=0.7700]
+  [ep 1 | batch 1250/1716 | 203.7s | tr_kl=0.1505 tr_vmae=0.7218]
+  [ep 1 | batch 1500/1716 | 244.7s | tr_kl=0.1364 tr_vmae=0.6869]
+ep  1/6 | lr=0.00280 | tr_kl=0.1267 tr_vmae=0.6614 | val_ce=0.8592 t_kl=0.0609 t_vmae=0.3736 t_top1=90.85% t_top3=64.05% | 281.4s *BEST*
+[rescue/independent-validation-20261116 b1d7b105] ckpt(distill): champ_distill_c32b3_u.pt ep=1 t_kl=0.0609 vmae=0.374 t_top1=90.8% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/champ_distill_c32b3_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   8fa9e630..b1d7b105  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=1)
+ep  2/6 | lr=0.00225 | tr_kl=0.0420 tr_vmae=0.3986 | val_ce=0.8219 t_kl=0.0312 t_vmae=0.2388 t_top1=93.51% t_top3=73.67% | 280.8s *BEST*
+[rescue/independent-validation-20261116 95acd3b5] ckpt(distill): champ_distill_c32b3_u.pt ep=2 t_kl=0.0312 vmae=0.239 t_top1=93.5% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   35d948fc..95acd3b5  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=2)
+ep  3/6 | lr=0.00151 | tr_kl=0.0298 tr_vmae=0.3170 | val_ce=0.8245 t_kl=0.0261 t_vmae=0.3082 t_top1=93.84% t_top3=75.26% | 281.1s
+ep  4/6 | lr=0.00076 | tr_kl=0.0236 tr_vmae=0.2737 | val_ce=0.8166 t_kl=0.0213 t_vmae=0.2060 t_top1=93.88% t_top3=78.34% | 280.4s *BEST*
+[rescue/independent-validation-20261116 8c4e222b] ckpt(distill): champ_distill_c32b3_u.pt ep=4 t_kl=0.0213 vmae=0.206 t_top1=93.9% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   fa0b20b4..8c4e222b  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=4)
+ep  5/6 | lr=0.00021 | tr_kl=0.0183 tr_vmae=0.2027 | val_ce=0.8146 t_kl=0.0171 t_vmae=0.2854 t_top1=95.33% t_top3=80.44% | 281.2s
+ep  6/6 | lr=0.00001 | tr_kl=0.0161 tr_vmae=0.1612 | val_ce=0.8129 t_kl=0.0160 t_vmae=0.1625 t_top1=95.56% t_top3=81.00% | 281.4s *BEST*
+[rescue/independent-validation-20261116 6e192b5e] ckpt(distill): champ_distill_c32b3_u.pt ep=6 t_kl=0.0160 vmae=0.163 t_top1=95.6% [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   d6ce2e11..6e192b5e  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=6)
+DONE! Best distill score=0.3410 saved to models/champ_distill_c32b3_u.pt
+-rw-r--r-- 1 root root 319K Dec  4 18:37 models/champ_distill_c32b3_u.pt
+--- [3/3] Compiled GPU Inference Micro-Benchmark for models/champ_distill_c32b3_u.pt ---
+Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + []): 2142 decisions (train=0, val=2142) -> /tmp/polaris_val13.bfds (4.3 MB) in 0.0s
+Loading /tmp/polaris_val13.bfds (BFDS0001, rp_scale=1.0): 13 games, 2142 decisions (4.3 MB raw)...
+Loaded 97,832 moves in 0.01s (train_decs=0, val_decs=2,142)
+=== GPU Inference Micro-Benchmark (device=cuda, val_decs=2142, ckpt=models/champ_distill_c32b3_u.pt) ===
+  fp32_eager               | B=8192:134,908/s | max|dV|=0.00220 mean|dV|=0.00003 | top1=100.00% top3=100.00%
+  bf16_eager               | B=8192:225,005/s | max|dV|=0.12691 mean|dV|=0.01933 | top1= 99.44% top3= 95.56%
+  bf16_fold_nhwc           | B=8192:312,152/s | max|dV|=0.11708 mean|dV|=0.01853 | top1= 99.30% top3= 95.85%
+W1204 18:38:01.987000 141158 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+  bf16_fold_nhwc_compile   | B=8192:650,625/s | max|dV|=0.12289 mean|dV|=0.01726 | top1= 99.53% top3= 95.66%
+  bf16_fold_nhwc_maxauto   | B=8192:664,021/s | max|dV|=0.12289 mean|dV|=0.01726 | top1= 99.53% top3= 95.66%
+  fp16_eager               | B=8192:227,836/s | max|dV|=0.02094 mean|dV|=0.00275 | top1= 99.95% top3= 99.49%
+  fp16_fold_nhwc           | B=8192:311,855/s | max|dV|=0.02094 mean|dV|=0.00246 | top1= 99.91% top3= 99.63%
+  fp16_fold_nhwc_compile   | B=8192:635,399/s | max|dV|=0.01472 mean|dV|=0.00226 | top1= 99.91% top3= 99.58%
+  fp16_fold_nhwc_maxauto   | B=8192:657,541/s | max|dV|=0.01472 mean|dV|=0.00226 | top1= 99.91% top3= 99.58%
+=== Colab Run #104-GPU COMPLETE ===

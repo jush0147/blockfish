@@ -1,17 +1,1 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:37:51Z cores=12
---- tail /tmp/colab_run.log ---
-ep  5/6 | lr=0.00021 | tr_kl=0.0183 tr_vmae=0.2027 | val_ce=0.8146 t_kl=0.0171 t_vmae=0.2854 t_top1=95.33% t_top3=80.44% | 281.2s
-ep  6/6 | lr=0.00001 | tr_kl=0.0161 tr_vmae=0.1612 | val_ce=0.8129 t_kl=0.0160 t_vmae=0.1625 t_top1=95.56% t_top3=81.00% | 281.4s *BEST*
-[rescue/independent-validation-20261116 6e192b5e] ckpt(distill): champ_distill_c32b3_u.pt ep=6 t_kl=0.0160 vmae=0.163 t_top1=95.6% [skip ci]
- 1 file changed, 0 insertions(+), 0 deletions(-)
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   d6ce2e11..6e192b5e  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-  [AUTO_PUSH_OK] models/champ_distill_c32b3_u.pt (ep=6)
-DONE! Best distill score=0.3410 saved to models/champ_distill_c32b3_u.pt
--rw-r--r-- 1 root root 319K Dec  4 18:37 models/champ_distill_c32b3_u.pt
---- [3/3] Compiled GPU Inference Micro-Benchmark for models/champ_distill_c32b3_u.pt ---
-Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + []): 2142 decisions (train=0, val=2142) -> /tmp/polaris_val13.bfds (4.3 MB) in 0.0s
-Loading /tmp/polaris_val13.bfds (BFDS0001, rp_scale=1.0): 13 games, 2142 decisions (4.3 MB raw)...
-Loaded 97,832 moves in 0.01s (train_decs=0, val_decs=2,142)
-=== GPU Inference Micro-Benchmark (device=cuda, val_decs=2142, ckpt=models/champ_distill_c32b3_u.pt) ===
+DONE commit=75b41ce7 exit=0 finished=2026-12-04T18:39:00Z
