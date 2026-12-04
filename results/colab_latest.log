@@ -1,15 +1,14 @@
 ================================================================
- Colab Run #86-GPU (8-PLY BEAM.RS PAIRED A/B: POLARIS-784-PURE C=64 B=5!)
-   Model: models/polaris784_pure_c64b5_u.pt (Ep 6: val_ce=0.7255, top1=76.24%, top3=95.00%)
-          100% PURE 784 Polaris (zero BC-4 m5005 dilution), C=64 B=5, vw=0.05
-   Locked search: fullmlp_2stage_w16_resnet (H=8, W=16, B=28, k=56, BC-4 pre, a=80%, cvar=+25)
-   Paired baselines:
-     101..=105    (n=5): Champion 180.80 [175, 182, 182, 183, 182] | Polaris784-C48 183.00
-     30001..=30005(n=5): Champion 184.60 [183, 184, 180, 188, 188] | Polaris784-C48 184.40
+ Colab Run #87-GPU (TRAIN: POLARIS-771 SAFE-HTO C=48 B=4 SINGLE-VAR A/B!)
+   Exact single-variable A/B vs Run #81 Polaris784 C=48 B=4 (val_ce=0.7194, 10-seed=183.70):
+     Dataset: bfds_hto = 771 Pure-CPU Safe-HTO Polaris (177.26 -> 176.13, min=160)
+                       + 233 m5005 + EXACT untouched 2,142 Polaris-only val!
+     Arch/Recipe: IDENTICAL to Run #81 (C=48 B=4, warm-start Champion, ep=4, bs=128, lr=1.2e-3)
+     Crash-proof: --git-push-best pushes every *BEST* epoch immediately to GitHub!
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
 ================================================================
---- [0/2] Building bench_legal ---
+--- [0/3] Building export_polaris_bfds ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -19,58 +18,6 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
-    Updating crates.io index
- Downloading crates ...
-  Downloaded rand_core v0.5.1
-  Downloaded cfg-if v0.1.10
-  Downloaded getrandom v0.1.15
-  Downloaded itoa v0.4.6
-  Downloaded autocfg v1.0.1
-  Downloaded quote v1.0.7
-  Downloaded red_union_find v0.2.5
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded serde_derive v1.0.118
-  Downloaded proc-macro2 v1.0.24
-  Downloaded serde_json v1.0.60
-  Downloaded rand_chacha v0.2.2
-  Downloaded ryu v1.0.5
-  Downloaded log v0.4.11
-  Downloaded thiserror v1.0.22
-  Downloaded num-traits v0.2.14
-  Downloaded num-integer v0.1.44
-  Downloaded libc v0.2.119
-  Downloaded serde v1.0.118
-  Downloaded unicode-xid v0.2.1
-  Downloaded rand v0.7.3
-  Downloaded syn v1.0.48
-  Downloaded thiserror-impl v1.0.22
-  Downloaded rand_pcg v0.2.1
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
-   Compiling syn v1.0.48
-   Compiling cfg-if v0.1.10
-   Compiling getrandom v0.1.15
-   Compiling autocfg v1.0.1
-   Compiling serde_derive v1.0.118
-   Compiling serde v1.0.118
-   Compiling ryu v1.0.5
-   Compiling ppv-lite86 v0.2.10
-   Compiling serde_json v1.0.60
-   Compiling log v0.4.11
-   Compiling itoa v0.4.6
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -158,60 +105,69 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: unused variable: `e`
-    --> blockfish-engine/examples/bench_legal.rs:1579:34
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
-     |
-     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-help: string interpolation only works in `format!` invocations
-     |
-1579 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
-     |                                            ++++++++                       +
-help: if this is intentional, prefix it with an underscore
-     |
-1579 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
-     |                                  +
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+warning: field `lines_remaining_before` is never read
+  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
+   |
+18 | struct Placement {
+   |        --------- field in this struct
+...
+26 |     lines_remaining_before: u16,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: panic message contains unused formatting placeholders
-    --> blockfish-engine/examples/bench_legal.rs:1579:50
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
-     |                                                  ^^^^^^^^^^^  ^^^
-     |
-     = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
-     = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/panic-macro-consistency.html>
-     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
-help: add the missing arguments
-     |
-1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.83s
--rw-r--r-- 1 root root 1.8M Dec  4 04:42 models/polaris784_pure_c64b5_u.pt
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7255]
---- [1/2] Polaris784-PURE C=64 B=5 in 8-ply beam.rs on 101..=105 (n=5) vs Champion 180.80 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=179 nds=61 0ds=79 (cov=31 O=16 nar= 7 wide=20 end= 5) cov_nxt=20.0% | 661.3s
-  [seed 104] pcs=184 nds=63 0ds=84 (cov=21 O=19 nar= 8 wide=31 end= 5) cov_nxt=13.0% | 665.4s
-  [seed 102] pcs=188 nds=63 0ds=88 (cov=28 O=20 nar=11 wide=26 end= 3) cov_nxt=14.0% | 711.3s
-  [seed 103] pcs=186 nds=63 0ds=86 (cov=36 O=17 nar= 7 wide=22 end= 4) cov_nxt=19.0% | 726.1s
-  [seed 105] pcs=194 nds=67 0ds=94 (cov=26 O=20 nar= 4 wide=40 end= 4) cov_nxt=17.0% | 757.0s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=186.20 min=179 max=194 <=166: 0 top= 0 | nds=63.40 0ds=86.20 (cov=28.4 O=18.4 nar=7.4 wide=27.8 g0=0.0 end=4.2) cov_nxt=16.6% avg_c=12.4 | 757.0s
-  seeds: [101:179, 102:188, 103:186, 104:184, 105:194]
---- [2/2] Fast GPU (NVIDIA L4) detected -> also running 30001..=30005 (n=5) vs Champion 184.60 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 30004] pcs=181 nds=62 0ds=81 (cov=37 O=17 nar= 2 wide=20 end= 5) cov_nxt=22.0% | 643.1s
-  [seed 30003] pcs=183 nds=61 0ds=83 (cov=23 O=19 nar=11 wide=28 end= 2) cov_nxt=13.0% | 652.8s
-  [seed 30001] pcs=188 nds=64 0ds=88 (cov=28 O=19 nar=13 wide=25 end= 3) cov_nxt=14.0% | 682.3s
-  [seed 30005] pcs=179 nds=60 0ds=79 (cov=30 O=17 nar= 7 wide=21 end= 4) cov_nxt=14.0% | 682.4s
-  [seed 30002] pcs=196 nds=68 0ds=96 (cov=33 O=19 nar= 8 wide=30 end= 6) cov_nxt=20.0% | 730.4s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=185.40 min=179 max=196 <=166: 0 top= 0 | nds=63.00 0ds=85.40 (cov=30.2 O=18.2 nar=8.2 wide=24.8 g0=0.0 end=4.0) cov_nxt=16.6% avg_c=12.2 | 730.4s
-  seeds: [30001:188, 30002:196, 30003:183, 30004:181, 30005:179]
-=== Colab Run #86-GPU COMPLETE ===
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 2.68s
+--- [1/3] Exporting bfds_hto (untouched 13 val + 771 Safe-HTO Polaris + 233 m5005) ---
+Exported BFDS0001 (hto val_only=13 + hto_train=771 x1 + m5005=233): 168293 decisions (train=166151, val=2142) -> /tmp/polaris771_hto_m5005_bfds.bin (342.8 MB) in 2.3s
+-rw-r--r-- 1 root root 327M Dec  4 05:16 /tmp/polaris771_hto_m5005_bfds.bin
+--- [2/3] Training Polaris771-SafeHTO C=48 B=4 (exact Run #81 recipe, ep=4, bs=128, auto-push) ---
+Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
+GPU: NVIDIA L4
+Loading /tmp/polaris771_hto_m5005_bfds.bin: 1017 games, 168293 decisions (342.8 MB raw)...
+Loaded 7,746,145 moves in 0.82s (train_decs=166,151, val_decs=2,142)
+Warm-started model weights from models/polaris195_m5005_resnet_c48b4_u.pt (prev val_ce=0.8103)
+BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
+  [ep 1 | batch 150/1299 | 30.5s | tr_ce=0.8374]
+  [ep 1 | batch 300/1299 | 60.3s | tr_ce=0.8401]
+  [ep 1 | batch 450/1299 | 90.3s | tr_ce=0.8373]
+  [ep 1 | batch 600/1299 | 120.4s | tr_ce=0.8341]
+  [ep 1 | batch 750/1299 | 150.6s | tr_ce=0.8327]
+  [ep 1 | batch 900/1299 | 180.8s | tr_ce=0.8300]
+  [ep 1 | batch 1050/1299 | 211.0s | tr_ce=0.8284]
+  [ep 1 | batch 1200/1299 | 241.4s | tr_ce=0.8252]
+ep  1/4 | lr=0.00103 | tr_ce=0.8242 tr_top1=73.52% tr_vmae=2.81 | val_ce=0.7659 val_top1=75.68% val_top3=94.77% val_vmae=2.35 | 262.5s *BEST*
+[rescue/independent-validation-20261116 79dd35a7] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=1 val_ce=0.7659 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris771_hto_m5005_c48b4_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   6385928f..79dd35a7  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=1, val_ce=0.7659)
+ep  2/4 | lr=0.00061 | tr_ce=0.7834 tr_top1=74.68% tr_vmae=2.79 | val_ce=0.7424 val_top1=75.44% val_top3=94.77% val_vmae=2.33 | 263.8s *BEST*
+[rescue/independent-validation-20261116 d5834537] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=2 val_ce=0.7424 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   72b3c9aa..d5834537  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=2, val_ce=0.7424)
+ep  3/4 | lr=0.00020 | tr_ce=0.7445 tr_top1=75.66% tr_vmae=2.78 | val_ce=0.7249 val_top1=76.47% val_top3=94.77% val_vmae=2.34 | 263.9s *BEST*
+[rescue/independent-validation-20261116 342feced] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=3 val_ce=0.7249 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   a306fc71..342feced  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=3, val_ce=0.7249)
+ep  4/4 | lr=0.00002 | tr_ce=0.7046 tr_top1=76.81% tr_vmae=2.77 | val_ce=0.7156 val_top1=76.94% val_top3=94.82% val_vmae=2.34 | 263.9s *BEST*
+[rescue/independent-validation-20261116 c3cfe77d] ckpt(auto): polaris771_hto_m5005_c48b4_u.pt ep=4 val_ce=0.7156 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   43dcaa6c..c3cfe77d  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_m5005_c48b4_u.pt (ep=4, val_ce=0.7156)
+DONE! Best val_ce=0.7156 saved to models/polaris771_hto_m5005_c48b4_u.pt
+-rw-r--r-- 1 root root 855K Dec  4 05:34 models/polaris771_hto_m5005_c48b4_u.pt
+--- [3/3] Final git sync check for models/polaris771_hto_m5005_c48b4_u.pt ---
+GIT_ALREADY_PUSHED: models/polaris771_hto_m5005_c48b4_u.pt
+=== Colab Run #87-GPU COMPLETE ===
