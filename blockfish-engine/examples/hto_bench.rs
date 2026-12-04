@@ -69,7 +69,7 @@ fn spawn_exact_holes(
         } else {
             0
         };
-        b.data[num - 1 - k] = 0x3FF & !(1u16 << hole);
+        b.data[num - 1 - k] = 0xFFFFu16 & !(1u16 << hole);
     }
     b.rows = (old_rows + num) as u8;
     b.garbage_rows = (g + num) as u8;
@@ -119,7 +119,7 @@ fn replay_states(
     let q: Vec<u8> = g.pieces.bytes().map(parse_piece_char).collect();
     let mut b = FastBoard::empty();
     for (r, &h) in g.init_holes.iter().enumerate() {
-        b.data[r] = 0x3FF & !(1u16 << h);
+        b.data[r] = 0xFFFFu16 & !(1u16 << h);
     }
     b.rows = g.init_holes.len() as u8;
     b.garbage_rows = g.init_holes.len() as u8;
@@ -202,7 +202,7 @@ fn replay_states(
             for k in 0..n_spawn {
                 let hole = g.spawn_holes.get(spawn_cur).copied().unwrap_or(0) as usize;
                 spawn_cur += 1;
-                b.data[n_spawn - 1 - k] = 0x3FF & !(1u16 << hole);
+                b.data[n_spawn - 1 - k] = 0xFFFFu16 & !(1u16 << hole);
             }
             b.rows = (old_rows + n_spawn).min(31) as u8;
             b.garbage_rows = (b.garbage_rows as usize + n_spawn) as u8;
