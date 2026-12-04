@@ -3,60 +3,53 @@ set -euo pipefail
 
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
+IS_FAST_GPU=0
+if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
+  IS_FAST_GPU=1
+fi
+
 echo "================================================================"
-echo " Colab Run #96-GPU (LOCAL K=10 LOW-VARIANCE VALUE TRAINING: BFDS0002, vw=0.25, temp=0.35!)"
-echo "   Run #95 proved H=10 search is +3.80 WORSE (188.40 vs 184.60) due to PIMC strategy fusion"
-echo "   + 1-ply CE Value over-optimism -> isolating Value Learning as the #1 bottleneck!"
-echo "   New Target (BFDS0002, 0.01-pc centipiece precision, exact afterstate index):"
-echo "     y_10(s'_t) = (t_end - t) + 1.65 * rem_g_after[t_end]  (t_end = first step clearing >=10 more garbage lines)"
-echo "   Hyperparams: C=48 B=4 unified, --val-weight 0.25 --temp 0.35 (T fixed!) --max-neg 0 --seed 42"
-echo "   Dataset: 771 Safe-HTO Polaris (1x) + 233 Safe-HTO m5005 (2x) + 22 Safe-HTO Champ (4x)"
-echo "            (train=219,604, isolated val=2,142; test20 40001..=40020 STRICTLY SEALED)"
-echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo " Colab Run #97-GPU (8-PLY PAIRED A/B: LOCAL K=10 VALUE MODEL — ALL-TIME BEST val_ce=0.7056!)"
+echo "   Checkpoint: models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt"
+echo "     - val_ce=0.7056 (-0.0192 vs Run #90 on same data! -0.0100 vs all-time best!)"
+echo "     - K=10 vmae=1.377, vbias=-0.022, resid_std=1.886 (2.2x cleaner cross-state drift than Champion 4.110!)"
+echo "   Locked 8-ply search: H=8, W=16, B=28, K=56, CVaR=25, alpha=80%, resid_scale=1.00"
+echo "   Paired targets:"
+echo "     - Champion        : 101..=105=180.80 | 30001..=30005=184.60 | 10-seed=182.70 (dev20=184.35)"
+echo "     - Run #90 (full)  : 101..=105=183.60 | 30001..=30005=185.20 | 10-seed=184.40"
+echo "   (test20 40001..=40020 STRICTLY SEALED)"
+echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/3] Building export_polaris_bfds ---"
+echo "--- [0/2] Building bench_legal ---"
 cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example export_polaris_bfds
+  --example bench_legal
 
-BFDS=/tmp/polaris771_hto_dagger1_k10.bfds
-echo "--- [1/3] Exporting BFDS0002 (K=10 local centipiece afterstate targets) -> $BFDS ---"
-./target/release/examples/export_polaris_bfds bfds_hto_dagger_k 10 \
-  scripts/polaris195_compact.json \
-  "$BFDS" \
-  scripts/polaris771_safe_hto_compact.json:1 \
-  scripts/m5005_233_safe_hto_compact.json:2 \
-  scripts/champ22_safe_hto_compact.json:4
+CKPT=models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt
+SOCK=/tmp/beam_resnet.sock
+rm -f "$SOCK"
+python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 --resid-scale 1.00 &
+SRV_PID=$!
+trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
+for _ in $(seq 1 40); do
+  [ -S "$SOCK" ] && break
+  sleep 0.5
+done
 
-OUT_CKPT=models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt
-echo "--- [2/3] Training $OUT_CKPT (K=10, vw=0.25, temp=0.35, ep=4, bs=128, max-neg=0, auto-push) ---"
-python3 scripts/train_resnet.py \
-  --data "$BFDS" \
-  --channels 48 --blocks 4 \
-  --epochs 4 --batch-size 128 --lr 1.2e-3 --wd 1e-4 \
-  --val-weight 0.25 --max-neg 0 \
-  --unified --temp 0.35 --seed 42 \
-  --init-ckpt models/polaris195_m5005_resnet_c48b4_u.pt \
-  --out "$OUT_CKPT" \
-  --git-push-best --push-status
+echo "--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (K=10 vw=0.25) ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+  ./target/release/examples/bench_legal \
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 101
 
-ls -lh "$OUT_CKPT"
+if [ "$IS_FAST_GPU" -eq 1 ]; then
+  echo "--- [2/2] Fast GPU detected: completing full 10-seed A/B on 30001..=30005 ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 5 30001
+else
+  echo "--- [2/2] T4 GPU detected: stopping cleanly after 101..=105 ---"
+fi
 
-echo "--- [3/3] Value Scale & Calibration Diagnostic (on untouched BFDS0001 & BFDS0002 val13) ---"
-VAL_V1=/tmp/polaris_val13_v1.bfds
-VAL_V2=/tmp/polaris_val13_k10.bfds
-./target/release/examples/export_polaris_bfds bfds_hto_dagger scripts/polaris195_compact.json "$VAL_V1"
-./target/release/examples/export_polaris_bfds bfds_hto_dagger_k 10 scripts/polaris195_compact.json "$VAL_V2"
-echo "[Full-game rem_pcs val13]"
-python3 scripts/diag_value_scale.py --data "$VAL_V1" \
-  models/polaris195_m5005_resnet_c48b4_u.pt \
-  models/polaris771_hto_m5005_c48b4_u.pt \
-  models/polaris771_hto_dagger1_c48b4_u.pt \
-  "$OUT_CKPT"
-echo "[Local K=10 afterstate val13]"
-python3 scripts/diag_value_scale.py --data "$VAL_V2" \
-  models/polaris195_m5005_resnet_c48b4_u.pt \
-  models/polaris771_hto_m5005_c48b4_u.pt \
-  "$OUT_CKPT"
-
-echo "=== Colab Run #96-GPU COMPLETE ==="
+kill $SRV_PID 2>/dev/null || true
+wait $SRV_PID 2>/dev/null || true
+echo "=== Colab Run #97-GPU COMPLETE ==="
