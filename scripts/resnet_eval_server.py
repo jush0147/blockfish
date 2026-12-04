@@ -49,6 +49,12 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--sock", default="/tmp/blockfish_resnet.sock")
     ap.add_argument("--max-chunk", type=int, default=8192)
+    ap.add_argument(
+        "--resid-scale",
+        type=float,
+        default=1.0,
+        help="Scale factor applied to residual V(s') - 1.65*rem_g at inference (1.0=unchanged)",
+    )
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -122,7 +128,7 @@ def main():
     srv.settimeout(0.5)
     print(
         f"resnet_eval_server READY on {args.sock} | device={device} ({amp_dtype}) | "
-        f"n_models={len(models)} val_ce={val_ces}",
+        f"n_models={len(models)} val_ce={val_ces} resid_scale={args.resid_scale:.3f}",
         flush=True,
     )
 
@@ -180,6 +186,9 @@ def main():
                                 v_sum = v_sum + v_i.float()
                         logits = l_sum * inv_nm
                         vals = v_sum * inv_nm
+                        if args.resid_scale != 1.0:
+                            anchor = 1.65 * (gvec[:, 55].float() * 100.0)
+                            vals = anchor + args.resid_scale * (vals - anchor)
                     out[s:e, 0] = logits.cpu().numpy()
                     out[s:e, 1] = vals.cpu().numpy()
 
