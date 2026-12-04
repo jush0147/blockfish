@@ -1,8 +1,5 @@
-RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:11:16Z cores=12
+RUNNING commit=75b41ce7 heartbeat=2026-12-04T18:13:18Z cores=12
 --- tail /tmp/colab_run.log ---
-   |     ^^^^^^^^^^^^^^^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
     Finished `release` profile [optimized] target(s) in 2.85s
@@ -15,3 +12,6 @@ Loading /tmp/distill_dagger1.bfds (BFDS0001, rp_scale=1.0): 1039 games, 221746 d
 Loaded 10,242,911 moves in 1.06s (train_decs=219,604, val_decs=2,142)
   [ep 1 | batch 250/1716 | 41.0s | tr_kl=0.3688 tr_vmae=1.3934]
   [ep 1 | batch 500/1716 | 81.2s | tr_kl=0.2512 tr_vmae=0.9961]
+  [ep 1 | batch 750/1716 | 121.8s | tr_kl=0.2031 tr_vmae=0.8545]
+  [ep 1 | batch 1000/1716 | 162.8s | tr_kl=0.1725 tr_vmae=0.7700]
+  [ep 1 | batch 1250/1716 | 203.7s | tr_kl=0.1505 tr_vmae=0.7218]
