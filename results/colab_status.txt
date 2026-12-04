@@ -1,1 +1,1 @@
-DONE commit=e2954236 exit=0 finished=2026-12-04T12:26:22Z
+RUNNING commit=245e4928 started=2026-12-04T13:03:29Z cores=12
