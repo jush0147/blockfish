@@ -1,4 +1,4 @@
-RUNNING commit=e68658de heartbeat=2026-12-04T03:53:17Z cores=8
+RUNNING commit=e68658de heartbeat=2026-12-04T03:55:20Z cores=8
 --- tail /tmp/colab_run.log ---
 ep  1/3 | lr=0.00045 | tr_ce=0.7551 tr_top1=75.49% tr_vmae=2.46 | val_ce=0.7374 val_top1=75.63% val_top3=94.82% val_vmae=2.46 | 472.0s *BEST*
 [rescue/independent-validation-20261116 897f8279] ckpt(auto): polaris784_pure_c64b5_u.pt ep=1 val_ce=0.7374 [skip ci]
