@@ -1,1 +1,17 @@
-RUNNING commit=c47a1551 started=2026-12-04T14:49:22Z cores=12
+RUNNING commit=c47a1551 heartbeat=2026-12-04T14:51:25Z cores=12
+--- tail /tmp/colab_run.log ---
+     = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: add the missing arguments
+     |
+1579 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1579 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.05s
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7056] resid_scale=1.000
+--- [1/2] 8-ply beam.rs paired A/B: 101..=105 (RESNET_ROOT_PROPOSE=6, H=8) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
