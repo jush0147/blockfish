@@ -1,11 +1,5 @@
-RUNNING commit=a6744a8f heartbeat=2026-12-04T16:03:46Z cores=12
+RUNNING commit=a6744a8f heartbeat=2026-12-04T16:05:48Z cores=12
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 12.73s
-Exported BFDS0001 (hto_dagger local_k=0 val_only=13 + []): 2142 decisions (train=0, val=2142) -> /tmp/polaris_val13.bfds (4.3 MB) in 0.0s
---- [1/2] Running GPU Inference Micro-Benchmark + Ranking Agreement Audit ---
-Loading /tmp/polaris_val13.bfds (BFDS0001, rp_scale=1.0): 13 games, 2142 decisions (4.3 MB raw)...
-Loaded 97,832 moves in 0.01s (train_decs=0, val_decs=2,142)
 === GPU Inference Micro-Benchmark (device=cuda, val_decs=2142, ckpt=models/polaris195_m5005_resnet_c48b4_u.pt) ===
   fp32_eager               | B=6144:58,606/s | B=12288:58,784/s | max|dV|=0.00000 mean|dV|=0.00000 | top1=100.00% top3=100.00%
   bf16_eager               | B=6144:111,828/s | B=12288:110,498/s | max|dV|=0.12918 mean|dV|=0.01938 | top1= 98.79% top3= 95.99%
@@ -15,3 +9,9 @@ W1204 16:02:44.139000 97560 torch/_inductor/utils.py:1806] [0/0] Not enough SMs 
   bf16_fold_nhwc_maxauto   | B=6144:277,052/s | B=12288:273,080/s | max|dV|=0.13756 mean|dV|=0.02136 | top1= 98.74% top3= 96.22%
   fp16_eager               | B=6144:110,392/s | B=12288:110,063/s | max|dV|=0.01662 mean|dV|=0.00254 | top1= 99.86% top3= 99.53%
   fp16_fold_nhwc           | B=6144:145,527/s | B=12288:145,606/s | max|dV|=0.01662 mean|dV|=0.00274 | top1= 99.91% top3= 99.49%
+  fp16_fold_nhwc_compile   | B=6144:266,968/s | B=12288:261,606/s | max|dV|=0.01662 mean|dV|=0.00274 | top1= 99.91% top3= 99.49%
+  fp16_fold_nhwc_maxauto   | B=6144:267,616/s | B=12288:259,812/s | max|dV|=0.01662 mean|dV|=0.00274 | top1= 99.91% top3= 99.49%
+--- [2/2] Running Champion --dtype fp16 on 30001..=30005 (PROFILE_BEAM=1 -> 44B dup rate!) ---
+Verified T4 fp16 Tensor Core parity: max|fp16-fp32|=0.01913
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
