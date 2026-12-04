@@ -1,7 +1,5 @@
-RUNNING commit=e68658de heartbeat=2026-12-04T03:39:06Z cores=8
+RUNNING commit=e68658de heartbeat=2026-12-04T03:41:08Z cores=8
 --- tail /tmp/colab_run.log ---
---- [1/3] Exporting bfds_mix4 PURE Polaris784 (m5005=none) ---
-Exported BFDS0001 (mix4 polaris=124+71+589 x1 + m5005=0): 129981 decisions (train=127839, val=2142) -> /tmp/polaris784_pure_bfds.bin (263.0 MB) in 1.7s
 -rw-r--r-- 1 root root 251M Dec  4 03:33 /tmp/polaris784_pure_bfds.bin
 -rw-r--r-- 1 root root 1.8M Dec  4 03:33 models/polaris784_pure_c64b5_u.pt
 --- [2/3] Resuming Polaris784-PURE C=64 B=5 (ep=3, lr=6e-4, bs=128, auto-push) ---
@@ -15,3 +13,5 @@ BlockfishResNet(C=64, B=5, unified=True, temp=0.35) | params=451,537
   [ep 1 | batch 300/999 | 140.8s | tr_ce=0.7672]
   [ep 1 | batch 450/999 | 211.6s | tr_ce=0.7647]
   [ep 1 | batch 600/999 | 282.3s | tr_ce=0.7602]
+  [ep 1 | batch 750/999 | 352.7s | tr_ce=0.7591]
+  [ep 1 | batch 900/999 | 423.2s | tr_ce=0.7567]
