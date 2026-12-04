@@ -147,8 +147,8 @@ fn replay_states(
         let did_hold = mv[0] != 0;
         let color_idx = mv[1];
         let rot = mv[2];
-        let ni = mv[3] as i16;
-        let nj = mv[4] as i16;
+        let ni = mv[3] as i8 as i16;
+        let nj = mv[4] as i8 as i16;
         let n_spawn = mv[5] as usize;
 
         let cur0 = q.get(q_cur).copied();
@@ -293,7 +293,7 @@ fn run_hto_beam(
                 let ev = if use_mlp {
                     sm.evaluate_board_with_bag(&b2, rem2, in_hand, av)
                 } else {
-                    sm.evaluate_linear_board_with_bag(&b2, rem2, in_hand, av)
+                    sm.evaluate_linear_board_with_bag_no_pe(&b2, rem2, in_hand, av)
                 };
                 nodes_eval += 1;
                 next_beam.push(HtoState {
@@ -427,7 +427,7 @@ fn main() {
             let orig_end = states[t_start + win_h];
             let in_h = orig_end.held.or_else(|| q.get(orig_end.q_cur as usize).copied());
             let av = avail_mask_exact(orig_end.held, &q, orig_end.q_cur as usize);
-            let orig_ev = sm.evaluate_linear_board_with_bag(&orig_end.board, orig_end.rem_g, in_h, av);
+            let orig_ev = sm.evaluate_linear_board_with_bag_no_pe(&orig_end.board, orig_end.rem_g, in_h, av);
 
             let tw = Instant::now();
             let (_win_opt, best_rg, best_ev, _evs) =
@@ -443,9 +443,9 @@ fn main() {
             }
         }
 
-        // --- Regime 3A: Full-Game Omniscient Beam W=128 (pure CPU linear BC-4) ---
+        // --- Regime 3A: Full-Game Omniscient Beam W=128 (pure CPU full MLP BC-4) ---
         let t1 = Instant::now();
-        let (w1, _, _, _) = run_hto_beam(states[0], &q, &g.spawn_holes, 200, 128, false, &fst, &sm);
+        let (w1, _, _, _) = run_hto_beam(states[0], &q, &g.spawn_holes, orig_pcs + 5, 128, true, &fst, &sm);
         w128_ms += t1.elapsed().as_secs_f64() * 1000.0;
         if let Some(p) = w1 {
             w128_ok += 1;
@@ -456,9 +456,9 @@ fn main() {
             }
         }
 
-        // --- Regime 3B: Full-Game Omniscient Beam W=512 (pure CPU linear BC-4) ---
+        // --- Regime 3B: Full-Game Omniscient Beam W=512 (pure CPU fast linear BC-4) ---
         let t2 = Instant::now();
-        let (w2, _, _, _) = run_hto_beam(states[0], &q, &g.spawn_holes, 200, 512, false, &fst, &sm);
+        let (w2, _, _, _) = run_hto_beam(states[0], &q, &g.spawn_holes, orig_pcs + 5, 512, false, &fst, &sm);
         w512_ms += t2.elapsed().as_secs_f64() * 1000.0;
         if let Some(p) = w2 {
             w512_ok += 1;
