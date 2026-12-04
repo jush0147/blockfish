@@ -1,13 +1,15 @@
 ================================================================
- Colab Run #89-GPU (ON-POLICY 8-PLY CHAMPION SELF-PLAY FOR SAFE-HTO DAGGER!)
-   Pilot on 16 existing Champion games showed Pure-CPU Safe-HTO improves 56.2% (9/16)
-   by -3.75 pcs/game (186.12 -> 182.38, 100% PIMC + SRS verified) — 3.3x bigger gain than on Polaris!
-   Collecting 6 fresh on-policy 8-ply Champion games (seeds 200017..=200022)
-   -> data/champ_selfplay_b03.json (then Pure-CPU Safe-HTO on local devbox!)
+ Colab Run #90-GPU (ON-POLICY SAFE-HTO DAGGER-1 TRAINING!)
+   Dataset (train=219,604 decs, isolated val=2,142 decs / 13 untouched Polaris games):
+     - Polaris-771 Safe-HTO (1x): 127,196 decs (57.9%) [177.26 -> 176.13]
+     - m5005-233   Safe-HTO (2x):  77,136 decs (35.1%) [177.20 -> 175.25]
+     - Champ-22    Safe-HTO (4x):  15,272 decs ( 7.0%) [186.86 -> 183.77]
+     => Total on-policy beam.rs Safe-HTO share = 42.1% (restoring Champion's ~40% recovery share!)
+   Model: C=48 B=4 unified temp=0.35, warm-start from Champion -> models/polaris771_hto_dagger1_c48b4_u.pt
    (test20 40001..=40020 STRICTLY SEALED)
-   GPU: Tesla T4 | Cores: 8 | RAM: 50Gi
+   GPU: NVIDIA L4 | FastGPU: 1 | Cores: 12 | RAM: 52Gi
 ================================================================
---- [0/2] Building bench_legal ---
+--- [0/3] Building export_polaris_bfds ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -19,47 +21,47 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded rand_core v0.5.1
-  Downloaded num-traits v0.2.14
-  Downloaded autocfg v1.0.1
   Downloaded itoa v0.4.6
-  Downloaded rand_chacha v0.2.2
-  Downloaded thiserror-impl v1.0.22
+  Downloaded getrandom v0.1.15
+  Downloaded serde v1.0.118
+  Downloaded cfg-if v0.1.10
+  Downloaded autocfg v1.0.1
   Downloaded rand_pcg v0.2.1
   Downloaded unicode-xid v0.2.1
-  Downloaded cfg-if v0.1.10
-  Downloaded getrandom v0.1.15
   Downloaded red_union_find v0.2.5
+  Downloaded thiserror-impl v1.0.22
   Downloaded num-integer v0.1.44
-  Downloaded ppv-lite86 v0.2.10
   Downloaded quote v1.0.7
+  Downloaded rand_chacha v0.2.2
+  Downloaded rand_core v0.5.1
   Downloaded thiserror v1.0.22
+  Downloaded ppv-lite86 v0.2.10
   Downloaded log v0.4.11
+  Downloaded num-traits v0.2.14
   Downloaded proc-macro2 v1.0.24
-  Downloaded ryu v1.0.5
   Downloaded serde_derive v1.0.118
-  Downloaded serde v1.0.118
+  Downloaded ryu v1.0.5
   Downloaded rand v0.7.3
   Downloaded serde_json v1.0.60
   Downloaded syn v1.0.48
   Downloaded libc v0.2.119
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
-   Compiling syn v1.0.48
    Compiling libc v0.2.119
+   Compiling syn v1.0.48
    Compiling cfg-if v0.1.10
    Compiling getrandom v0.1.15
    Compiling autocfg v1.0.1
    Compiling serde_derive v1.0.118
    Compiling ryu v1.0.5
    Compiling serde v1.0.118
-   Compiling serde_json v1.0.60
    Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
    Compiling log v0.4.11
    Compiling itoa v0.4.6
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
    Compiling num-traits v0.2.14
    Compiling num-integer v0.1.44
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
    Compiling quote v1.0.7
    Compiling rand_core v0.5.1
    Compiling rand_chacha v0.2.2
@@ -156,6 +158,162 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+warning: field `lines_remaining_before` is never read
+  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
+   |
+18 | struct Placement {
+   |        --------- field in this struct
+...
+26 |     lines_remaining_before: u16,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 20.00s
+--- [1/3] Exporting On-Policy Safe-HTO DAgger-1 BFDS -> /tmp/polaris771_hto_dagger1.bfds ---
+Exported BFDS0001 (hto_dagger val_only=13 + [scripts/polaris771_safe_hto_compact.json(771g x1 -> 127196d), scripts/m5005_233_safe_hto_compact.json(233g x2 -> 77136d), scripts/champ22_safe_hto_compact.json(22g x4 -> 15272d)]): 221746 decisions (train=219604, val=2142) -> /tmp/polaris771_hto_dagger1.bfds (453.3 MB) in 3.0s
+--- [2/3] Training models/polaris771_hto_dagger1_c48b4_u.pt (4 epochs, warm-start from Champion, auto-push best) ---
+Device: cuda | amp_dtype=torch.bfloat16 | order_blind=False
+GPU: NVIDIA L4
+Loading /tmp/polaris771_hto_dagger1.bfds: 1039 games, 221746 decisions (453.3 MB raw)...
+Loaded 10,242,911 moves in 1.05s (train_decs=219,604, val_decs=2,142)
+Warm-started model weights from models/polaris195_m5005_resnet_c48b4_u.pt (prev val_ce=0.8103)
+BlockfishResNet(C=48, B=4, unified=True, temp=0.35) | params=210,065
+  [ep 1 | batch 150/1716 | 33.5s | tr_ce=0.8578]
+  [ep 1 | batch 300/1716 | 64.2s | tr_ce=0.8522]
+  [ep 1 | batch 450/1716 | 94.7s | tr_ce=0.8533]
+  [ep 1 | batch 600/1716 | 125.3s | tr_ce=0.8517]
+  [ep 1 | batch 750/1716 | 155.9s | tr_ce=0.8480]
+  [ep 1 | batch 900/1716 | 186.5s | tr_ce=0.8460]
+  [ep 1 | batch 1050/1716 | 217.0s | tr_ce=0.8417]
+  [ep 1 | batch 1200/1716 | 247.6s | tr_ce=0.8394]
+  [ep 1 | batch 1350/1716 | 278.2s | tr_ce=0.8369]
+  [ep 1 | batch 1500/1716 | 308.7s | tr_ce=0.8349]
+  [ep 1 | batch 1650/1716 | 339.3s | tr_ce=0.8322]
+ep  1/4 | lr=0.00103 | tr_ce=0.8309 tr_top1=73.25% tr_vmae=3.10 | val_ce=0.7710 val_top1=75.72% val_top3=94.86% val_vmae=2.52 | 353.9s *BEST*
+[rescue/independent-validation-20261116 e32dab39] ckpt(auto): polaris771_hto_dagger1_c48b4_u.pt ep=1 val_ce=0.7710 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris771_hto_dagger1_c48b4_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   7838264c..e32dab39  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_dagger1_c48b4_u.pt (ep=1, val_ce=0.7710)
+ep  2/4 | lr=0.00061 | tr_ce=0.7780 tr_top1=74.64% tr_vmae=3.09 | val_ce=0.7467 val_top1=75.82% val_top3=94.44% val_vmae=2.36 | 350.5s *BEST*
+[rescue/independent-validation-20261116 602011a3] ckpt(auto): polaris771_hto_dagger1_c48b4_u.pt ep=2 val_ce=0.7467 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   eecb1e46..602011a3  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_dagger1_c48b4_u.pt (ep=2, val_ce=0.7467)
+ep  3/4 | lr=0.00020 | tr_ce=0.7248 tr_top1=76.09% tr_vmae=3.07 | val_ce=0.7248 val_top1=75.63% val_top3=95.00% val_vmae=2.45 | 350.5s *BEST*
+[rescue/independent-validation-20261116 d47b7185] ckpt(auto): polaris771_hto_dagger1_c48b4_u.pt ep=3 val_ce=0.7248 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   4322cbb6..d47b7185  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+  [AUTO_PUSH_OK] models/polaris771_hto_dagger1_c48b4_u.pt (ep=3, val_ce=0.7248)
+ep  4/4 | lr=0.00002 | tr_ce=0.6678 tr_top1=77.91% tr_vmae=3.06 | val_ce=0.7306 val_top1=75.54% val_top3=95.19% val_vmae=2.40 | 350.5s
+DONE! Best val_ce=0.7248 saved to models/polaris771_hto_dagger1_c48b4_u.pt
+-rw-r--r-- 1 root root 856K Dec  4 07:21 models/polaris771_hto_dagger1_c48b4_u.pt
+--- [3/3] Fast GPU detected: running bonus 5-seed paired 8-ply A/B (101..=105) ---
+warning: unused build dependency `fontconfig`
+  --> blockfish-client/Cargo.toml:29:1
+   |
+29 | fontconfig = "0.2"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `fontconfig`
+warning: `blockfish-client` (manifest) generated 1 warning
+warning: unused imports: `Input` and `place::PlaceFinder`
+ --> blockfish-engine/src/ai/fast.rs:2:5
+  |
+2 |     place::PlaceFinder,
+  |     ^^^^^^^^^^^^^^^^^^
+3 |     shape::{ShapeRef, ShapeTable},
+4 |     BasicMatrix, Color, Input, Orientation,
+  |                         ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
+  --> blockfish-engine/src/matrix.rs:41:15
+   |
+41 |     std::u16::MAX.overflowing_shl(cols.into()).0
+   |               ^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated constant `std::u16::MAX`: replaced by the `MAX` associated constant on this type
+  --> blockfish-engine/src/matrix.rs:46:15
+   |
+46 |     std::u16::MAX
+   |               ^^^
+
+warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
+  --> blockfish-engine/src/place.rs:27:30
+   |
+27 |             idx: std::usize::MAX,
+   |                              ^^^
+
+warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
+   --> blockfish-engine/src/ai/analysis.rs:169:36
+    |
+169 |     let mut global_min = std::i64::MAX;
+    |                                    ^^^
+
+warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
+   --> blockfish-engine/src/ai/b_star.rs:195:67
+    |
+195 |             .min_by_key(|&i| self.lvls[i].peek().map_or(std::i64::MAX, |n| n.f))
+    |                                                                   ^^^
+
+warning: use of deprecated constant `std::i64::MAX`: replaced by the `MAX` associated constant on this type
+   --> blockfish-engine/src/ai/b_star.rs:206:75
+    |
+206 |                 let best = self.move_best.entry(m_id).or_insert(std::i64::MAX);
+    |                                                                           ^^^
+
+warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
+   --> blockfish-engine/src/ai/eval.rs:118:32
+    |
+118 |     let mut idx0 = std::usize::MAX;
+    |                                ^^^
+
+warning: use of deprecated constant `std::usize::MAX`: replaced by the `MAX` associated constant on this type
+   --> blockfish-engine/src/ai/eval.rs:121:31
+    |
+121 |         if idx0 < std::usize::MAX {
+    |                               ^^^
+
+warning: variable does not need to be mutable
+   --> blockfish-engine/src/ai/fast.rs:342:13
+    |
+342 |         let mut shapes_opt: [Option<FastShape>; 7] = [None, None, None, None, None, None, None];
+    |             ----^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+  --> blockfish-engine/src/shape.rs:16:18
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef> {
+   |                  ^^^^^                          ^^^^^^^^ the same lifetime is hidden here
+   |                  |
+   |                  the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
 warning: unused variable: `e`
     --> blockfish-engine/examples/bench_legal.rs:1579:34
      |
@@ -191,28 +349,14 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.47s
--rw-r--r-- 1 root root 856K Dec  4 06:23 models/polaris195_m5005_resnet_c48b4_u.pt
-Verified T4 fp16 Tensor Core parity: max|fp16-fp32|=0.02029
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103]
---- [1/2] Collecting 6 fresh 8-ply Champion games (200017..=200022) -> data/champ_selfplay_b03.json ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
-  [seed 200017] pcs=184 nds=63 0ds=84 (cov=27 O=18 nar= 7 wide=25 end= 7) cov_nxt=11.0% | 857.2s
-  [seed 200018] pcs=186 nds=62 0ds=86 (cov=31 O=16 nar=11 wide=23 end= 5) cov_nxt=18.0% | 873.3s
-  [seed 200021] pcs=187 nds=63 0ds=87 (cov=17 O=18 nar=12 wide=39 end= 1) cov_nxt=12.0% | 882.8s
-  [seed 200019] pcs=190 nds=65 0ds=90 (cov=32 O=19 nar= 7 wide=28 end= 4) cov_nxt=15.0% | 885.9s
-  [seed 200022] pcs=192 nds=66 0ds=92 (cov=31 O=15 nar=12 wide=28 end= 6) cov_nxt=17.0% | 904.9s
-  [seed 200020] pcs=194 nds=67 0ds=94 (cov=26 O=22 nar=10 wide=30 end= 6) cov_nxt=17.0% | 908.0s
-  DUMP_COMPACT_JSON: saved 6 completed games -> data/champ_selfplay_b03.json (18.3 KB)
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 6 mean=188.83 min=184 max=194 <=166: 0 top= 0 | nds=64.33 0ds=88.83 (cov=27.3 O=18.0 nar=9.8 wide=28.8 g0=0.0 end=4.8) cov_nxt=15.0% avg_c=12.8 | 908.0s
-  seeds: [200017:184, 200018:186, 200019:190, 200020:194, 200021:187, 200022:192]
--rw-r--r-- 1 root root 19K Dec  4 06:39 data/champ_selfplay_b03.json
---- [2/2] Persisting data/champ_selfplay_b03.json to git ---
-[rescue/independent-validation-20261116 53e3f27a] data(selfplay): persist 6 fresh 8-ply Champion games (200017..=200022) from Run #89 [skip ci]
- 1 file changed, 1 insertion(+)
- create mode 100644 data/champ_selfplay_b03.json
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   0c4e9aec..53e3f27a  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: data/champ_selfplay_b03.json
-=== Colab Run #89-GPU COMPLETE ===
+    Finished `release` profile [optimized] target(s) in 3.52s
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.bfloat16) | n_models=1 val_ce=[0.7248]
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
+  [seed 101] pcs=176 nds=60 0ds=76 (cov=26 O=17 nar= 7 wide=21 end= 5) cov_nxt=16.0% | 487.1s
+  [seed 104] pcs=188 nds=64 0ds=88 (cov=26 O=19 nar= 9 wide=30 end= 4) cov_nxt=14.0% | 510.4s
+  [seed 103] pcs=177 nds=59 0ds=77 (cov=25 O=19 nar= 8 wide=20 end= 5) cov_nxt=14.0% | 510.9s
+  [seed 105] pcs=193 nds=66 0ds=93 (cov=30 O=17 nar= 8 wide=32 end= 6) cov_nxt=18.0% | 516.0s
+  [seed 102] pcs=184 nds=63 0ds=84 (cov=26 O=20 nar=15 wide=20 end= 3) cov_nxt=16.0% | 547.4s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=183.60 min=176 max=193 <=166: 0 top= 0 | nds=62.40 0ds=83.60 (cov=26.6 O=18.4 nar=9.4 wide=24.6 g0=0.0 end=4.6) cov_nxt=15.6% avg_c=12.3 | 547.4s
+  seeds: [101:176, 102:184, 103:177, 104:188, 105:193]
+=== Colab Run #90-GPU COMPLETE ===
