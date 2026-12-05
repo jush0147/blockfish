@@ -1,6 +1,5 @@
-RUNNING commit=b940a37e heartbeat=2026-12-05T10:34:28Z cores=8
+RUNNING commit=b940a37e heartbeat=2026-12-05T10:36:31Z cores=8
 --- tail /tmp/colab_run.log ---
-   |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 19.37s
@@ -15,3 +14,4 @@ CRN Legal Full-Rollout Audit: 100 sampled decs (from 2783 eligible, rem_g in 15.
   [progress] 320/800 world-tasks done (341.4s elapsed, ETA 512s)
   [progress] 400/800 world-tasks done (451.4s elapsed, ETA 451s)
   [progress] 480/800 world-tasks done (560.7s elapsed, ETA 374s)
+  [progress] 560/800 world-tasks done (661.9s elapsed, ETA 284s)
