@@ -1,4 +1,4 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:23:13Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:25:16Z cores=8
 --- tail /tmp/colab_run.log ---
 
 === Polaris Elite Mid+Late Diagnosis: ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=80% (976.4s) ===
