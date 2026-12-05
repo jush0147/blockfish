@@ -1,17 +1,1 @@
-RUNNING commit=1f9d9a74 heartbeat=2026-12-05T01:13:06Z cores=8
---- tail /tmp/colab_run.log ---
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [1/2] Expanding CVaR=-50 to 30007..=30012 (6 games -> completes 12-seed paired!) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
-  [seed 30009] pcs=183 nds=62 0ds=83 (cov=36 O=16 nar= 8 wide=18 end= 5) cov_nxt=16.0% | 464.4s
-  [seed 30012] pcs=180 nds=61 0ds=80 (cov=27 O=16 nar= 4 wide=27 end= 6) cov_nxt=18.0% | 473.5s
-  [seed 30010] pcs=180 nds=61 0ds=80 (cov=25 O=16 nar= 5 wide=30 end= 4) cov_nxt=17.0% | 482.4s
-  [seed 30008] pcs=191 nds=66 0ds=91 (cov=29 O=17 nar= 6 wide=32 end= 7) cov_nxt=15.0% | 485.2s
-  [seed 30007] pcs=197 nds=67 0ds=97 (cov=37 O=19 nar= 6 wide=32 end= 3) cov_nxt=20.0% | 499.2s
-  [seed 30011] pcs=189 nds=65 0ds=89 (cov=43 O=12 nar= 8 wide=22 end= 4) cov_nxt=22.0% | 500.3s
-fullmlp_2stage_w16_h8_b28_k56_c-50_resnet_a80 n= 6 mean=186.67 min=180 max=197 <=166: 0 top= 0 | nds=63.67 0ds=86.67 (cov=32.8 O=16.0 nar=6.2 wide=26.8 g0=0.0 end=4.8) cov_nxt=18.0% avg_c=11.8 | 500.3s
-  seeds: [30007:197, 30008:191, 30009:183, 30010:180, 30011:189, 30012:180]
---- [2/2] Bracketing CVaR=-100 (100% best-25% pure upside) on 30001..=30006 ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
-  [seed 30002] pcs=195 nds=67 0ds=95 (cov=24 O=20 nar=10 wide=35 end= 6) cov_nxt=14.0% | 464.4s
+DONE commit=1f9d9a74 exit=0 finished=2026-12-05T01:14:19Z
