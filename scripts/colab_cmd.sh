@@ -3,22 +3,22 @@ set -euo pipefail
 
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
-IS_FAST_GPU=0
 if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
-  IS_FAST_GPU=1
+  N_GAMES=24
+else
+  N_GAMES=10
 fi
 
 echo "================================================================"
-echo " Colab Run #107-GPU (EXPAND PROMISING RISK-SEEKING CVaR=-50 TO FULL dev20 + BRACKET CVaR=-100!)"
-echo "   Run #106 (T4, 30001..=30006) showed CVaR=-50 BEAT CVaR=+25 on EVERY metric:"
-echo "     - CVaR=+25: mean=186.33 | <=180: 1/6 (16.7%) | <=184: 2/6 (33.3%) | top=0/6"
-echo "     - CVaR=  0: mean=188.33 | <=180: 0/6 ( 0.0%) | <=184: 0/6 ( 0.0%) | top=0/6"
-echo "     - CVaR=-50: mean=185.67 | <=180: 2/6 (33.3%) | <=184: 4/6 (66.7%) | top=0/6 (30005: 188->180!)"
-echo "   Expanding CVaR=-50:"
-echo "     - L4: 30007..=30020 (14 games -> completes FULL 20/20 dev20!) + CVaR=-100 bracket (30001..=30006)"
-echo "     - T4: 30007..=30012 (6 games -> completes 12-seed paired vs CVaR=+25 183.92) + CVaR=-100 (30001..=30006)"
+echo " Colab Run #108-GPU (COLLECT ON-POLICY BFSV0001 + SELF-PLAY WITH LOSSLESS fp16 --fast!)"
+echo "   Model: Lossless Champion (models/polaris195_m5005_resnet_c48b4_u.pt, --fast --dtype fp16)"
+echo "   Search: LOCKED H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% + 44B dedup + LUT BC4Pre"
+echo "   Collecting ${N_GAMES} fresh on-policy games (seeds 200101..=$((200100+N_GAMES))):"
+echo "     - DUMP_SV_BIN=data/champ_sv_b02.bin (12 counterfactual 8-ply PIMC root values per move)"
+echo "     - DUMP_COMPACT_JSON=data/champ_selfplay_b04.json (full replay-verifiable trajectories)"
+echo "   Next step: CRN legal full-rollout calibration audit (does dV_8ply predict true dC_completion?)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
 echo "--- [0/2] Building bench_legal ---"
@@ -40,22 +40,23 @@ for _ in $(seq 1 240); do
   sleep 0.5
 done
 
-if [ "$IS_FAST_GPU" -eq 1 ]; then
-  echo "--- [1/2] Expanding CVaR=-50 to 30007..=30020 (14 games -> FULL 20/20 dev20!) ---"
-  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-50 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-    ./target/release/examples/bench_legal \
-    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 14 30007 2>&1
-else
-  echo "--- [1/2] Expanding CVaR=-50 to 30007..=30012 (6 games -> completes 12-seed paired!) ---"
-  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-50 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-    ./target/release/examples/bench_legal \
-    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 6 30007 2>&1
-fi
-
-echo "--- [2/2] Bracketing CVaR=-100 (100% best-25% pure upside) on 30001..=30006 ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-100 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+mkdir -p data
+OUT_SV=data/champ_sv_b02.bin
+OUT_JSON=data/champ_selfplay_b04.json
+echo "--- [1/2] Collecting ${N_GAMES} games (200101..=$((200100+N_GAMES))) -> $OUT_SV & $OUT_JSON ---"
+DUMP_SV_BIN="$OUT_SV" DUMP_COMPACT_JSON="$OUT_JSON" \
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
   ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 6 30001 2>&1
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_GAMES" 200101 2>&1
+
+ls -lh "$OUT_SV" "$OUT_JSON"
+
+echo "--- [2/2] Persisting $OUT_SV and $OUT_JSON to git ---"
+git add -f "$OUT_SV" "$OUT_JSON"
+if ! git diff --cached --quiet; then
+  git commit -m "data(sv): persist ${N_GAMES} fp16 --fast Champion BFSV0001 + selfplay games (200101..=$((200100+N_GAMES))) from Run #108 [skip ci]"
+  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_SV $OUT_JSON" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+fi
 
 python3 -c "
 import socket, struct
@@ -65,4 +66,4 @@ s.sendall(struct.pack('<I', 0xFFFFFFFF))
 s.close()
 " 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
-echo "=== Colab Run #107-GPU COMPLETE ==="
+echo "=== Colab Run #108-GPU COMPLETE ==="
