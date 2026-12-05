@@ -1,17 +1,1 @@
-RUNNING commit=fb9ae2e7 heartbeat=2026-12-05T17:30:08Z cores=8
---- tail /tmp/colab_run.log ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-Exception in thread Thread-2 (gpu_worker):
-Traceback (most recent call last):
-  File "/usr/lib/python3.13/threading.py", line 1044, in _bootstrap_inner
-    self.run()
-    ~~~~~~~~^^
-  File "/usr/lib/python3.13/threading.py", line 995, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/content/blockfish/scripts/resnet_eval_server.py", line 311, in gpu_worker
-    l_sum = l_sum + l_i.float()
-            ~~~~~~^~~~~~~~~~~~~
-RuntimeError: Error: accessing tensor output of CUDAGraphs that has been overwritten by a subsequent run. Stack trace: File "/content/blockfish/scripts/train_resnet.py", line 261, in forward
-    logit = -val / self.temp
-            ~~~~~^~~~~~~~~~~. To prevent overwriting, call torch.compiler.cudagraph_mark_step_begin() before each model invocation. If a tensor is a user-visible output that must remain live across generations, manually clone the tensor outside torch.compile(), or set torch._inductor.config.triton.cudagraph_trees_generation_cloning = 'user_visible' to clone all user-visible tensors that persist across generations.
+RUNNING commit=b392ea60 started=2026-12-05T17:35:32Z cores=8
