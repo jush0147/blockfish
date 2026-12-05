@@ -1,4 +1,4 @@
-RUNNING commit=fb9ae2e7 heartbeat=2026-12-05T15:15:23Z cores=8
+RUNNING commit=fb9ae2e7 heartbeat=2026-12-05T15:17:26Z cores=8
 --- tail /tmp/colab_run.log ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
 Exception in thread Thread-2 (gpu_worker):
