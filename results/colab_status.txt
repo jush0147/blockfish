@@ -1,6 +1,5 @@
-RUNNING commit=b940a37e heartbeat=2026-12-05T10:26:15Z cores=8
+RUNNING commit=b940a37e heartbeat=2026-12-05T10:28:18Z cores=8
 --- tail /tmp/colab_run.log ---
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
 help: use `'_` for type paths
    |
@@ -15,3 +14,4 @@ High-leverage CRN sampling: bucket0(both_zds)=40/673, bucket1(ds_tradeoff)=35/99
 Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
 CRN Legal Full-Rollout Audit: 100 sampled decs (from 2783 eligible, rem_g in 15..=80), M=8 CRN worlds, BC-4 p=5 beam W=16 MPR=4 rerank_only=false (high_leverage=true)
   [progress] 80/800 world-tasks done (98.8s elapsed, ETA 889s)
+  [progress] 160/800 world-tasks done (199.0s elapsed, ETA 796s)
