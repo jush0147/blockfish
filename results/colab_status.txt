@@ -1,1 +1,17 @@
-RUNNING commit=b940a37e started=2026-12-05T10:24:13Z cores=8
+RUNNING commit=b940a37e heartbeat=2026-12-05T10:26:15Z cores=8
+--- tail /tmp/colab_run.log ---
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 19.37s
+--- [1/2] Collecting 100 high-leverage CRN counterfactual pairs -> data/champ_cf_b01.bin ---
+Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
+High-leverage CRN sampling: bucket0(both_zds)=40/673, bucket1(ds_tradeoff)=35/997, bucket2(close_r2)=25/1113
+Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
+CRN Legal Full-Rollout Audit: 100 sampled decs (from 2783 eligible, rem_g in 15..=80), M=8 CRN worlds, BC-4 p=5 beam W=16 MPR=4 rerank_only=false (high_leverage=true)
+  [progress] 80/800 world-tasks done (98.8s elapsed, ETA 889s)
