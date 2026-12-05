@@ -1,6 +1,5 @@
-RUNNING commit=f5dc5c2a heartbeat=2026-12-05T06:29:15Z cores=8
+RUNNING commit=f5dc5c2a heartbeat=2026-12-05T06:31:18Z cores=8
 --- tail /tmp/colab_run.log ---
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
 help: use `'_` for type paths
    |
@@ -15,3 +14,4 @@ Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows >
 CRN Legal Full-Rollout Audit: 60 sampled decs (from 2364 eligible, rem_g in 20..=80), M=16 CRN worlds, BC-4 p=5 beam W=24 MPR=6 rerank_only=false
   [progress] 5/60 decisions done (485.9s elapsed)
   [progress] 10/60 decisions done (876.1s elapsed)
+  [progress] 15/60 decisions done (1073.5s elapsed)
