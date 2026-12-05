@@ -1,1 +1,17 @@
-RUNNING commit=a9ab25b1 started=2026-12-05T08:53:47Z cores=12
+RUNNING commit=a9ab25b1 heartbeat=2026-12-05T08:55:49Z cores=12
+--- tail /tmp/colab_run.log ---
+     |
+1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 21.88s
+--- [1/4] Exporting BFDS0001 Polaris/m5005 anchor ---
+Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.4s
+--- [2/4] Fine-tuning Champion with fp16 BFSV0001 Distillation (6 ep, tau_s=0.35, max-neg=0) ---
+Device: cuda | amp_dtype=torch.bfloat16
+Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions (206.2 MB raw)...
+Loaded 4,659,390 moves in 0.51s (train_decs=98,891, val_decs=2,142)
+Loaded BFSV0001 (1 files): kept=3,899 decs (27,704 cands), dropped=275 outliers in 0.07s
+INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8105 val_top1=73.72% val_top3=93.65% val_vmae=2.45
