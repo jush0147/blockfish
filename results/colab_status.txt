@@ -1,1 +1,17 @@
-RUNNING commit=a9e03495 started=2026-12-05T11:51:31Z cores=8
+RUNNING commit=a9e03495 heartbeat=2026-12-05T11:53:33Z cores=8
+--- tail /tmp/colab_run.log ---
+     |
+1586 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1586 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 13.41s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01935
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+--- [1/1] Paired Legal 8-ply PIMC Eval with PIMC_ENDGAME=1 on 30001..=30012 (n=12) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
