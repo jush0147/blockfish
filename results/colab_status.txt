@@ -1,6 +1,5 @@
-RUNNING commit=a9ab25b1 heartbeat=2026-12-05T08:55:49Z cores=12
+RUNNING commit=a9ab25b1 heartbeat=2026-12-05T08:57:51Z cores=12
 --- tail /tmp/colab_run.log ---
-     |
 1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
@@ -15,3 +14,4 @@ Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions
 Loaded 4,659,390 moves in 0.51s (train_decs=98,891, val_decs=2,142)
 Loaded BFSV0001 (1 files): kept=3,899 decs (27,704 cands), dropped=275 outliers in 0.07s
 INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8105 val_top1=73.72% val_top3=93.65% val_vmae=2.45
+ep  1/6 | lr=0.00019 | tr_ce=0.8117 sv_kl=0.5985 sv_mg=0.6889 | val_ce=0.8197 val_top1=72.92% val_top3=93.42% val_vmae=2.33 | 170.1s *BEST*
