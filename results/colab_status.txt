@@ -1,4 +1,4 @@
-RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:45:33Z cores=8
+RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:47:36Z cores=8
 --- tail /tmp/colab_run.log ---
 W1205 00:34:03.571000 2054 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
