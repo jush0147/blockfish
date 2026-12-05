@@ -1,17 +1,17 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:13:00Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:15:03Z cores=8
 --- tail /tmp/colab_run.log ---
-   |
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
-   |                                                         ++++
-
-warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 10.68s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01683
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [1/3] Champion Locked (alpha=80%, K=56) ---
-Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=80%
-  [progress] 60/300 (200.0s)
-  [progress] 120/300 (412.8s)
   [progress] 180/300 (586.9s)
   [progress] 240/300 (789.8s)
+  [progress] 300/300 (976.4s)
+
+=== Polaris Elite Mid+Late Diagnosis: ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=80% (976.4s) ===
+  States=300 | Top-1 agree=242/300 ( 80.7%) | a_polaris in PIMC=287/300 ( 95.7%)
+  Disagreements=58 | PIMC rank: #2=44, #3-5=10, #6+=0, pruned=4 | mean dV(in_pimc)=+0.21
+  ds contrast: both_0ds=22 (37.9%), both_ds=9 (15.5%), pol_ds/ch_0=20 (34.5%), pol_0/ch_ds=7 (12.1%)
+  Geometry on Disagreements (Polaris vs AI):
+    enc_h      : Pol=0.121 vs AI=0.276 (delta=+0.155)
+    nar%       : Pol=29.3% vs AI=24.1% (delta=-5.2%)
+    cov%       : Pol=10.3% vs AI=19.0% (delta=+8.6%)
+    stack_cells: Pol=11.71 vs AI=13.83 (delta=+2.12)
+--- [2/3] Pure ResNet Leaf (alpha=100%, K=56) ---
+Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=100%
