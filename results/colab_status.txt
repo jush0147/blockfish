@@ -1,8 +1,5 @@
-RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:12:10Z cores=12
+RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:14:12Z cores=12
 --- tail /tmp/colab_run.log ---
-Loaded 4,659,390 moves in 0.50s (train_decs=98,891, val_decs=2,142)
-=== Value Scale & Calibration Diagnostic (val_decs=2142, device=cuda) ===
-models/polaris195_m5005_resnet_c48b4_u.pt        | val_ce=0.8103 | within_std(V)=1.307 | resid_mean=+9.04 resid_std=4.110 | tgt_resid_std=3.858 chosen_resid_mean=+6.68 | vmae=2.445 vbias=-1.149
 models/polaris195_sv2_fp16_c48b4_u.pt            | val_ce=0.8197 | within_std(V)=1.115 | resid_mean=+9.39 resid_std=3.804 | tgt_resid_std=3.750 chosen_resid_mean=+7.48 | vmae=2.331 vbias=-0.364
 --- [3/4] Persisting models/polaris195_sv2_fp16_c48b4_u.pt to git ---
 [rescue/independent-validation-20261116 b9a69033] ckpt(sv2): save fp16 BFSV0001 distilled C=48 B=4 from Run #110 [skip ci]
@@ -15,3 +12,6 @@ GIT_PUSH_OK: models/polaris195_sv2_fp16_c48b4_u.pt
 --- [4/4] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
 Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01736
 W1205 09:11:56.488000 6460 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8197] resid_scale=1.000 fast=True
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
