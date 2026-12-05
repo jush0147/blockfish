@@ -1,17 +1,17 @@
-RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:41:28Z cores=8
+RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:43:31Z cores=8
 --- tail /tmp/colab_run.log ---
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
-     |                                                                   +++++
-help: or add a "{}" format string to use the message literally
-     |
-1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.57s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02031
 W1205 00:34:03.571000 2054 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
 --- [1/2] Wave 1: PIMC_CVAR=0 (risk-neutral, 30001..=30006) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
+  [seed 30002] pcs=188 nds=64 0ds=88 (cov=21 O=19 nar=12 wide=33 end= 3) cov_nxt=16.0% | 458.7s
+  [seed 30003] pcs=186 nds=62 0ds=86 (cov=29 O=17 nar=11 wide=25 end= 4) cov_nxt=18.0% | 465.2s
+  [seed 30001] pcs=188 nds=64 0ds=88 (cov=31 O=17 nar=10 wide=27 end= 3) cov_nxt=16.0% | 483.1s
+  [seed 30005] pcs=186 nds=63 0ds=86 (cov=27 O=17 nar=10 wide=25 end= 7) cov_nxt=16.0% | 507.5s
+  [seed 30004] pcs=186 nds=63 0ds=86 (cov=44 O=14 nar= 4 wide=20 end= 4) cov_nxt=25.0% | 510.9s
+  [seed 30006] pcs=196 nds=68 0ds=96 (cov=38 O=16 nar= 9 wide=27 end= 6) cov_nxt=22.0% | 518.8s
+fullmlp_2stage_w16_h8_b28_k56_c0_resnet_a80 n= 6 mean=188.33 min=186 max=196 <=166: 0 top= 0 | nds=64.00 0ds=88.33 (cov=31.7 O=16.7 nar=9.3 wide=26.2 g0=0.0 end=4.5) cov_nxt=18.8% avg_c=12.2 | 518.8s
+  seeds: [30001:188, 30002:188, 30003:186, 30004:186, 30005:186, 30006:196]
+--- [2/2] Wave 2: PIMC_CVAR=-50 (risk-seeking: 50% mean + 50% best-25%, 30001..=30006) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
