@@ -334,6 +334,9 @@ pub struct BeamConfig {
     /// Optional separate linear pre-filter model for Stage-2A inside `root_pimc_eval_all_lockstep_resnet`
     /// (`None` = use `spatial_model`, bit-identical default).
     pub prefilter_model: Option<Arc<SpatialValueModel>>,
+    /// If true, when `is_endgame_exact` finds no <=7-piece exact clear (`best_goal.is_none()`),
+    /// do NOT skip Stage-4 8-ply ResNet PIMC (fixes pure-BC4 fallback on `unsp==0, rem_g=5..9`).
+    pub pimc_endgame: bool,
 }
 
 impl Default for BeamConfig {
@@ -398,6 +401,7 @@ impl Default for BeamConfig {
             resnet_no_trans: false,
             resnet_root_propose: 0,
             prefilter_model: None,
+            pimc_endgame: false,
         }
     }
 }
@@ -1362,7 +1366,11 @@ impl BeamSearcher {
 
         // Stage 4: Root-Level CRN-PIMC (evaluate top candidate roots directly from depth 1 across
         // W deterministic (hole-stream, bag-tail) worlds with true Cheese spawn at every step).
-        let skip_root_pimc = is_endgame_exact || (rem_g0 <= (total_known as u16) && rem_g0 == garbage_rows);
+        let skip_root_pimc = if cfg.pimc_endgame {
+            false
+        } else {
+            is_endgame_exact || (rem_g0 <= (total_known as u16) && rem_g0 == garbage_rows)
+        };
         if cfg.root_pimc_worlds > 0
             && cfg.root_pimc_horizon > 0
             && total_known > 1
@@ -1398,6 +1406,7 @@ impl BeamSearcher {
                 let o_tmp = &self.fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
                 let (_, ds_tmp, _) = b_tmp.place_and_sift(o_tmp, fp.norm_i, fp.norm_j);
                 let within_margin = cfg.root_pimc_prescreen_worlds > 0
+                    || (cfg.pimc_endgame && is_endgame_exact)
                     || ci == 0
                     || s1_sc - best_s1 <= cfg.root_pimc_margin;
                 if active_roots.len() < k_limit && within_margin {

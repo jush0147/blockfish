@@ -1557,8 +1557,12 @@ fn main() {
             c_m3.resnet_is_residual = is_res;
             c_m3.resnet_no_trans = no_trans;
             c_m3.resnet_root_propose = root_prop;
+            let pimc_eg = std::env::var("PIMC_ENDGAME")
+                .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+                .unwrap_or(false);
+            c_m3.pimc_endgame = pimc_eg;
             let lbl = format!(
-                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}{}",
+                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}{}{}",
                 pimc_w,
                 pimc_h,
                 pimc_b,
@@ -1568,7 +1572,8 @@ fn main() {
                 if is_res { "_res" } else { "" },
                 if no_trans { "_post" } else { "" },
                 if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() },
-                if has_pre { "_pre" } else { "" }
+                if has_pre { "_pre" } else { "" },
+                if pimc_eg { "_pe" } else { "" }
             );
             blockfish::ai::beam::reset_beam_profile();
             eval_seeds(&lbl, &seeds, &c_m3);
