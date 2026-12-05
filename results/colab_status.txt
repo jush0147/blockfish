@@ -1,4 +1,4 @@
-RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:26:33Z cores=8
+RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:28:36Z cores=8
 --- tail /tmp/colab_run.log ---
 GIT_PUSH_OK: models/polaris195_cf1_crn_c48b4_u.pt
 --- [4/4] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
