@@ -1,17 +1,1 @@
-RUNNING commit=111b90b4 heartbeat=2026-12-05T05:06:25Z cores=12
---- tail /tmp/colab_run.log ---
---- [1/2] Collecting 24 games (200101..=200124) -> data/champ_sv_b02.bin & data/champ_selfplay_b04.json ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=24, full_has_mlp=true, ah=64x32) ===
-  [seed 200110] pcs=187 nds=64 0ds=87 (cov=40 O=13 nar= 4 wide=27 end= 3) cov_nxt=19.0% | 469.2s
-  [seed 200105] pcs=191 nds=66 0ds=91 (cov=32 O=19 nar=10 wide=26 end= 4) cov_nxt=18.0% | 493.1s
-  [seed 200102] pcs=185 nds=63 0ds=85 (cov=32 O=18 nar= 7 wide=24 end= 4) cov_nxt=14.0% | 496.3s
-  [seed 200104] pcs=185 nds=63 0ds=85 (cov=32 O=16 nar= 7 wide=28 end= 2) cov_nxt=18.0% | 500.5s
-  [seed 200103] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar= 7 wide=28 end= 4) cov_nxt=17.0% | 504.4s
-  [seed 200111] pcs=191 nds=65 0ds=91 (cov=29 O=17 nar= 8 wide=32 end= 5) cov_nxt=22.0% | 525.4s
-  [seed 200112] pcs=185 nds=63 0ds=85 (cov=32 O=14 nar= 6 wide=29 end= 4) cov_nxt=19.0% | 550.6s
-  [seed 200108] pcs=193 nds=66 0ds=93 (cov=29 O=20 nar= 8 wide=32 end= 4) cov_nxt=18.0% | 556.2s
-  [seed 200109] pcs=187 nds=64 0ds=87 (cov=38 O=18 nar= 7 wide=19 end= 5) cov_nxt=23.0% | 557.0s
-  [seed 200101] pcs=184 nds=63 0ds=84 (cov=27 O=19 nar= 6 wide=27 end= 5) cov_nxt=12.0% | 562.6s
-  [seed 200107] pcs=201 nds=69 0ds=101 (cov=39 O=19 nar=13 wide=24 end= 6) cov_nxt=20.0% | 582.0s
-  [seed 200106] pcs=198 nds=68 0ds=98 (cov=35 O=16 nar=12 wide=30 end= 5) cov_nxt=17.0% | 584.0s
-  [seed 200115] pcs=182 nds=61 0ds=82 (cov=30 O=14 nar= 9 wide=24 end= 5) cov_nxt=18.0% | 1032.7s
+DONE commit=111b90b4 exit=0 finished=2026-12-05T05:07:57Z
