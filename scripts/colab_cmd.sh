@@ -2,47 +2,43 @@
 set -euo pipefail
 
 NCORES=$(nproc)
-GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
+if [ "$NCORES" -ge 12 ]; then
+  N_DECS=150
+elif [ "$NCORES" -ge 8 ]; then
+  N_DECS=100
+else
+  N_DECS=60
+fi
 
 echo "================================================================"
-echo " Colab Run #110b-GPU (EVAL-ONLY ~9m: models/polaris195_sv2_fp16_c48b4_u.pt)"
-echo "   Checkpoint already persisted in b9a6903 (val_ce=0.8197, within_std=1.115)"
-echo "   Eval: Paired lossless fp16 --fast 8-ply PIMC on 30001..=30012 (n=12)"
-echo "         vs Champion baseline: 183.92 (min=175, <=180: 5/12, <=178: 3/12, 0/12 top)"
+echo " Colab Run #111 (COLLECT TRUE CRN ROLLOUT COUNTERFACTUAL DATASET BFCF0001)"
+echo "   Rollout Policy: Verified BC-4 p=5 legal beam (W=16 MPR=4, ~1.97 pcs/g, 0% topout)"
+echo "   Integrity: exact per-rollout bag_mask via best_move_with_ctx + rows<=16 intact"
+echo "   Sampling: HIGH_LEVERAGE=1 (40% both_zds / 35% ds_tradeoff / 25% close_r2)"
+echo "   Budget: N_DECS=${N_DECS} x M=8 CRN worlds x 2 cands (~11-12 min on ${NCORES} cores)"
+echo "   Output: data/champ_cf_b01.bin (BFCF0001, persisted to git for Run #112 training)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo "   Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/1] Building bench_legal ---"
-cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example bench_legal
+echo "--- [0/2] Building cf_rollout_audit ---"
+cargo build --release --manifest-path blockfish-engine/Cargo.toml --example cf_rollout_audit
 
-CKPT=models/polaris195_sv2_fp16_c48b4_u.pt
-SOCK=/tmp/beam_resnet.sock
-rm -f "$SOCK"
-python3 scripts/resnet_eval_server.py --ckpt "$CKPT" --sock "$SOCK" --max-chunk 16384 --dtype fp16 --fast &
-SRV_PID=$!
-trap 'kill $SRV_PID 2>/dev/null || true; rm -f "$SOCK"' EXIT
-for _ in $(seq 1 240); do
-  [ -S "$SOCK" ] && break
-  if ! kill -0 "$SRV_PID" 2>/dev/null; then
-    echo "ERROR: resnet_eval_server exited prematurely!"
-    exit 1
-  fi
-  sleep 0.5
-done
+mkdir -p data
+OUT_CF=data/champ_cf_b01.bin
+echo "--- [1/2] Collecting ${N_DECS} high-leverage CRN counterfactual pairs -> $OUT_CF ---"
+SV_BIN=data/champ_sv_b02.bin \
+  HIGH_LEVERAGE=1 DUMP_CF_BIN="$OUT_CF" \
+  N_DECS="$N_DECS" M_WORLDS=8 ROLLOUT_BEAM_W=16 ROLLOUT_MPR=4 \
+  MIN_REM_G=15 MAX_REM_G=80 AUDIT_SEED=20261205 \
+  ./target/release/examples/cf_rollout_audit 2>&1
 
-echo "--- [1/1] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-  ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 12 30001 2>&1
+ls -lh "$OUT_CF"
 
-python3 -c "
-import socket, struct
-s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-s.connect('$SOCK')
-s.sendall(struct.pack('<I', 0xFFFFFFFF))
-s.close()
-" 2>/dev/null || true
-wait "$SRV_PID" 2>/dev/null || true
-echo "=== Colab Run #110b-GPU COMPLETE ==="
+echo "--- [2/2] Persisting $OUT_CF to git ---"
+git add -f "$OUT_CF"
+if ! git diff --cached --quiet; then
+  git commit -m "data(cf): persist ${N_DECS} high-leverage BC-4 CRN counterfactual pairs (M=8) from Run #111 [skip ci]"
+  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_CF" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
+fi
+echo "=== Colab Run #111 COMPLETE ==="

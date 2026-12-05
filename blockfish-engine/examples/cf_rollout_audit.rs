@@ -13,6 +13,7 @@ use std::time::Instant;
 struct SvCand {
     board: FastBoard,
     orig_rows: u8,
+    raw44: [u8; 44],
     rem_g: u16,
     held: Option<u8>,
     next5: [u8; 5],
@@ -69,9 +70,12 @@ fn load_bfsv0001(path: &str) -> Vec<SvDecision> {
             let lines = rec[42];
             let ds = rec[43];
             let v_search = f32::from_le_bytes(rec[44..48].try_into().unwrap());
+            let mut raw44 = [0u8; 44];
+            raw44.copy_from_slice(&rec[0..44]);
             cands.push(SvCand {
                 board: b,
                 orig_rows: rows,
+                raw44,
                 rem_g,
                 held,
                 next5,
@@ -443,6 +447,11 @@ fn main() {
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    let high_leverage = std::env::var("HIGH_LEVERAGE")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let dump_cf_bin = std::env::var("DUMP_CF_BIN").ok();
+
     let all_decs = load_bfsv0001(&sv_path);
     let excluded_over16 = all_decs
         .iter()
@@ -450,70 +459,214 @@ fn main() {
         .count();
     let intact_decs: Vec<&SvDecision> = all_decs
         .iter()
-        .filter(|d| d.cands.len() >= 5 && d.cands.iter().all(|c| c.orig_rows <= 16))
+        .filter(|d| {
+            d.cands.len() >= 3
+                && d.cands.iter().all(|c| c.orig_rows <= 16 && c.v_search.is_finite())
+                && d.cands[0].rem_g >= min_rem_g
+                && d.cands[0].rem_g <= max_rem_g
+        })
         .collect();
     let mut rng_s = audit_seed ^ 0xA5A5_5A5A_1234_5678u64;
-    let shuffle = |v: &mut Vec<&SvDecision>, r: &mut u64| {
+    let shuffle = |v: &mut Vec<(usize, usize, u8, &SvDecision)>, r: &mut u64| {
         for i in (1..v.len()).rev() {
             let j = ((next_u64(r) >> 32) as usize) % (i + 1);
             v.swap(i, j);
         }
     };
-    let mut early: Vec<&SvDecision> = intact_decs
-        .iter()
-        .copied()
-        .filter(|d| d.cands[0].rem_g >= min_rem_g.max(60) && d.cands[0].rem_g <= max_rem_g)
-        .collect();
-    let mut mid: Vec<&SvDecision> = intact_decs
-        .iter()
-        .copied()
-        .filter(|d| {
-            d.cands[0].rem_g >= min_rem_g.max(35)
-                && d.cands[0].rem_g < 60
-                && d.cands[0].rem_g <= max_rem_g
-        })
-        .collect();
-    let mut late: Vec<&SvDecision> = intact_decs
-        .iter()
-        .copied()
-        .filter(|d| {
-            d.cands[0].rem_g >= min_rem_g
-                && d.cands[0].rem_g < 35
-                && d.cands[0].rem_g <= max_rem_g
-        })
-        .collect();
+
+    struct DecTask {
+        dec: SvDecision,
+        best_i: usize,
+        alt_indices: Vec<usize>,
+        bucket_flag: u8,
+        worlds_pieces: Vec<Vec<u8>>,
+        worlds_holes: Vec<Vec<u8>>,
+    }
+
+    let mut dec_tasks: Vec<DecTask> = Vec::with_capacity(n_decs_sample);
+    let eligible_total: usize;
+
+    if high_leverage {
+        // Partition intact decisions into 3 high-leverage counterfactual buckets (2 cands per dec):
+        //   bucket 0 (40%): both ds==0 with dV in [0.10, 2.50]
+        //   bucket 1 (35%): 0ds vs ds>0 trade-off (highest-ranked opposite-ds in top 6)
+        //   bucket 2 (25%): close runner-up (rank #2, dV in [0.05, 1.50])
+        let mut b0: Vec<(usize, usize, u8, &SvDecision)> = Vec::new();
+        let mut b1: Vec<(usize, usize, u8, &SvDecision)> = Vec::new();
+        let mut b2: Vec<(usize, usize, u8, &SvDecision)> = Vec::new();
+        for &d in &intact_decs {
+            let mut order: Vec<usize> = (0..d.cands.len()).collect();
+            order.sort_by(|&a, &b| {
+                d.cands[a]
+                    .v_search
+                    .partial_cmp(&d.cands[b].v_search)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let best_i = order[0];
+            let best = &d.cands[best_i];
+            let opp_opt = order
+                .iter()
+                .skip(1)
+                .take(5)
+                .copied()
+                .find(|&ci| (d.cands[ci].ds > 0) != (best.ds > 0));
+            let zds_opt = if best.ds == 0 {
+                order.iter().skip(1).take(5).copied().find(|&ci| {
+                    let dv = d.cands[ci].v_search - best.v_search;
+                    d.cands[ci].ds == 0 && dv >= 0.10 && dv <= 2.50
+                })
+            } else {
+                None
+            };
+            let r2 = order[1];
+            let dv2 = d.cands[r2].v_search - best.v_search;
+
+            if dv2 >= 0.02 && dv2 <= 0.60 {
+                b2.push((best_i, r2, 2, d));
+            } else if let Some(alt_i) = zds_opt {
+                b0.push((best_i, alt_i, 0, d));
+            } else if let Some(alt_i) = opp_opt {
+                b1.push((best_i, alt_i, 1, d));
+            }
+        }
+        eligible_total = b0.len() + b1.len() + b2.len();
+        shuffle(&mut b0, &mut rng_s);
+        shuffle(&mut b1, &mut rng_s);
+        shuffle(&mut b2, &mut rng_s);
+        let n2 = (n_decs_sample * 25 / 100).min(b2.len());
+        let n0 = (n_decs_sample * 40 / 100).min(b0.len());
+        let n1 = n_decs_sample.saturating_sub(n0 + n2).min(b1.len());
+        let mut chosen: Vec<(usize, usize, u8, &SvDecision)> = Vec::with_capacity(n_decs_sample);
+        let max_len = n0.max(n1).max(n2);
+        for i in 0..max_len {
+            if i < n0 { chosen.push(b0[i]); }
+            if i < n1 { chosen.push(b1[i]); }
+            if i < n2 { chosen.push(b2[i]); }
+        }
+        eprintln!(
+            "High-leverage CRN sampling: bucket0(both_zds)={}/{}, bucket1(ds_tradeoff)={}/{}, bucket2(close_r2)={}/{}",
+            n0, b0.len(), n1, b1.len(), n2, b2.len()
+        );
+        for (best_i, alt_i, bflag, dec) in chosen {
+            let best = &dec.cands[best_i];
+            let init_prev_hole = if best.board.garbage_rows > 0 {
+                let h = (!best.board.data[0] & 0x3FF).trailing_zeros() as u8;
+                if h < 10 { Some(h) } else { None }
+            } else {
+                None
+            };
+            let mut rng = audit_seed
+                .wrapping_add((dec.seed as u64).wrapping_mul(0x9E3779B97F4A7C15))
+                .wrapping_add((dec.step as u64).wrapping_mul(0xBF58476D1CE4E5B9));
+            let mut worlds_pieces = Vec::with_capacity(m_worlds);
+            let mut worlds_holes = Vec::with_capacity(m_worlds);
+            for _ in 0..m_worlds {
+                worlds_pieces.push(gen_crn_pieces(best.bag_mask, 360, &mut rng));
+                worlds_holes.push(gen_crn_holes(init_prev_hole, 110, &mut rng));
+            }
+            dec_tasks.push(DecTask {
+                dec: dec.clone(),
+                best_i,
+                alt_indices: vec![alt_i],
+                bucket_flag: bflag,
+                worlds_pieces,
+                worlds_holes,
+            });
+        }
+    } else {
+        let mut early: Vec<(usize, usize, u8, &SvDecision)> = intact_decs
+            .iter()
+            .copied()
+            .filter(|d| d.cands.len() >= 5 && d.cands[0].rem_g >= min_rem_g.max(60))
+            .map(|d| (0, 0, 0, d))
+            .collect();
+        let mut mid: Vec<(usize, usize, u8, &SvDecision)> = intact_decs
+            .iter()
+            .copied()
+            .filter(|d| d.cands.len() >= 5 && d.cands[0].rem_g >= min_rem_g.max(35) && d.cands[0].rem_g < 60)
+            .map(|d| (0, 0, 0, d))
+            .collect();
+        let mut late: Vec<(usize, usize, u8, &SvDecision)> = intact_decs
+            .iter()
+            .copied()
+            .filter(|d| d.cands.len() >= 5 && d.cands[0].rem_g < 35)
+            .map(|d| (0, 0, 0, d))
+            .collect();
+        eligible_total = early.len() + mid.len() + late.len();
+        shuffle(&mut early, &mut rng_s);
+        shuffle(&mut mid, &mut rng_s);
+        shuffle(&mut late, &mut rng_s);
+        let per_phase = (n_decs_sample / 3).max(1);
+        let mut chosen: Vec<&SvDecision> = Vec::with_capacity(n_decs_sample);
+        for i in 0..per_phase {
+            if let Some(d) = early.get(i) { chosen.push(d.3); }
+            if let Some(d) = mid.get(i) { chosen.push(d.3); }
+            if let Some(d) = late.get(i) { chosen.push(d.3); }
+        }
+        let mut extra_i = per_phase;
+        while chosen.len() < n_decs_sample {
+            if let Some(d) = late.get(extra_i) { chosen.push(d.3); } else { break; }
+            extra_i += 1;
+        }
+        for dec in chosen {
+            let mut order: Vec<usize> = (0..dec.cands.len()).collect();
+            order.sort_by(|&a, &b| {
+                dec.cands[a]
+                    .v_search
+                    .partial_cmp(&dec.cands[b].v_search)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let best_i = order[0];
+            let best = &dec.cands[best_i];
+            let mut alt_indices: Vec<usize> = Vec::new();
+            if order.len() > 1 {
+                alt_indices.push(order[1]);
+            }
+            let far_rank = (order.len() - 1).min(4);
+            if far_rank > 1 {
+                alt_indices.push(order[far_rank]);
+            }
+            if let Some(&opp_i) = order
+                .iter()
+                .skip(1)
+                .take(7)
+                .find(|&&ci| (dec.cands[ci].ds > 0) != (best.ds > 0))
+            {
+                if !alt_indices.contains(&opp_i) {
+                    alt_indices.push(opp_i);
+                }
+            }
+            let init_prev_hole = if best.board.garbage_rows > 0 {
+                let h = (!best.board.data[0] & 0x3FF).trailing_zeros() as u8;
+                if h < 10 { Some(h) } else { None }
+            } else {
+                None
+            };
+            let mut rng = audit_seed
+                .wrapping_add((dec.seed as u64).wrapping_mul(0x9E3779B97F4A7C15))
+                .wrapping_add((dec.step as u64).wrapping_mul(0xBF58476D1CE4E5B9));
+            let mut worlds_pieces = Vec::with_capacity(m_worlds);
+            let mut worlds_holes = Vec::with_capacity(m_worlds);
+            for _ in 0..m_worlds {
+                worlds_pieces.push(gen_crn_pieces(best.bag_mask, 360, &mut rng));
+                worlds_holes.push(gen_crn_holes(init_prev_hole, 110, &mut rng));
+            }
+            dec_tasks.push(DecTask {
+                dec: dec.clone(),
+                best_i,
+                alt_indices,
+                bucket_flag: 0,
+                worlds_pieces,
+                worlds_holes,
+            });
+        }
+    }
+
     eprintln!(
         "Filtered intact boards (all cands rows <= 16): excluded {} decisions with rows > 16",
         excluded_over16
     );
-    shuffle(&mut early, &mut rng_s);
-    shuffle(&mut mid, &mut rng_s);
-    shuffle(&mut late, &mut rng_s);
-
-    let per_phase = (n_decs_sample / 3).max(1);
-    let mut sampled: Vec<SvDecision> = Vec::with_capacity(n_decs_sample);
-    for i in 0..per_phase {
-        if let Some(d) = early.get(i) {
-            sampled.push((*d).clone());
-        }
-        if let Some(d) = mid.get(i) {
-            sampled.push((*d).clone());
-        }
-        if let Some(d) = late.get(i) {
-            sampled.push((*d).clone());
-        }
-    }
-    let mut extra_i = per_phase;
-    while sampled.len() < n_decs_sample {
-        if let Some(d) = late.get(extra_i) {
-            sampled.push((*d).clone());
-        } else {
-            break;
-        }
-        extra_i += 1;
-    }
-    let eligible_total = early.len() + mid.len() + late.len();
-    assert!(!sampled.is_empty(), "no eligible decisions");
+    assert!(!dec_tasks.is_empty(), "no eligible decisions");
 
     let model_path = std::env::var("SPATIAL_MODEL")
         .unwrap_or_else(|_| "models/spatial_bc4.txt".to_string());
@@ -554,75 +707,17 @@ fn main() {
     }
 
     eprintln!(
-        "CRN Legal Full-Rollout Audit: {} sampled decs (from {} eligible, rem_g in {}..={}), M={} CRN worlds, {}",
-        sampled.len(),
+        "CRN Legal Full-Rollout Audit: {} sampled decs (from {} eligible, rem_g in {}..={}), M={} CRN worlds, {} (high_leverage={})",
+        dec_tasks.len(),
         eligible_total,
         min_rem_g,
         max_rem_g,
         m_worlds,
-        policy_desc
+        policy_desc,
+        high_leverage
     );
 
-    // Pre-build sorted candidate selections and CRN worlds per decision (deterministic, <1ms).
-    struct DecTask {
-        best_i: usize,
-        alt_indices: Vec<usize>,
-        worlds_pieces: Vec<Vec<u8>>,
-        worlds_holes: Vec<Vec<u8>>,
-    }
-    let mut dec_tasks: Vec<DecTask> = Vec::with_capacity(sampled.len());
-    for dec in &sampled {
-        let mut order: Vec<usize> = (0..dec.cands.len()).collect();
-        order.sort_by(|&a, &b| {
-            dec.cands[a]
-                .v_search
-                .partial_cmp(&dec.cands[b].v_search)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        let best_i = order[0];
-        let best = &dec.cands[best_i];
-        let mut alt_indices: Vec<usize> = Vec::new();
-        if order.len() > 1 {
-            alt_indices.push(order[1]);
-        }
-        let far_rank = (order.len() - 1).min(4);
-        if far_rank > 1 {
-            alt_indices.push(order[far_rank]);
-        }
-        if let Some(&opp_i) = order
-            .iter()
-            .skip(1)
-            .take(7)
-            .find(|&&ci| (dec.cands[ci].ds > 0) != (best.ds > 0))
-        {
-            if !alt_indices.contains(&opp_i) {
-                alt_indices.push(opp_i);
-            }
-        }
-        let init_prev_hole = if best.board.garbage_rows > 0 {
-            let h = (!best.board.data[0] & 0x3FF).trailing_zeros() as u8;
-            if h < 10 { Some(h) } else { None }
-        } else {
-            None
-        };
-        let mut rng = audit_seed
-            .wrapping_add((dec.seed as u64).wrapping_mul(0x9E3779B97F4A7C15))
-            .wrapping_add((dec.step as u64).wrapping_mul(0xBF58476D1CE4E5B9));
-        let mut worlds_pieces = Vec::with_capacity(m_worlds);
-        let mut worlds_holes = Vec::with_capacity(m_worlds);
-        for _ in 0..m_worlds {
-            worlds_pieces.push(gen_crn_pieces(best.bag_mask, 360, &mut rng));
-            worlds_holes.push(gen_crn_holes(init_prev_hole, 110, &mut rng));
-        }
-        dec_tasks.push(DecTask {
-            best_i,
-            alt_indices,
-            worlds_pieces,
-            worlds_holes,
-        });
-    }
-
-    let total_tasks = sampled.len() * m_worlds;
+    let total_tasks = dec_tasks.len() * m_worlds;
     let workers = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
@@ -633,7 +728,7 @@ fn main() {
 
     // Per (di, w): (c0, top0, Vec<(ck, topk)>)
     let mut world_res: Vec<Vec<(f64, bool, Vec<(f64, bool)>)>> =
-        vec![vec![(0.0, false, Vec::new()); m_worlds]; sampled.len()];
+        vec![vec![(0.0, false, Vec::new()); m_worlds]; dec_tasks.len()];
 
     std::thread::scope(|sc| {
         let mut handles = Vec::new();
@@ -649,8 +744,8 @@ fn main() {
                     }
                     let di = ti / m_worlds;
                     let w = ti % m_worlds;
-                    let dec = &sampled[di];
                     let dt = &dec_tasks[di];
+                    let dec = &dt.dec;
                     let best = &dec.cands[dt.best_i];
                     let (c0_u, top0) = rollout_from_cand(
                         best,
@@ -691,14 +786,19 @@ fn main() {
         }
     });
 
-    let mut per_dec_pairs: Vec<Vec<PairResult>> = vec![Vec::new(); sampled.len()];
-    for di in 0..sampled.len() {
-        let dec = &sampled[di];
+    let mut per_dec_pairs: Vec<Vec<PairResult>> = vec![Vec::new(); dec_tasks.len()];
+    let mut cf_out_records: Vec<u8> = Vec::new();
+    let mut cf_saved_decs: u32 = 0;
+
+    for di in 0..dec_tasks.len() {
         let dt = &dec_tasks[di];
+        let dec = &dt.dec;
         let best = &dec.cands[dt.best_i];
         let m_f = m_worlds as f64;
         let top0: usize = world_res[di].iter().filter(|x| x.1).count();
         let c0_mean: f64 = world_res[di].iter().map(|x| x.0).sum::<f64>() / m_f;
+        let mut all_clean = top0 == 0;
+        let mut alt_stats: Vec<(usize, f64, f64)> = Vec::with_capacity(dt.alt_indices.len());
         for (slot, &ai_idx) in dt.alt_indices.iter().enumerate() {
             let alt = &dec.cands[ai_idx];
             let dv_search = (alt.v_search - best.v_search) as f64;
@@ -714,6 +814,9 @@ fn main() {
                     topk += 1;
                 }
             }
+            if topk > 0 {
+                all_clean = false;
+            }
             let dc_mean = diffs.iter().sum::<f64>() / m_f;
             let var = if m_worlds > 1 {
                 diffs
@@ -725,19 +828,65 @@ fn main() {
                 0.0
             };
             let dc_se = (var / m_f).sqrt();
+            let ck_mean = ck_sum / m_f;
+            alt_stats.push((ai_idx, ck_mean, dc_se));
             per_dec_pairs[di].push(PairResult {
                 rem_g: best.rem_g,
                 dv_search,
                 dc_true: dc_mean,
                 dc_se,
                 c0_mean,
-                _ck_mean: ck_sum / m_f,
+                _ck_mean: ck_mean,
                 ds0: best.ds,
                 dsk: alt.ds,
                 top0,
                 topk,
             });
         }
+        if dump_cf_bin.is_some() && all_clean && !alt_stats.is_empty() {
+            // BFCF0001 decision record: <I H B B> + (1 + n_alts) * (raw44 + c_mean:f32 + dc_se:f32 + v_search:f32)
+            let n_cands = (1 + alt_stats.len()) as u8;
+            cf_out_records.extend_from_slice(&dec.seed.to_le_bytes());
+            cf_out_records.extend_from_slice(&dec.step.to_le_bytes());
+            cf_out_records.push(n_cands);
+            cf_out_records.push(dt.bucket_flag);
+            // Cand 0 (Champion a_0)
+            cf_out_records.extend_from_slice(&best.raw44);
+            cf_out_records.extend_from_slice(&(c0_mean as f32).to_le_bytes());
+            cf_out_records.extend_from_slice(&0.0f32.to_le_bytes());
+            cf_out_records.extend_from_slice(&best.v_search.to_le_bytes());
+            // Contrasting candidates
+            for &(ai_idx, ck_mean, dc_se) in &alt_stats {
+                let alt = &dec.cands[ai_idx];
+                cf_out_records.extend_from_slice(&alt.raw44);
+                cf_out_records.extend_from_slice(&(ck_mean as f32).to_le_bytes());
+                cf_out_records.extend_from_slice(&(dc_se as f32).to_le_bytes());
+                cf_out_records.extend_from_slice(&alt.v_search.to_le_bytes());
+            }
+            cf_saved_decs += 1;
+        }
+    }
+
+    if let Some(ref cf_path) = dump_cf_bin {
+        if let Some(parent) = std::path::Path::new(cf_path).parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let mut out = Vec::with_capacity(16 + cf_out_records.len());
+        out.extend_from_slice(b"BFCF0001");
+        out.extend_from_slice(&cf_saved_decs.to_le_bytes());
+        out.extend_from_slice(&(m_worlds as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&cf_out_records);
+        std::fs::write(cf_path, &out).expect("write DUMP_CF_BIN");
+        println!(
+            "DUMP_CF_BIN: saved {} clean 0-topout CRN decisions (M={}) -> {} ({:.1} KB)",
+            cf_saved_decs,
+            m_worlds,
+            cf_path,
+            out.len() as f64 / 1024.0
+        );
     }
 
     let all_pairs: Vec<&PairResult> = per_dec_pairs.iter().flat_map(|v| v.iter()).collect();
@@ -747,7 +896,7 @@ fn main() {
         .filter(|p| p.top0 == 0 && p.topk == 0)
         .collect();
     let total_tops: usize = all_pairs.iter().map(|p| p.top0 + p.topk).sum();
-    let total_rollouts = sampled.len() * m_worlds + all_pairs.len() * m_worlds;
+    let total_rollouts = dec_tasks.len() * m_worlds + all_pairs.len() * m_worlds;
 
     let dv_all: Vec<f64> = clean_pairs.iter().map(|p| p.dv_search).collect();
     let dc_all: Vec<f64> = clean_pairs.iter().map(|p| p.dc_true).collect();
@@ -773,7 +922,7 @@ fn main() {
     println!("\n=== CRN Legal Full-Rollout Calibration Audit ({:.1}s) ===", t0.elapsed().as_secs_f64());
     println!(
         "Sampled: {} decs, {} pairs ({} clean 0-topout, {} total rollouts, {} topouts)",
-        sampled.len(),
+        dec_tasks.len(),
         all_pairs.len(),
         clean_pairs.len(),
         total_rollouts,
