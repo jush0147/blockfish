@@ -1,7 +1,7 @@
 use blockfish::{
     ai::{
         fast::{idx_to_color, FastBoard, FastShapeTable},
-        BeamConfig, FastAI, Snapshot, SpatialValueModel,
+        BeamConfig, FastAI, GameContext, Snapshot, SpatialValueModel,
     },
     BasicMatrix, Color,
 };
@@ -12,6 +12,7 @@ use std::time::Instant;
 #[derive(Clone)]
 struct SvCand {
     board: FastBoard,
+    orig_rows: u8,
     rem_g: u16,
     held: Option<u8>,
     next5: [u8; 5],
@@ -70,6 +71,7 @@ fn load_bfsv0001(path: &str) -> Vec<SvDecision> {
             let v_search = f32::from_le_bytes(rec[44..48].try_into().unwrap());
             cands.push(SvCand {
                 board: b,
+                orig_rows: rows,
                 rem_g,
                 held,
                 next5,
@@ -219,7 +221,17 @@ fn rollout_from_cand(
             stream.push(p);
         }
     }
+    let n_vis_prefix = stream.len();
     stream.extend_from_slice(tail_pieces);
+
+    // Maintain exact 7-bag mask starting from `cand.bag_mask` (pieces remaining after `cand.next5`)
+    // and consuming each piece of `tail_pieces` strictly as it enters the legal 6-piece window.
+    let mut cur_bag_mask: u8 = if cand.bag_mask == 0 {
+        0x7F
+    } else {
+        cand.bag_mask & 0x7F
+    };
+    let mut revealed_tail = 0usize;
 
     let mut held: Option<u8> = cand.held;
     let mut q_idx = 0usize;
@@ -229,6 +241,23 @@ fn rollout_from_cand(
         if q_idx + 6 > stream.len() {
             return (350, true);
         }
+        let need_tail = (q_idx + 6).saturating_sub(n_vis_prefix);
+        while revealed_tail < need_tail {
+            let p = tail_pieces[revealed_tail];
+            let bit = 1u8 << p;
+            assert!(
+                (cur_bag_mask & bit) != 0,
+                "CRN bag_mask desync: piece {} not in mask {:07b}",
+                p,
+                cur_bag_mask
+            );
+            cur_bag_mask &= !bit;
+            if cur_bag_mask == 0 {
+                cur_bag_mask = 0x7F;
+            }
+            revealed_tail += 1;
+        }
+
         // Strictly legal p=5 snapshot: current piece + 5 next previews (6 pieces total).
         let queue: Vec<Color> = (0..6).map(|k| idx_to_color(stream[q_idx + k] as usize)).collect();
         let snap = Snapshot {
@@ -236,7 +265,12 @@ fn rollout_from_cand(
             queue,
             matrix: fastboard_to_basic_matrix(&b),
         };
-        let res = match ai.best_move(&snap, Some(b.garbage_rows as u16), Some(rem_g)) {
+        let ctx = GameContext {
+            garbage_rows: Some(b.garbage_rows as u16),
+            remaining_garbage: Some(rem_g),
+            next_bag_mask: Some(cur_bag_mask),
+        };
+        let res = match ai.best_move_with_ctx(&snap, ctx) {
             Some(r) => r,
             None => return (350, true),
         };
@@ -410,6 +444,14 @@ fn main() {
         .unwrap_or(false);
 
     let all_decs = load_bfsv0001(&sv_path);
+    let excluded_over16 = all_decs
+        .iter()
+        .filter(|d| d.cands.iter().any(|c| c.orig_rows > 16))
+        .count();
+    let intact_decs: Vec<&SvDecision> = all_decs
+        .iter()
+        .filter(|d| d.cands.len() >= 5 && d.cands.iter().all(|c| c.orig_rows <= 16))
+        .collect();
     let mut rng_s = audit_seed ^ 0xA5A5_5A5A_1234_5678u64;
     let shuffle = |v: &mut Vec<&SvDecision>, r: &mut u64| {
         for i in (1..v.len()).rev() {
@@ -417,32 +459,33 @@ fn main() {
             v.swap(i, j);
         }
     };
-    let mut early: Vec<&SvDecision> = all_decs
+    let mut early: Vec<&SvDecision> = intact_decs
         .iter()
-        .filter(|d| {
-            d.cands.len() >= 5
-                && d.cands[0].rem_g >= min_rem_g.max(60)
-                && d.cands[0].rem_g <= max_rem_g
-        })
+        .copied()
+        .filter(|d| d.cands[0].rem_g >= min_rem_g.max(60) && d.cands[0].rem_g <= max_rem_g)
         .collect();
-    let mut mid: Vec<&SvDecision> = all_decs
+    let mut mid: Vec<&SvDecision> = intact_decs
         .iter()
+        .copied()
         .filter(|d| {
-            d.cands.len() >= 5
-                && d.cands[0].rem_g >= min_rem_g.max(35)
+            d.cands[0].rem_g >= min_rem_g.max(35)
                 && d.cands[0].rem_g < 60
                 && d.cands[0].rem_g <= max_rem_g
         })
         .collect();
-    let mut late: Vec<&SvDecision> = all_decs
+    let mut late: Vec<&SvDecision> = intact_decs
         .iter()
+        .copied()
         .filter(|d| {
-            d.cands.len() >= 5
-                && d.cands[0].rem_g >= min_rem_g
+            d.cands[0].rem_g >= min_rem_g
                 && d.cands[0].rem_g < 35
                 && d.cands[0].rem_g <= max_rem_g
         })
         .collect();
+    eprintln!(
+        "Filtered intact boards (all cands rows <= 16): excluded {} decisions with rows > 16",
+        excluded_over16
+    );
     shuffle(&mut early, &mut rng_s);
     shuffle(&mut mid, &mut rng_s);
     shuffle(&mut late, &mut rng_s);

@@ -5,7 +5,8 @@ NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
 
 echo "================================================================"
-echo " Colab Run #109 (CRN LEGAL FULL-ROLLOUT CALIBRATION AUDIT)"
+echo " Colab Run #109b (CRN LEGAL FULL-ROLLOUT CALIBRATION AUDIT — FIXED)"
+echo "   Fixes: exact per-rollout bag_mask via best_move_with_ctx + exclude rows>16 boards"
 echo "   Dataset: data/champ_sv_b02.bin (24 fp16 --fast Champion games, 4174 decs)"
 echo "   Part A: High-power BC-4 p=5 legal beam (W=24 MPR=6)"
 echo "           N=60 stratified decs (20 Early / 20 Mid / 20 Late) x M=16 CRN worlds"
