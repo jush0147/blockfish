@@ -1,6 +1,5 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:31:23Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:33:26Z cores=8
 --- tail /tmp/colab_run.log ---
-  [progress] 180/300 (585.2s)
   [progress] 240/300 (786.6s)
   [progress] 300/300 (972.1s)
 
@@ -15,3 +14,4 @@ RUNNING commit=d775c35b heartbeat=2026-12-05T13:31:23Z cores=8
     stack_cells: Pol=11.69 vs AI=13.83 (delta=+2.14)
 --- [3/3] 2x Wider Stage-2A BC-4 Pre-filter (alpha=80%, K=112) ---
 Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=112 CVaR=+25 a=80%
+  [progress] 60/300 (203.2s)
