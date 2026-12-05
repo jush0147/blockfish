@@ -3,28 +3,29 @@ set -euo pipefail
 
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
-if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
-  N_GAMES=24
-else
-  N_GAMES=10
-fi
 
 echo "================================================================"
-echo " Colab Run #108-GPU (COLLECT ON-POLICY BFSV0001 + SELF-PLAY WITH LOSSLESS fp16 --fast!)"
-echo "   Model: Lossless Champion (models/polaris195_m5005_resnet_c48b4_u.pt, --fast --dtype fp16)"
-echo "   Search: LOCKED H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% + 44B dedup + LUT BC4Pre"
-echo "   Collecting ${N_GAMES} fresh on-policy games (seeds 200101..=$((200100+N_GAMES))):"
-echo "     - DUMP_SV_BIN=data/champ_sv_b02.bin (12 counterfactual 8-ply PIMC root values per move)"
-echo "     - DUMP_COMPACT_JSON=data/champ_selfplay_b04.json (full replay-verifiable trajectories)"
-echo "   Next step: CRN legal full-rollout calibration audit (does dV_8ply predict true dC_completion?)"
+echo " Colab Run #109 (CRN LEGAL FULL-ROLLOUT CALIBRATION AUDIT)"
+echo "   Dataset: data/champ_sv_b02.bin (24 fp16 --fast Champion games, 4174 decs)"
+echo "   Part A: High-power BC-4 p=5 legal beam (W=24 MPR=6)"
+echo "           N=60 stratified decs (20 Early / 20 Mid / 20 Late) x M=16 CRN worlds"
+echo "   Part B: On-policy Champion ResNet p=5 PIMC (W=4 H=6 B=16 K=32 R=8 CVaR=+25 a=80%)"
+echo "           Paired subset N=15 decs (5 Early / 5 Mid / 5 Late) x M=8 CRN worlds"
+echo "   Goal: Verify whether dV_8ply predicts true CRN legal completion cost gap dC_true"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
-echo "--- [0/2] Building bench_legal ---"
-cargo build --release --manifest-path blockfish-engine/Cargo.toml --features block-stacker \
-  --example bench_legal
+echo "--- [0/2] Building cf_rollout_audit ---"
+cargo build --release --manifest-path blockfish-engine/Cargo.toml --example cf_rollout_audit
 
+echo "--- [1/2] Part A: BC-4 p=5 legal beam CRN audit (N=60, M=16) ---"
+SV_BIN=data/champ_sv_b02.bin \
+  N_DECS=60 M_WORLDS=16 ROLLOUT_BEAM_W=24 ROLLOUT_MPR=6 \
+  MIN_REM_G=20 MAX_REM_G=80 AUDIT_SEED=20261204 \
+  ./target/release/examples/cf_rollout_audit 2>&1
+
+echo "--- [2/2] Part B: On-policy Champion ResNet CRN cross-check (N=15, M=8) ---"
 CKPT=models/polaris195_m5005_resnet_c48b4_u.pt
 SOCK=/tmp/beam_resnet.sock
 rm -f "$SOCK"
@@ -40,23 +41,12 @@ for _ in $(seq 1 240); do
   sleep 0.5
 done
 
-mkdir -p data
-OUT_SV=data/champ_sv_b02.bin
-OUT_JSON=data/champ_selfplay_b04.json
-echo "--- [1/2] Collecting ${N_GAMES} games (200101..=$((200100+N_GAMES))) -> $OUT_SV & $OUT_JSON ---"
-DUMP_SV_BIN="$OUT_SV" DUMP_COMPACT_JSON="$OUT_JSON" \
-  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-  ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_GAMES" 200101 2>&1
-
-ls -lh "$OUT_SV" "$OUT_JSON"
-
-echo "--- [2/2] Persisting $OUT_SV and $OUT_JSON to git ---"
-git add -f "$OUT_SV" "$OUT_JSON"
-if ! git diff --cached --quiet; then
-  git commit -m "data(sv): persist ${N_GAMES} fp16 --fast Champion BFSV0001 + selfplay games (200101..=$((200100+N_GAMES))) from Run #108 [skip ci]"
-  git pull --rebase && git push && echo "GIT_PUSH_OK: $OUT_SV $OUT_JSON" || echo "GIT_PUSH_DEFERRED: will retry on worker exit"
-fi
+SV_BIN=data/champ_sv_b02.bin \
+  N_DECS=15 M_WORLDS=8 ROLLOUT_BEAM_W=48 ROLLOUT_MPR=10 \
+  MIN_REM_G=20 MAX_REM_G=80 AUDIT_SEED=20261204 \
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 \
+  PIMC_W=4 PIMC_H=6 PIMC_B=16 PIMC_K=32 PIMC_ROOTS=8 \
+  ./target/release/examples/cf_rollout_audit 2>&1
 
 python3 -c "
 import socket, struct
@@ -66,4 +56,4 @@ s.sendall(struct.pack('<I', 0xFFFFFFFF))
 s.close()
 " 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
-echo "=== Colab Run #108-GPU COMPLETE ==="
+echo "=== Colab Run #109 COMPLETE ==="
