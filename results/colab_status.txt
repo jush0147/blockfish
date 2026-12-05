@@ -1,17 +1,17 @@
-RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:14:17Z cores=8
+RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:16:20Z cores=8
 --- tail /tmp/colab_run.log ---
-
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 15.27s
---- [1/4] Exporting BFDS0001 Polaris/m5005 anchor ---
-Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.3s
---- [2/4] Fine-tuning Champion on True CRN Counterfactual Costs (4 ep, cf_w=0.35) ---
-Device: cuda | amp_dtype=torch.float16
-Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
-Loaded BFCF0001 (1 files): n_pairs=100, mean_dC=+1.63, mean_SE=2.15, flips(dC<0)=24 (sig=5) in 0.00s
-INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8103 val_top1=73.81% val_top3=93.70% val_vmae=2.44
-ep  1/4 | lr=0.00013 | tr_ce=0.8001 cf_rk=0.8752 cf_rg=0.5581 | val_ce=0.8427 val_top1=73.76% val_top3=93.09% val_vmae=2.35 | 209.5s *BEST*
-ep  2/4 | lr=0.00008 | tr_ce=0.7743 cf_rk=0.8406 cf_rg=0.2676 | val_ce=0.8570 val_top1=73.81% val_top3=93.04% val_vmae=2.36 | 216.1s
-ep  3/4 | lr=0.00003 | tr_ce=0.7557 cf_rk=0.8629 cf_rg=0.1919 | val_ce=0.8575 val_top1=74.09% val_top3=93.09% val_vmae=2.37 | 216.2s
+models/polaris195_cf1_crn_c48b4_u.pt             | val_ce=0.8427 | within_std(V)=1.560 | resid_mean=+10.65 resid_std=4.042 | tgt_resid_std=3.823 chosen_resid_mean=+7.77 | vmae=2.353 vbias=-0.031
+--- [3/4] Persisting models/polaris195_cf1_crn_c48b4_u.pt to git ---
+[rescue/independent-validation-20261116 6d79f487] ckpt(cf1): save precision-weighted CRN counterfactual C=48 B=4 from Run #112 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris195_cf1_crn_c48b4_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   a0633282..6d79f487  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: models/polaris195_cf1_crn_c48b4_u.pt
+--- [4/4] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01530
+W1205 11:15:21.341000 15545 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8427] resid_scale=1.000 fast=True
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
