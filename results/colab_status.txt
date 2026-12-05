@@ -1,4 +1,4 @@
-RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:22:28Z cores=8
+RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:24:31Z cores=8
 --- tail /tmp/colab_run.log ---
 models/polaris195_cf1_crn_c48b4_u.pt             | val_ce=0.8427 | within_std(V)=1.560 | resid_mean=+10.65 resid_std=4.042 | tgt_resid_std=3.823 chosen_resid_mean=+7.77 | vmae=2.353 vbias=-0.031
 --- [3/4] Persisting models/polaris195_cf1_crn_c48b4_u.pt to git ---
