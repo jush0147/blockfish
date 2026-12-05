@@ -1,15 +1,12 @@
 ================================================================
- Colab Run #108-GPU (COLLECT ON-POLICY BFSV0001 + SELF-PLAY WITH LOSSLESS fp16 --fast!)
-   Model: Lossless Champion (models/polaris195_m5005_resnet_c48b4_u.pt, --fast --dtype fp16)
-   Search: LOCKED H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% + 44B dedup + LUT BC4Pre
-   Collecting 24 fresh on-policy games (seeds 200101..=200124):
-     - DUMP_SV_BIN=data/champ_sv_b02.bin (12 counterfactual 8-ply PIMC root values per move)
-     - DUMP_COMPACT_JSON=data/champ_selfplay_b04.json (full replay-verifiable trajectories)
-   Next step: CRN legal full-rollout calibration audit (does dV_8ply predict true dC_completion?)
+ Colab Run #110b-GPU (EVAL-ONLY ~9m: models/polaris195_sv2_fp16_c48b4_u.pt)
+   Checkpoint already persisted in b9a6903 (val_ce=0.8197, within_std=1.115)
+   Eval: Paired lossless fp16 --fast 8-ply PIMC on 30001..=30012 (n=12)
+         vs Champion baseline: 183.92 (min=175, <=180: 5/12, <=178: 3/12, 0/12 top)
    (test20 40001..=40020 STRICTLY SEALED)
-   GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
+   GPU: Tesla T4 | Cores: 8 | RAM: 50Gi
 ================================================================
---- [0/2] Building bench_legal ---
+--- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -21,47 +18,47 @@ help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
     Updating crates.io index
  Downloading crates ...
-  Downloaded unicode-xid v0.2.1
-  Downloaded log v0.4.11
   Downloaded autocfg v1.0.1
-  Downloaded itoa v0.4.6
-  Downloaded thiserror-impl v1.0.22
-  Downloaded rand_chacha v0.2.2
-  Downloaded rand_pcg v0.2.1
   Downloaded cfg-if v0.1.10
-  Downloaded red_union_find v0.2.5
+  Downloaded itoa v0.4.6
   Downloaded getrandom v0.1.15
+  Downloaded rand_pcg v0.2.1
+  Downloaded rand_chacha v0.2.2
+  Downloaded unicode-xid v0.2.1
+  Downloaded quote v1.0.7
+  Downloaded rand_core v0.5.1
+  Downloaded num-integer v0.1.44
   Downloaded ppv-lite86 v0.2.10
   Downloaded thiserror v1.0.22
-  Downloaded num-integer v0.1.44
-  Downloaded quote v1.0.7
+  Downloaded thiserror-impl v1.0.22
+  Downloaded proc-macro2 v1.0.24
+  Downloaded log v0.4.11
+  Downloaded num-traits v0.2.14
   Downloaded ryu v1.0.5
   Downloaded serde_derive v1.0.118
-  Downloaded rand_core v0.5.1
-  Downloaded num-traits v0.2.14
-  Downloaded proc-macro2 v1.0.24
-  Downloaded serde_json v1.0.60
   Downloaded serde v1.0.118
   Downloaded rand v0.7.3
+  Downloaded serde_json v1.0.60
   Downloaded syn v1.0.48
   Downloaded libc v0.2.119
+  Downloaded red_union_find v0.2.5
    Compiling proc-macro2 v1.0.24
    Compiling unicode-xid v0.2.1
    Compiling syn v1.0.48
    Compiling libc v0.2.119
-   Compiling autocfg v1.0.1
    Compiling cfg-if v0.1.10
+   Compiling autocfg v1.0.1
    Compiling getrandom v0.1.15
    Compiling serde_derive v1.0.118
    Compiling serde v1.0.118
    Compiling ryu v1.0.5
-   Compiling ppv-lite86 v0.2.10
    Compiling serde_json v1.0.60
+   Compiling ppv-lite86 v0.2.10
    Compiling log v0.4.11
    Compiling itoa v0.4.6
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
    Compiling num-traits v0.2.14
    Compiling num-integer v0.1.44
+   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
    Compiling quote v1.0.7
    Compiling rand_core v0.5.1
    Compiling rand_chacha v0.2.2
@@ -193,50 +190,25 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.40s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02281
-W1205 04:48:47.112000 1959 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+    Finished `release` profile [optimized] target(s) in 22.29s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01518
+W1205 09:32:15.919000 1639 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [1/2] Collecting 24 games (200101..=200124) -> data/champ_sv_b02.bin & data/champ_selfplay_b04.json ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=24, full_has_mlp=true, ah=64x32) ===
-  [seed 200110] pcs=187 nds=64 0ds=87 (cov=40 O=13 nar= 4 wide=27 end= 3) cov_nxt=19.0% | 469.2s
-  [seed 200105] pcs=191 nds=66 0ds=91 (cov=32 O=19 nar=10 wide=26 end= 4) cov_nxt=18.0% | 493.1s
-  [seed 200102] pcs=185 nds=63 0ds=85 (cov=32 O=18 nar= 7 wide=24 end= 4) cov_nxt=14.0% | 496.3s
-  [seed 200104] pcs=185 nds=63 0ds=85 (cov=32 O=16 nar= 7 wide=28 end= 2) cov_nxt=18.0% | 500.5s
-  [seed 200103] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar= 7 wide=28 end= 4) cov_nxt=17.0% | 504.4s
-  [seed 200111] pcs=191 nds=65 0ds=91 (cov=29 O=17 nar= 8 wide=32 end= 5) cov_nxt=22.0% | 525.4s
-  [seed 200112] pcs=185 nds=63 0ds=85 (cov=32 O=14 nar= 6 wide=29 end= 4) cov_nxt=19.0% | 550.6s
-  [seed 200108] pcs=193 nds=66 0ds=93 (cov=29 O=20 nar= 8 wide=32 end= 4) cov_nxt=18.0% | 556.2s
-  [seed 200109] pcs=187 nds=64 0ds=87 (cov=38 O=18 nar= 7 wide=19 end= 5) cov_nxt=23.0% | 557.0s
-  [seed 200101] pcs=184 nds=63 0ds=84 (cov=27 O=19 nar= 6 wide=27 end= 5) cov_nxt=12.0% | 562.6s
-  [seed 200107] pcs=201 nds=69 0ds=101 (cov=39 O=19 nar=13 wide=24 end= 6) cov_nxt=20.0% | 582.0s
-  [seed 200106] pcs=198 nds=68 0ds=98 (cov=35 O=16 nar=12 wide=30 end= 5) cov_nxt=17.0% | 584.0s
-  [seed 200115] pcs=182 nds=61 0ds=82 (cov=30 O=14 nar= 9 wide=24 end= 5) cov_nxt=18.0% | 1032.7s
-  [seed 200116] pcs=188 nds=64 0ds=88 (cov=25 O=20 nar= 7 wide=32 end= 4) cov_nxt=20.0% | 1045.5s
-  [seed 200122] pcs=186 nds=63 0ds=86 (cov=30 O=16 nar=12 wide=26 end= 2) cov_nxt=14.0% | 1065.1s
-  [seed 200114] pcs=188 nds=64 0ds=88 (cov=34 O=17 nar= 5 wide=27 end= 5) cov_nxt=19.0% | 1066.4s
-  [seed 200118] pcs=185 nds=63 0ds=85 (cov=31 O=16 nar=10 wide=24 end= 4) cov_nxt=20.0% | 1073.1s
-  [seed 200113] pcs=193 nds=66 0ds=93 (cov=31 O=19 nar= 7 wide=33 end= 3) cov_nxt=15.0% | 1084.0s
-  [seed 200119] pcs=187 nds=64 0ds=87 (cov=28 O=18 nar=14 wide=20 end= 7) cov_nxt=15.0% | 1084.5s
-  [seed 200117] pcs=185 nds=62 0ds=85 (cov=31 O=17 nar= 2 wide=32 end= 3) cov_nxt=17.0% | 1087.4s
-  [seed 200124] pcs=191 nds=65 0ds=91 (cov=34 O=16 nar=12 wide=25 end= 4) cov_nxt=21.0% | 1089.5s
-  [seed 200123] pcs=181 nds=62 0ds=81 (cov=43 O=15 nar= 8 wide=13 end= 2) cov_nxt=22.0% | 1092.5s
-  [seed 200121] pcs=187 nds=63 0ds=87 (cov=27 O=21 nar= 5 wide=31 end= 3) cov_nxt=17.0% | 1092.9s
-  [seed 200120] pcs=194 nds=67 0ds=94 (cov=38 O=19 nar= 8 wide=21 end= 8) cov_nxt=19.0% | 1127.1s
-  DUMP_COMPACT_JSON: saved 24 completed games -> data/champ_selfplay_b04.json (73.0 KB)
-  DUMP_SV_BIN: saved 24 games, 4174 search-value decisions -> data/champ_sv_b02.bin (1440.6 KB)
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=24 mean=188.21 min=181 max=201 <=166: 0 top= 0 | nds=64.17 0ds=88.21 (cov=32.1 O=17.4 nar=8.1 wide=26.4 g0=0.0 end=4.2) cov_nxt=18.1% avg_c=12.4 | 1127.1s
--rw-r--r-- 1 root root  74K Dec  5 05:07 data/champ_selfplay_b04.json
--rw-r--r-- 1 root root 1.5M Dec  5 05:07 data/champ_sv_b02.bin
---- [2/2] Persisting data/champ_sv_b02.bin and data/champ_selfplay_b04.json to git ---
-[rescue/independent-validation-20261116 b87d0e36] data(sv): persist 24 fp16 --fast Champion BFSV0001 + selfplay games (200101..=200124) from Run #108 [skip ci]
- 2 files changed, 1 insertion(+)
- create mode 100644 data/champ_selfplay_b04.json
- create mode 100644 data/champ_sv_b02.bin
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   502996f5..b87d0e36  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: data/champ_sv_b02.bin data/champ_selfplay_b04.json
-resnet_eval_server SHUTDOWN | batches=19836 boards=181,854,235 (160,795 boards/s)
-=== Colab Run #108-GPU COMPLETE ===
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8197] resid_scale=1.000 fast=True
+--- [1/1] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
+  [seed 30001] pcs=185 nds=63 0ds=85 (cov=36 O=19 nar= 4 wide=23 end= 3) cov_nxt=16.0% | 549.4s
+  [seed 30007] pcs=189 nds=65 0ds=89 (cov=31 O=18 nar= 8 wide=29 end= 3) cov_nxt=14.0% | 565.5s
+  [seed 30004] pcs=182 nds=62 0ds=82 (cov=36 O=14 nar=10 wide=20 end= 2) cov_nxt=11.0% | 571.2s
+  [seed 30003] pcs=189 nds=65 0ds=89 (cov=32 O=16 nar=11 wide=26 end= 4) cov_nxt=17.0% | 601.0s
+  [seed 30006] pcs=185 nds=63 0ds=85 (cov=32 O=19 nar= 8 wide=22 end= 4) cov_nxt=19.0% | 601.1s
+  [seed 30002] pcs=183 nds=62 0ds=83 (cov=27 O=13 nar=11 wide=29 end= 3) cov_nxt=17.0% | 615.1s
+  [seed 30008] pcs=188 nds=64 0ds=88 (cov=31 O=16 nar= 8 wide=29 end= 4) cov_nxt=22.0% | 615.9s
+  [seed 30005] pcs=191 nds=66 0ds=91 (cov=37 O=15 nar= 6 wide=26 end= 7) cov_nxt=18.0% | 621.3s
+  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=12 wide=18 end= 3) cov_nxt=15.0% | 949.3s
+  [seed 30009] pcs=178 nds=60 0ds=78 (cov=34 O=13 nar= 6 wide=22 end= 3) cov_nxt=22.0% | 957.8s
+  [seed 30011] pcs=184 nds=62 0ds=84 (cov=34 O=13 nar= 2 wide=33 end= 2) cov_nxt=20.0% | 985.8s
+  [seed 30012] pcs=185 nds=63 0ds=85 (cov=25 O=18 nar= 8 wide=32 end= 2) cov_nxt=17.0% | 1006.6s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=184.92 min=178 max=191 <=166: 0 top= 0 | nds=63.00 0ds=84.92 (cov=32.0 O=16.0 nar=7.8 wide=25.8 g0=0.0 end=3.3) cov_nxt=17.3% avg_c=12.4 | 1006.6s
+resnet_eval_server SHUTDOWN | batches=10042 boards=87,629,182 (87,013 boards/s)
+=== Colab Run #110b-GPU COMPLETE ===

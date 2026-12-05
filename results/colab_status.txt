@@ -1,17 +1,1 @@
-RUNNING commit=24859de1 heartbeat=2026-12-05T09:47:45Z cores=8
---- tail /tmp/colab_run.log ---
-    Finished `release` profile [optimized] target(s) in 22.29s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01518
-W1205 09:32:15.919000 1639 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8197] resid_scale=1.000 fast=True
---- [1/1] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30001] pcs=185 nds=63 0ds=85 (cov=36 O=19 nar= 4 wide=23 end= 3) cov_nxt=16.0% | 549.4s
-  [seed 30007] pcs=189 nds=65 0ds=89 (cov=31 O=18 nar= 8 wide=29 end= 3) cov_nxt=14.0% | 565.5s
-  [seed 30004] pcs=182 nds=62 0ds=82 (cov=36 O=14 nar=10 wide=20 end= 2) cov_nxt=11.0% | 571.2s
-  [seed 30003] pcs=189 nds=65 0ds=89 (cov=32 O=16 nar=11 wide=26 end= 4) cov_nxt=17.0% | 601.0s
-  [seed 30006] pcs=185 nds=63 0ds=85 (cov=32 O=19 nar= 8 wide=22 end= 4) cov_nxt=19.0% | 601.1s
-  [seed 30002] pcs=183 nds=62 0ds=83 (cov=27 O=13 nar=11 wide=29 end= 3) cov_nxt=17.0% | 615.1s
-  [seed 30008] pcs=188 nds=64 0ds=88 (cov=31 O=16 nar= 8 wide=29 end= 4) cov_nxt=22.0% | 615.9s
-  [seed 30005] pcs=191 nds=66 0ds=91 (cov=37 O=15 nar= 6 wide=26 end= 7) cov_nxt=18.0% | 621.3s
+DONE commit=24859de1 exit=0 finished=2026-12-05T09:49:20Z
