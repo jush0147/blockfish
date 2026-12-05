@@ -1,4 +1,4 @@
-RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:06:02Z cores=12
+RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:08:04Z cores=12
 --- tail /tmp/colab_run.log ---
 warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
