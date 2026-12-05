@@ -1,17 +1,17 @@
-RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:10:07Z cores=12
+RUNNING commit=a9ab25b1 heartbeat=2026-12-05T09:12:10Z cores=12
 --- tail /tmp/colab_run.log ---
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 21.88s
---- [1/4] Exporting BFDS0001 Polaris/m5005 anchor ---
-Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.4s
---- [2/4] Fine-tuning Champion with fp16 BFSV0001 Distillation (6 ep, tau_s=0.35, max-neg=0) ---
-Device: cuda | amp_dtype=torch.bfloat16
-Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.51s (train_decs=98,891, val_decs=2,142)
-Loaded BFSV0001 (1 files): kept=3,899 decs (27,704 cands), dropped=275 outliers in 0.07s
-INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8105 val_top1=73.72% val_top3=93.65% val_vmae=2.45
-ep  1/6 | lr=0.00019 | tr_ce=0.8117 sv_kl=0.5985 sv_mg=0.6889 | val_ce=0.8197 val_top1=72.92% val_top3=93.42% val_vmae=2.33 | 170.1s *BEST*
-ep  2/6 | lr=0.00015 | tr_ce=0.7868 sv_kl=0.4834 sv_mg=0.6523 | val_ce=0.8263 val_top1=73.11% val_top3=93.37% val_vmae=2.35 | 170.1s
-ep  3/6 | lr=0.00011 | tr_ce=0.7632 sv_kl=0.3758 sv_mg=0.6170 | val_ce=0.8401 val_top1=73.39% val_top3=93.09% val_vmae=2.35 | 170.0s
-ep  4/6 | lr=0.00006 | tr_ce=0.7435 sv_kl=0.2991 sv_mg=0.5797 | val_ce=0.8523 val_top1=73.25% val_top3=92.86% val_vmae=2.35 | 170.0s
-ep  5/6 | lr=0.00002 | tr_ce=0.7290 sv_kl=0.2569 sv_mg=0.5521 | val_ce=0.8595 val_top1=72.97% val_top3=92.86% val_vmae=2.35 | 170.0s
+Loaded 4,659,390 moves in 0.50s (train_decs=98,891, val_decs=2,142)
+=== Value Scale & Calibration Diagnostic (val_decs=2142, device=cuda) ===
+models/polaris195_m5005_resnet_c48b4_u.pt        | val_ce=0.8103 | within_std(V)=1.307 | resid_mean=+9.04 resid_std=4.110 | tgt_resid_std=3.858 chosen_resid_mean=+6.68 | vmae=2.445 vbias=-1.149
+models/polaris195_sv2_fp16_c48b4_u.pt            | val_ce=0.8197 | within_std(V)=1.115 | resid_mean=+9.39 resid_std=3.804 | tgt_resid_std=3.750 chosen_resid_mean=+7.48 | vmae=2.331 vbias=-0.364
+--- [3/4] Persisting models/polaris195_sv2_fp16_c48b4_u.pt to git ---
+[rescue/independent-validation-20261116 b9a69033] ckpt(sv2): save fp16 BFSV0001 distilled C=48 B=4 from Run #110 [skip ci]
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 models/polaris195_sv2_fp16_c48b4_u.pt
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   3fa5f732..b9a69033  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: models/polaris195_sv2_fp16_c48b4_u.pt
+--- [4/4] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01736
+W1205 09:11:56.488000 6460 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
