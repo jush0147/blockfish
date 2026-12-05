@@ -1,4 +1,4 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:10:58Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:13:00Z cores=8
 --- tail /tmp/colab_run.log ---
    |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
