@@ -367,9 +367,11 @@ pub struct BeamConfig {
     /// do NOT skip Stage-4 8-ply ResNet PIMC (fixes pure-BC4 fallback on `unsp==0, rem_g=5..9`).
     pub pimc_endgame: bool,
     /// Optional Nested Legal Expectimax group count (`0` = disabled, bit-identical default).
-    /// When `G > 0` divides `root_pimc_worlds` (`W = G * M`), each outer group `g` shares the
-    /// exact legally revealed `(q[6], spawn_0)` after step 0 and enforces a shared ply-2 decision
-    /// `m_2` across its `M` inner worlds with conservative missing-branch imputation (zero survivorship bias).
+    /// When `G > 0` divides `root_pimc_worlds` (`W = G * M`), each outer group `g` is stratified
+    /// independently over `(q[6], first_hole)` and its `M` inner worlds share only the exact
+    /// legally revealed `(q[6], spawn_0(root_fp))` after step 0, enforcing a shared ply-2 decision
+    /// `m_2` with conservative heuristic missing-branch penalty (`worst_beam_sc[u] + 50`) to
+    /// mitigate survivorship bias (plies >= 3 remain independent).
     pub root_pimc_nested_groups: usize,
 }
 
@@ -1591,116 +1593,198 @@ impl BeamSearcher {
                     }
                 }
 
-                for w in 0..w_cnt {
-                    for i in 0..q_len {
-                        world_qs[w][i] = q[i];
-                        world_bags[w][i] = bag_mask;
-                    }
-                    let mut bag = bag_mask;
-                    let mut w_rng = crn_seed
-                        ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
-                        ^ 0xBF58476D1CE4E5B9;
-                    if q_len < need_q_len {
-                        if bag_n > 0 {
-                            let p0 = bag_bits[w % bag_n];
-                            world_qs[w][q_len] = p0;
-                            bag &= !(1u8 << p0);
-                            if bag == 0 {
-                                bag = 0x7F;
-                            }
-                            world_bags[w][q_len] = bag;
-                            for step in (q_len + 1)..need_q_len {
-                                world_qs[w][step] = Self::draw_from_bag(&mut bag, &mut w_rng);
-                                world_bags[w][step] = bag;
-                            }
-                        } else {
-                            for step in q_len..need_q_len {
-                                world_qs[w][step] = Self::draw_from_bag(&mut bag, &mut w_rng);
-                                world_bags[w][step] = bag;
-                            }
-                        }
-                    }
-                    world_end_bags[w] = bag;
-
-                    let mut h_rng = w_rng ^ 0xD6E8FEB86659FD93;
-                    let mut prev_h = match init_prev_hole {
-                        Some(ph) => ph,
-                        None => {
-                            h_rng = h_rng
-                                .wrapping_mul(6364136223846793005)
-                                .wrapping_add(1442695040888963407);
-                            ((h_rng >> 32) as u16) % 10
-                        }
-                    };
-                    for k in 0..48 {
-                        let off = if k == 0 && init_prev_hole.is_some() {
-                            first_offs[w]
-                        } else {
-                            h_rng = h_rng
-                                .wrapping_mul(6364136223846793005)
-                                .wrapping_add(1442695040888963407);
-                            (((h_rng >> 32) as u16) % 9) + 1
-                        };
-                        prev_h = (prev_h + off) % 10;
-                        world_holes[w][k] = prev_h;
-                    }
-                }
-
-                let unspawned_0 = (rem_g0 as usize).saturating_sub(root_board.garbage_rows as usize);
-
-                // Optional G x M Nested Legal Expectimax world structure:
-                // Within each outer group `g`, all `m_inner` worlds share the exact legally revealed
-                // post-step-0 information (`q[q_len]` and `world_holes[0..s0_max]`), while keeping
-                // all still-hidden future pieces (`q[q_len+1..]`) and holes (`world_holes[s0_max..]`) independent.
                 let nested_g = cfg.root_pimc_nested_groups;
-                if nested_g > 0 && w_cnt >= nested_g && w_cnt % nested_g == 0 && w_cnt / nested_g >= 2 {
+                let nested_active = nested_g > 0
+                    && w_cnt >= nested_g
+                    && w_cnt % nested_g == 0
+                    && w_cnt / nested_g >= 2;
+                if nested_active {
+                    // Direct G x M outer-group stratified sampling:
+                    // - Outer group `g in 0..nested_g` stratifies `q[q_len]` via `bag_bits[g % bag_n]`
+                    //   (avoiding `w0 = g*m_inner` aliasing when `bag_n` is 2 or 4) and `first_offs[g]`.
+                    // - Inner worlds `u in 0..m_inner` share `q[q_len]` and stratify `q[q_len + 1]`
+                    //   over the remaining bag; exact per-root `spawn_0(root_fp)` hole branching is
+                    //   constructed inside `root_pimc_eval_all_lockstep_resnet` (zero unrevealed hole leakage).
                     let m_inner = w_cnt / nested_g;
-                    let s0_max = 9usize
-                        .saturating_sub(root_board.garbage_rows as usize)
-                        .min(unspawned_0)
-                        .min(9);
                     for g in 0..nested_g {
                         let w0 = g * m_inner;
-                        for u in 1..m_inner {
+                        let mut g_rng = crn_seed
+                            ^ ((g as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
+                            ^ 0xBF58476D1CE4E5B9;
+                        let mut g_bag = bag_mask;
+                        let p0_opt = if q_len < need_q_len {
+                            let p0 = if bag_n > 0 {
+                                let p = bag_bits[g % bag_n];
+                                g_bag &= !(1u8 << p);
+                                if g_bag == 0 {
+                                    g_bag = 0x7F;
+                                }
+                                p
+                            } else {
+                                Self::draw_from_bag(&mut g_bag, &mut g_rng)
+                            };
+                            Some(p0)
+                        } else {
+                            None
+                        };
+
+                        let mut inner_bits = [0u8; 7];
+                        let mut inner_n = 0usize;
+                        let mut ibm = g_bag;
+                        while ibm != 0 {
+                            inner_bits[inner_n] = ibm.trailing_zeros() as u8;
+                            inner_n += 1;
+                            ibm &= ibm - 1;
+                        }
+                        let mut ishf_rng = g_rng ^ 0xA0761D6478BD642F;
+                        for i in (1..inner_n).rev() {
+                            ishf_rng = ishf_rng
+                                .wrapping_mul(6364136223846793005)
+                                .wrapping_add(1442695040888963407);
+                            let j = ((ishf_rng >> 32) as usize) % (i + 1);
+                            inner_bits.swap(i, j);
+                        }
+
+                        let mut gh_rng = g_rng ^ 0xD6E8FEB86659FD93;
+                        let mut g_prev_h = match init_prev_hole {
+                            Some(ph) => ph,
+                            None => {
+                                gh_rng = gh_rng
+                                    .wrapping_mul(6364136223846793005)
+                                    .wrapping_add(1442695040888963407);
+                                ((gh_rng >> 32) as u16) % 10
+                            }
+                        };
+                        for k in 0..48 {
+                            let off = if k == 0 && init_prev_hole.is_some() {
+                                first_offs[g]
+                            } else {
+                                gh_rng = gh_rng
+                                    .wrapping_mul(6364136223846793005)
+                                    .wrapping_add(1442695040888963407);
+                                (((gh_rng >> 32) as u16) % 9) + 1
+                            };
+                            g_prev_h = (g_prev_h + off) % 10;
+                            world_holes[w0][k] = g_prev_h;
+                        }
+
+                        for u in 0..m_inner {
                             let w = w0 + u;
+                            for i in 0..q_len {
+                                world_qs[w][i] = q[i];
+                                world_bags[w][i] = bag_mask;
+                            }
+                            let mut bag = g_bag;
                             let mut w_rng = crn_seed
                                 ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
                                 ^ 0x517CC1B727220A95;
-                            if q_len < need_q_len {
-                                world_qs[w][q_len] = world_qs[w0][q_len];
-                                world_bags[w][q_len] = world_bags[w0][q_len];
-                                let mut bag = world_bags[w][q_len];
+                            if let Some(p0) = p0_opt {
+                                world_qs[w][q_len] = p0;
+                                world_bags[w][q_len] = bag;
+                                if q_len + 1 < need_q_len {
+                                    if inner_n > 0 {
+                                        let p1 = inner_bits[u % inner_n];
+                                        world_qs[w][q_len + 1] = p1;
+                                        bag &= !(1u8 << p1);
+                                        if bag == 0 {
+                                            bag = 0x7F;
+                                        }
+                                        world_bags[w][q_len + 1] = bag;
+                                        for step in (q_len + 2)..need_q_len {
+                                            world_qs[w][step] =
+                                                Self::draw_from_bag(&mut bag, &mut w_rng);
+                                            world_bags[w][step] = bag;
+                                        }
+                                    } else {
+                                        for step in (q_len + 1)..need_q_len {
+                                            world_qs[w][step] =
+                                                Self::draw_from_bag(&mut bag, &mut w_rng);
+                                            world_bags[w][step] = bag;
+                                        }
+                                    }
+                                }
+                            }
+                            world_end_bags[w] = bag;
+                            if u > 0 {
+                                let mut ih_rng = w_rng ^ 0xD6E8FEB86659FD93;
+                                let mut prev_h = match init_prev_hole {
+                                    Some(ph) => ph,
+                                    None => {
+                                        ih_rng = ih_rng
+                                            .wrapping_mul(6364136223846793005)
+                                            .wrapping_add(1442695040888963407);
+                                        ((ih_rng >> 32) as u16) % 10
+                                    }
+                                };
+                                for k in 0..48 {
+                                    ih_rng = ih_rng
+                                        .wrapping_mul(6364136223846793005)
+                                        .wrapping_add(1442695040888963407);
+                                    let off = (((ih_rng >> 32) as u16) % 9) + 1;
+                                    prev_h = (prev_h + off) % 10;
+                                    world_holes[w][k] = prev_h;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    for w in 0..w_cnt {
+                        for i in 0..q_len {
+                            world_qs[w][i] = q[i];
+                            world_bags[w][i] = bag_mask;
+                        }
+                        let mut bag = bag_mask;
+                        let mut w_rng = crn_seed
+                            ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
+                            ^ 0xBF58476D1CE4E5B9;
+                        if q_len < need_q_len {
+                            if bag_n > 0 {
+                                let p0 = bag_bits[w % bag_n];
+                                world_qs[w][q_len] = p0;
+                                bag &= !(1u8 << p0);
+                                if bag == 0 {
+                                    bag = 0x7F;
+                                }
+                                world_bags[w][q_len] = bag;
                                 for step in (q_len + 1)..need_q_len {
                                     world_qs[w][step] = Self::draw_from_bag(&mut bag, &mut w_rng);
                                     world_bags[w][step] = bag;
                                 }
-                                world_end_bags[w] = bag;
-                            }
-                            for k in 0..s0_max {
-                                world_holes[w][k] = world_holes[w0][k];
-                            }
-                            let mut h_rng = w_rng ^ 0xD6E8FEB86659FD93;
-                            let mut prev_h = if s0_max > 0 {
-                                world_holes[w][s0_max - 1]
                             } else {
-                                init_prev_hole.unwrap_or_else(|| {
-                                    h_rng = h_rng
-                                        .wrapping_mul(6364136223846793005)
-                                        .wrapping_add(1442695040888963407);
-                                    ((h_rng >> 32) as u16) % 10
-                                })
-                            };
-                            for k in s0_max..48 {
+                                for step in q_len..need_q_len {
+                                    world_qs[w][step] = Self::draw_from_bag(&mut bag, &mut w_rng);
+                                    world_bags[w][step] = bag;
+                                }
+                            }
+                        }
+                        world_end_bags[w] = bag;
+
+                        let mut h_rng = w_rng ^ 0xD6E8FEB86659FD93;
+                        let mut prev_h = match init_prev_hole {
+                            Some(ph) => ph,
+                            None => {
                                 h_rng = h_rng
                                     .wrapping_mul(6364136223846793005)
                                     .wrapping_add(1442695040888963407);
-                                let off = (((h_rng >> 32) as u16) % 9) + 1;
-                                prev_h = (prev_h + off) % 10;
-                                world_holes[w][k] = prev_h;
+                                ((h_rng >> 32) as u16) % 10
                             }
+                        };
+                        for k in 0..48 {
+                            let off = if k == 0 && init_prev_hole.is_some() {
+                                first_offs[w]
+                            } else {
+                                h_rng = h_rng
+                                    .wrapping_mul(6364136223846793005)
+                                    .wrapping_add(1442695040888963407);
+                                (((h_rng >> 32) as u16) % 9) + 1
+                            };
+                            prev_h = (prev_h + off) % 10;
+                            world_holes[w][k] = prev_h;
                         }
                     }
                 }
+
+                let unspawned_0 = (rem_g0 as usize).saturating_sub(root_board.garbage_rows as usize);
 
                 // Phase 4A: Coarse prescreen over all active_roots -> prune to fine_k before deep eval
                 let fine_k = cfg.root_pimc_fine_roots.clamp(2, 16);
@@ -1803,6 +1887,7 @@ impl BeamSearcher {
                         &world_bags,
                         &world_end_bags,
                         &world_holes,
+                        crn_seed,
                         h,
                         width_fine,
                         cfg,
@@ -4216,6 +4301,7 @@ impl BeamSearcher {
         world_bags: &[[u8; 64]; 24],
         world_end_bags: &[u8; 24],
         world_holes: &[[u16; 48]; 24],
+        crn_seed: u64,
         horizon: usize,
         width: usize,
         cfg: &BeamConfig,
@@ -4255,6 +4341,11 @@ impl BeamSearcher {
         } else {
             Vec::new()
         };
+        let mut slot_holes: Vec<[u16; 48]> = if nested_active {
+            vec![[0u16; 48]; n_slots]
+        } else {
+            Vec::new()
+        };
         let mut evals = 0usize;
 
         for (ai, &root_fp) in root_fps.iter().enumerate() {
@@ -4275,15 +4366,65 @@ impl BeamSearcher {
             };
             let nds_cur = lines0.saturating_sub(ds0) as u16;
             let ng_cur = u8::from(root_board.garbage_rows == 0 && rem_g0 > 0);
+            let s0_exact = if nested_active && rem0 > 0 {
+                let target_g0: usize = if cfg.root_pimc_steady_g4 || lines0 > 0 { 4 } else { 9 };
+                let g_after0 = b_base.garbage_rows as usize;
+                let unsp_after0 = (rem0 as usize).saturating_sub(g_after0);
+                target_g0.saturating_sub(g_after0).min(unsp_after0).min(48)
+            } else {
+                0
+            };
+            let base_prev_h = if b_base.garbage_rows > 0 {
+                let h0 = (!b_base.data[0] & 0x3FF).trailing_zeros() as u16;
+                if h0 < 10 { Some(h0) } else { None }
+            } else {
+                None
+            };
 
             for w in 0..w_cnt {
                 let s = ai * w_cnt + w;
+                if nested_active {
+                    let g = w / m_inner;
+                    let u = w % m_inner;
+                    let w0 = g * m_inner;
+                    slot_holes[s][..s0_exact].copy_from_slice(&world_holes[w0][..s0_exact]);
+                    if u == 0 {
+                        slot_holes[s][s0_exact..].copy_from_slice(&world_holes[w0][s0_exact..]);
+                    } else {
+                        let mut h_rng = crn_seed
+                            ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
+                            ^ 0x85EBCA77C2B2AE63;
+                        let mut prev_h = if s0_exact > 0 {
+                            slot_holes[s][s0_exact - 1]
+                        } else if let Some(ph) = base_prev_h {
+                            ph
+                        } else {
+                            h_rng = h_rng
+                                .wrapping_mul(6364136223846793005)
+                                .wrapping_add(1442695040888963407);
+                            ((h_rng >> 32) as u16) % 10
+                        };
+                        for k in s0_exact..48 {
+                            h_rng = h_rng
+                                .wrapping_mul(6364136223846793005)
+                                .wrapping_add(1442695040888963407);
+                            let off = (((h_rng >> 32) as u16) % 9) + 1;
+                            prev_h = (prev_h + off) % 10;
+                            slot_holes[s][k] = prev_h;
+                        }
+                    }
+                }
                 evals += 1;
                 if rem0 == 0 && b_base.rows < 20 {
                     done_sc[s] = Some(-15_000_000 + 100 + (b_base.rows as i64) * 5);
                     continue;
                 }
                 let mut b0 = b_base;
+                let holes_s: &[u16] = if nested_active {
+                    &slot_holes[s]
+                } else {
+                    &world_holes[w]
+                };
                 if rem0 > 0
                     && !Self::spawn_cheese_from_stream(
                         &mut b0,
@@ -4291,7 +4432,7 @@ impl BeamSearcher {
                         lines0,
                         cfg.root_pimc_steady_g4,
                         unspawned_0,
-                        &world_holes[w],
+                        holes_s,
                     )
                 {
                     done_sc[s] = Some(5_000_000);
@@ -4329,7 +4470,11 @@ impl BeamSearcher {
                 let world_q = &world_qs[w][..need_q_len];
                 let world_bag = &world_bags[w][..need_q_len];
                 let end_bag = world_end_bags[w];
-                let w_holes = &world_holes[w];
+                let w_holes: &[u16] = if nested_active {
+                    &slot_holes[s]
+                } else {
+                    &world_holes[w]
+                };
                 let wq_len = world_q.len();
 
                 self.pimc_next.clear();
@@ -4677,9 +4822,11 @@ impl BeamSearcher {
 
         let mut out_scores = vec![5_000_000i64; n_slots];
         if nested_active {
-            // Zero-survivorship-bias shared-m2 aggregation per (root, outer_group):
-            // Every candidate `m2` branch_id is evaluated across ALL `m_inner` worlds;
-            // if a branch was pruned in world `u`, impute `missing_sc[u] = worst_beam_sc[u] + 50`.
+            // Shared-m2 aggregation per (root, outer_group):
+            // Every candidate `m2` branch_id is scored across ALL `m_inner` worlds;
+            // if a branch was pruned in world `u`, apply conservative heuristic penalty
+            // `missing_sc[u] = worst_beam_sc[u] + 50` to mitigate survivorship bias
+            // (heuristic bound, not a mathematical zero-bias guarantee).
             for ai in 0..eval_k {
                 for g in 0..nested_g {
                     let base = ai * w_cnt + g * m_inner;
