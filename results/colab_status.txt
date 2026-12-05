@@ -1,8 +1,5 @@
-RUNNING commit=7289e832 heartbeat=2026-12-05T08:04:27Z cores=12
+RUNNING commit=7289e832 heartbeat=2026-12-05T08:06:30Z cores=12
 --- tail /tmp/colab_run.log ---
-   |
-   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
-   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
 help: use `'_` for type paths
    |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
@@ -15,3 +12,6 @@ Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
 Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
 CRN Legal Full-Rollout Audit: 36 sampled decs (from 2364 eligible, rem_g in 20..=80), M=12 CRN worlds, BC-4 p=5 beam W=16 MPR=4 rerank_only=false
   [progress] 43/432 world-tasks done (65.0s elapsed, ETA 588s)
+  [progress] 86/432 world-tasks done (122.7s elapsed, ETA 494s)
+  [progress] 129/432 world-tasks done (168.5s elapsed, ETA 396s)
+  [progress] 172/432 world-tasks done (218.2s elapsed, ETA 330s)
