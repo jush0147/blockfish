@@ -1,17 +1,1 @@
-RUNNING commit=b940a37e heartbeat=2026-12-05T10:38:33Z cores=8
---- tail /tmp/colab_run.log ---
-warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-    Finished `release` profile [optimized] target(s) in 19.37s
---- [1/2] Collecting 100 high-leverage CRN counterfactual pairs -> data/champ_cf_b01.bin ---
-Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
-High-leverage CRN sampling: bucket0(both_zds)=40/673, bucket1(ds_tradeoff)=35/997, bucket2(close_r2)=25/1113
-Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
-CRN Legal Full-Rollout Audit: 100 sampled decs (from 2783 eligible, rem_g in 15..=80), M=8 CRN worlds, BC-4 p=5 beam W=16 MPR=4 rerank_only=false (high_leverage=true)
-  [progress] 80/800 world-tasks done (98.8s elapsed, ETA 889s)
-  [progress] 160/800 world-tasks done (199.0s elapsed, ETA 796s)
-  [progress] 240/800 world-tasks done (274.4s elapsed, ETA 640s)
-  [progress] 320/800 world-tasks done (341.4s elapsed, ETA 512s)
-  [progress] 400/800 world-tasks done (451.4s elapsed, ETA 451s)
-  [progress] 480/800 world-tasks done (560.7s elapsed, ETA 374s)
-  [progress] 560/800 world-tasks done (661.9s elapsed, ETA 284s)
-  [progress] 640/800 world-tasks done (758.5s elapsed, ETA 190s)
+DONE commit=b940a37e exit=0 finished=2026-12-05T10:40:00Z
