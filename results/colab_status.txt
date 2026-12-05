@@ -1,6 +1,5 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:04:50Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:06:52Z cores=8
 --- tail /tmp/colab_run.log ---
-   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
 help: use `'_` for type paths
    |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
@@ -15,3 +14,4 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) 
 Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=80%
   [progress] 60/300 (200.0s)
   [progress] 120/300 (412.8s)
+  [progress] 180/300 (586.9s)
