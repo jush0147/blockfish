@@ -1,6 +1,5 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:37:31Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:39:34Z cores=8
 --- tail /tmp/colab_run.log ---
-  [progress] 300/300 (972.1s)
 
 === Polaris Elite Mid+Late Diagnosis: ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=100% (972.1s) ===
   States=300 | Top-1 agree=241/300 ( 80.3%) | a_polaris in PIMC=287/300 ( 95.7%)
@@ -15,3 +14,4 @@ RUNNING commit=d775c35b heartbeat=2026-12-05T13:37:31Z cores=8
 Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=112 CVaR=+25 a=80%
   [progress] 60/300 (203.2s)
   [progress] 120/300 (414.8s)
+  [progress] 180/300 (588.7s)
