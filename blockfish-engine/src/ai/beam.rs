@@ -373,6 +373,10 @@ pub struct BeamConfig {
     /// `m_2` with conservative heuristic missing-branch penalty (`worst_beam_sc[u] + 50`) to
     /// mitigate survivorship bias (plies >= 3 remain independent).
     pub root_pimc_nested_groups: usize,
+    /// Control-group flag: when true alongside `root_pimc_nested_groups > 0`, keeps the exact
+    /// same G x M nested world sampling (`world_qs`, `slot_holes`) but disables ply-2 sync
+    /// pruning and shared `m_2` aggregation (isolating sampling structure vs shared decision).
+    pub root_pimc_nested_no_share: bool,
 }
 
 impl Default for BeamConfig {
@@ -439,6 +443,7 @@ impl Default for BeamConfig {
             prefilter_model: None,
             pimc_endgame: false,
             root_pimc_nested_groups: 0,
+            root_pimc_nested_no_share: false,
         }
     }
 }
@@ -4331,9 +4336,10 @@ impl BeamSearcher {
         let mut done_sc: Vec<Option<i64>> = vec![None; n_slots];
         let mut best_done: Vec<i64> = vec![i64::MAX; n_slots];
         let nested_g = cfg.root_pimc_nested_groups;
-        let nested_active =
+        let nested_worlds =
             nested_g > 0 && w_cnt >= nested_g && w_cnt % nested_g == 0 && w_cnt / nested_g >= 2;
-        let m_inner = if nested_active { w_cnt / nested_g } else { 1 };
+        let nested_active = nested_worlds && !cfg.root_pimc_nested_no_share;
+        let m_inner = if nested_worlds { w_cnt / nested_g } else { 1 };
         let mut best_done_m2: Vec<HashMap<u8, i64, FxBuildHasher>> = if nested_active {
             (0..n_slots)
                 .map(|_| HashMap::with_capacity_and_hasher(8, FxBuildHasher::default()))
@@ -4341,7 +4347,7 @@ impl BeamSearcher {
         } else {
             Vec::new()
         };
-        let mut slot_holes: Vec<[u16; 48]> = if nested_active {
+        let mut slot_holes: Vec<[u16; 48]> = if nested_worlds {
             vec![[0u16; 48]; n_slots]
         } else {
             Vec::new()
@@ -4366,7 +4372,7 @@ impl BeamSearcher {
             };
             let nds_cur = lines0.saturating_sub(ds0) as u16;
             let ng_cur = u8::from(root_board.garbage_rows == 0 && rem_g0 > 0);
-            let s0_exact = if nested_active && rem0 > 0 {
+            let s0_exact = if nested_worlds && rem0 > 0 {
                 let target_g0: usize = if cfg.root_pimc_steady_g4 || lines0 > 0 { 4 } else { 9 };
                 let g_after0 = b_base.garbage_rows as usize;
                 let unsp_after0 = (rem0 as usize).saturating_sub(g_after0);
@@ -4383,7 +4389,7 @@ impl BeamSearcher {
 
             for w in 0..w_cnt {
                 let s = ai * w_cnt + w;
-                if nested_active {
+                if nested_worlds {
                     let g = w / m_inner;
                     let u = w % m_inner;
                     let w0 = g * m_inner;
@@ -4420,7 +4426,7 @@ impl BeamSearcher {
                     continue;
                 }
                 let mut b0 = b_base;
-                let holes_s: &[u16] = if nested_active {
+                let holes_s: &[u16] = if nested_worlds {
                     &slot_holes[s]
                 } else {
                     &world_holes[w]
@@ -4470,7 +4476,7 @@ impl BeamSearcher {
                 let world_q = &world_qs[w][..need_q_len];
                 let world_bag = &world_bags[w][..need_q_len];
                 let end_bag = world_end_bags[w];
-                let w_holes: &[u16] = if nested_active {
+                let w_holes: &[u16] = if nested_worlds {
                     &slot_holes[s]
                 } else {
                     &world_holes[w]

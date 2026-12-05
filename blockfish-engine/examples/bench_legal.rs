@@ -1566,8 +1566,12 @@ fn main() {
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(0);
             c_m3.root_pimc_nested_groups = pimc_nested_g;
+            let pimc_nested_no_share = std::env::var("PIMC_NESTED_NO_SHARE")
+                .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+                .unwrap_or(false);
+            c_m3.root_pimc_nested_no_share = pimc_nested_no_share;
             let lbl = format!(
-                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}{}{}{}",
+                "fullmlp_2stage_w{}_h{}_b{}_k{}_c{}_resnet_a{}{}{}{}{}{}{}{}",
                 pimc_w,
                 pimc_h,
                 pimc_b,
@@ -1579,7 +1583,8 @@ fn main() {
                 if root_prop > 0 { format!("_rp{}", root_prop) } else { String::new() },
                 if has_pre { "_pre" } else { "" },
                 if pimc_eg { "_pe" } else { "" },
-                if pimc_nested_g > 0 { format!("_ng{}", pimc_nested_g) } else { String::new() }
+                if pimc_nested_g > 0 { format!("_ng{}", pimc_nested_g) } else { String::new() },
+                if pimc_nested_g > 0 && pimc_nested_no_share { "_noshare" } else { "" }
             );
             blockfish::ai::beam::reset_beam_profile();
             eval_seeds(&lbl, &seeds, &c_m3);
