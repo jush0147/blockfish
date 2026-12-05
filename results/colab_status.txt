@@ -1,6 +1,5 @@
-RUNNING commit=1f9d9a74 heartbeat=2026-12-05T01:11:03Z cores=8
+RUNNING commit=1f9d9a74 heartbeat=2026-12-05T01:13:06Z cores=8
 --- tail /tmp/colab_run.log ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01996
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
 --- [1/2] Expanding CVaR=-50 to 30007..=30012 (6 games -> completes 12-seed paired!) ---
@@ -15,3 +14,4 @@ fullmlp_2stage_w16_h8_b28_k56_c-50_resnet_a80 n= 6 mean=186.67 min=180 max=197 <
   seeds: [30007:197, 30008:191, 30009:183, 30010:180, 30011:189, 30012:180]
 --- [2/2] Bracketing CVaR=-100 (100% best-25% pure upside) on 30001..=30006 ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
+  [seed 30002] pcs=195 nds=67 0ds=95 (cov=24 O=20 nar=10 wide=35 end= 6) cov_nxt=14.0% | 464.4s
