@@ -492,14 +492,25 @@ fn main() {
 
     let per_phase = (n_decs_sample / 3).max(1);
     let mut sampled: Vec<SvDecision> = Vec::with_capacity(n_decs_sample);
-    for d in early.iter().take(per_phase) {
-        sampled.push((*d).clone());
+    for i in 0..per_phase {
+        if let Some(d) = early.get(i) {
+            sampled.push((*d).clone());
+        }
+        if let Some(d) = mid.get(i) {
+            sampled.push((*d).clone());
+        }
+        if let Some(d) = late.get(i) {
+            sampled.push((*d).clone());
+        }
     }
-    for d in mid.iter().take(per_phase) {
-        sampled.push((*d).clone());
-    }
-    for d in late.iter().take(n_decs_sample.saturating_sub(sampled.len())) {
-        sampled.push((*d).clone());
+    let mut extra_i = per_phase;
+    while sampled.len() < n_decs_sample {
+        if let Some(d) = late.get(extra_i) {
+            sampled.push((*d).clone());
+        } else {
+            break;
+        }
+        extra_i += 1;
     }
     let eligible_total = early.len() + mid.len() + late.len();
     assert!(!sampled.is_empty(), "no eligible decisions");
