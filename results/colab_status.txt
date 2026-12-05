@@ -1,17 +1,1 @@
-RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:51:41Z cores=8
---- tail /tmp/colab_run.log ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
-  [seed 30002] pcs=188 nds=64 0ds=88 (cov=21 O=19 nar=12 wide=33 end= 3) cov_nxt=16.0% | 458.7s
-  [seed 30003] pcs=186 nds=62 0ds=86 (cov=29 O=17 nar=11 wide=25 end= 4) cov_nxt=18.0% | 465.2s
-  [seed 30001] pcs=188 nds=64 0ds=88 (cov=31 O=17 nar=10 wide=27 end= 3) cov_nxt=16.0% | 483.1s
-  [seed 30005] pcs=186 nds=63 0ds=86 (cov=27 O=17 nar=10 wide=25 end= 7) cov_nxt=16.0% | 507.5s
-  [seed 30004] pcs=186 nds=63 0ds=86 (cov=44 O=14 nar= 4 wide=20 end= 4) cov_nxt=25.0% | 510.9s
-  [seed 30006] pcs=196 nds=68 0ds=96 (cov=38 O=16 nar= 9 wide=27 end= 6) cov_nxt=22.0% | 518.8s
-fullmlp_2stage_w16_h8_b28_k56_c0_resnet_a80 n= 6 mean=188.33 min=186 max=196 <=166: 0 top= 0 | nds=64.00 0ds=88.33 (cov=31.7 O=16.7 nar=9.3 wide=26.2 g0=0.0 end=4.5) cov_nxt=18.8% avg_c=12.2 | 518.8s
-  seeds: [30001:188, 30002:188, 30003:186, 30004:186, 30005:186, 30006:196]
---- [2/2] Wave 2: PIMC_CVAR=-50 (risk-seeking: 50% mean + 50% best-25%, 30001..=30006) ---
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
-  [seed 30005] pcs=180 nds=61 0ds=80 (cov=24 O=15 nar=12 wide=26 end= 3) cov_nxt=14.0% | 446.3s
-  [seed 30002] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar=13 wide=21 end= 5) cov_nxt=13.0% | 454.5s
-  [seed 30003] pcs=180 nds=60 0ds=80 (cov=24 O=17 nar= 7 wide=28 end= 4) cov_nxt=16.0% | 487.3s
-  [seed 30006] pcs=184 nds=62 0ds=84 (cov=32 O=16 nar= 9 wide=24 end= 3) cov_nxt=20.0% | 495.8s
+DONE commit=8e22b3bf exit=0 finished=2026-12-05T00:52:02Z
