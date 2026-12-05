@@ -161,6 +161,10 @@ impl FastAI {
         self.searcher.last_pimc_reranked()
     }
 
+    pub fn last_stage1_candidates(&self) -> Vec<(fast::FastPlace, i64)> {
+        self.searcher.last_stage1_candidates()
+    }
+
     pub fn diverse_beam_leaves(
         &self,
         max_siblings: usize,

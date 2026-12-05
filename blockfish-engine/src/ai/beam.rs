@@ -580,6 +580,18 @@ impl BeamSearcher {
         &self.last_pimc_reranked
     }
 
+    pub fn last_stage1_candidates(&self) -> Vec<(FastPlace, i64)> {
+        let mut out: Vec<(FastPlace, i64)> = self
+            .best_per_root
+            .iter()
+            .filter_map(|(&idx, &sc)| {
+                self.root_places.get(idx as usize).map(|&fp| (fp, sc))
+            })
+            .collect();
+        out.sort_unstable_by_key(|&(_, sc)| sc);
+        out
+    }
+
     pub fn diverse_beam_leaves(&self, max_siblings: usize) -> Vec<(FastBoard, Option<u8>, u16, u8)> {
         let mut out = Vec::with_capacity(max_siblings);
         let mut used_roots: Vec<u16> = Vec::with_capacity(max_siblings);
