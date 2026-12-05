@@ -1,6 +1,5 @@
-RUNNING commit=7289e832 heartbeat=2026-12-05T08:14:42Z cores=12
+RUNNING commit=7289e832 heartbeat=2026-12-05T08:16:45Z cores=12
 --- tail /tmp/colab_run.log ---
-  both ds>0                    n=  3 | dV=+1.35 dC=+2.00 (SE=2.58) | agree=100.0% (3+/0-/0=) | sig(+/-)=0/0 | r=+0.877 slp=+1.33
   both ds==0                   n= 25 | dV=+1.48 dC=+2.27 (SE=1.74) | agree= 87.5% (21+/3-/1=) | sig(+/-)=10/1 | r=+0.085 slp=+0.26
 
 --- By Game Phase (rem_g) ---
@@ -15,3 +14,4 @@ resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) 
 Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
 Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
 CRN Legal Full-Rollout Audit: 9 sampled decs (from 2364 eligible, rem_g in 20..=80), M=4 CRN worlds, ResNet p=5 PIMC W=4 H=6 B=12 K=24 R=6 CVaR=+25 a=80%
+  [progress] 3/36 world-tasks done (236.1s elapsed, ETA 2597s)
