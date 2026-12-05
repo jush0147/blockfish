@@ -64,8 +64,9 @@ def load_bfsv0001_files(paths: List[str], min_rem_g: int = 13, max_span: float =
             raw44 = chunk[:, :MOVE_BYTES]
             v_sc = np.frombuffer(chunk[:, MOVE_BYTES:].tobytes(), dtype=np.float32)
             rem_g_min = int(raw44[:, 34].min())
+            rows_max = int(raw44[:, 32].max()) if n_cands > 0 else 99
             span = float(v_sc.max() - v_sc.min()) if n_cands > 0 else 999.0
-            if n_cands < 2 or rem_g_min < min_rem_g or span > max_span or not np.isfinite(v_sc).all():
+            if n_cands < 2 or rem_g_min < min_rem_g or rows_max > 16 or span > max_span or not np.isfinite(v_sc).all():
                 dropped_decs += 1
                 continue
             all_raw.append(raw44.copy())
