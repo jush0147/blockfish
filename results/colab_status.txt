@@ -1,7 +1,5 @@
-RUNNING commit=7289e832 heartbeat=2026-12-05T08:08:33Z cores=12
+RUNNING commit=7289e832 heartbeat=2026-12-05T08:10:36Z cores=12
 --- tail /tmp/colab_run.log ---
-16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
-   |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 21.65s
@@ -15,3 +13,5 @@ CRN Legal Full-Rollout Audit: 36 sampled decs (from 2364 eligible, rem_g in 20..
   [progress] 172/432 world-tasks done (218.2s elapsed, ETA 330s)
   [progress] 215/432 world-tasks done (270.0s elapsed, ETA 273s)
   [progress] 258/432 world-tasks done (329.9s elapsed, ETA 222s)
+  [progress] 301/432 world-tasks done (385.9s elapsed, ETA 168s)
+  [progress] 344/432 world-tasks done (433.2s elapsed, ETA 111s)
