@@ -1,1 +1,17 @@
-RUNNING commit=99e8fb28 started=2026-12-05T06:56:06Z cores=12
+RUNNING commit=99e8fb28 heartbeat=2026-12-05T06:58:08Z cores=12
+--- tail /tmp/colab_run.log ---
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 18.78s
+--- [1/2] Part 1 (GPU): On-policy Champion ResNet CRN audit (N=12, M=6) ---
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02226
+W1205 06:56:50.518000 1680 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
+Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
+CRN Legal Full-Rollout Audit: 12 sampled decs (from 2364 eligible, rem_g in 20..=80), M=6 CRN worlds, ResNet p=5 PIMC W=4 H=6 B=16 K=32 R=8 CVaR=+25 a=80%
