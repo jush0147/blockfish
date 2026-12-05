@@ -49,6 +49,12 @@ static PROF_PLY_UNIQ: [AtomicU64; 12] = [
     AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0),
 ];
 
+static NESTED_GROUPS_TOTAL: AtomicU64 = AtomicU64::new(0);
+static NESTED_FULL_SURVIVE: AtomicU64 = AtomicU64::new(0);
+static NESTED_IMPUTED_SLOTS: AtomicU64 = AtomicU64::new(0);
+static NESTED_TOTAL_SLOTS: AtomicU64 = AtomicU64::new(0);
+static NESTED_SURV_BIDS_SUM: AtomicU64 = AtomicU64::new(0);
+
 pub fn reset_beam_profile() {
     PROF_CALLS.store(0, Ordering::Relaxed);
     PROF_PGEN_NS.store(0, Ordering::Relaxed);
@@ -66,9 +72,32 @@ pub fn reset_beam_profile() {
         PROF_PLY_TOT[i].store(0, Ordering::Relaxed);
         PROF_PLY_UNIQ[i].store(0, Ordering::Relaxed);
     }
+    NESTED_GROUPS_TOTAL.store(0, Ordering::Relaxed);
+    NESTED_FULL_SURVIVE.store(0, Ordering::Relaxed);
+    NESTED_IMPUTED_SLOTS.store(0, Ordering::Relaxed);
+    NESTED_TOTAL_SLOTS.store(0, Ordering::Relaxed);
+    NESTED_SURV_BIDS_SUM.store(0, Ordering::Relaxed);
 }
 
 pub fn print_beam_profile(label: &str) {
+    let ng_tot = NESTED_GROUPS_TOTAL.load(Ordering::Relaxed);
+    if ng_tot > 0 {
+        let full = NESTED_FULL_SURVIVE.load(Ordering::Relaxed);
+        let imp = NESTED_IMPUTED_SLOTS.load(Ordering::Relaxed);
+        let slots = NESTED_TOTAL_SLOTS.load(Ordering::Relaxed).max(1);
+        let bids = NESTED_SURV_BIDS_SUM.load(Ordering::Relaxed);
+        eprintln!(
+            "=== NESTED M2 STATS [{label}] groups={} | chosen_m2_full_surv={:.1}% ({}/{}) | imputed_slots={:.1}% ({}/{}) | avg_surv_m2_bids={:.2} ===",
+            ng_tot,
+            100.0 * full as f64 / ng_tot as f64,
+            full,
+            ng_tot,
+            100.0 * imp as f64 / slots as f64,
+            imp,
+            slots,
+            bids as f64 / ng_tot as f64,
+        );
+    }
     if !prof_enabled() {
         return;
     }
@@ -337,6 +366,11 @@ pub struct BeamConfig {
     /// If true, when `is_endgame_exact` finds no <=7-piece exact clear (`best_goal.is_none()`),
     /// do NOT skip Stage-4 8-ply ResNet PIMC (fixes pure-BC4 fallback on `unsp==0, rem_g=5..9`).
     pub pimc_endgame: bool,
+    /// Optional Nested Legal Expectimax group count (`0` = disabled, bit-identical default).
+    /// When `G > 0` divides `root_pimc_worlds` (`W = G * M`), each outer group `g` shares the
+    /// exact legally revealed `(q[6], spawn_0)` after step 0 and enforces a shared ply-2 decision
+    /// `m_2` across its `M` inner worlds with conservative missing-branch imputation (zero survivorship bias).
+    pub root_pimc_nested_groups: usize,
 }
 
 impl Default for BeamConfig {
@@ -402,6 +436,7 @@ impl Default for BeamConfig {
             resnet_root_propose: 0,
             prefilter_model: None,
             pimc_endgame: false,
+            root_pimc_nested_groups: 0,
         }
     }
 }
@@ -1612,6 +1647,60 @@ impl BeamSearcher {
                 }
 
                 let unspawned_0 = (rem_g0 as usize).saturating_sub(root_board.garbage_rows as usize);
+
+                // Optional G x M Nested Legal Expectimax world structure:
+                // Within each outer group `g`, all `m_inner` worlds share the exact legally revealed
+                // post-step-0 information (`q[q_len]` and `world_holes[0..s0_max]`), while keeping
+                // all still-hidden future pieces (`q[q_len+1..]`) and holes (`world_holes[s0_max..]`) independent.
+                let nested_g = cfg.root_pimc_nested_groups;
+                if nested_g > 0 && w_cnt >= nested_g && w_cnt % nested_g == 0 && w_cnt / nested_g >= 2 {
+                    let m_inner = w_cnt / nested_g;
+                    let s0_max = 9usize
+                        .saturating_sub(root_board.garbage_rows as usize)
+                        .min(unspawned_0)
+                        .min(9);
+                    for g in 0..nested_g {
+                        let w0 = g * m_inner;
+                        for u in 1..m_inner {
+                            let w = w0 + u;
+                            let mut w_rng = crn_seed
+                                ^ ((w as u64) + 1).wrapping_mul(0x9E3779B97F4A7C15)
+                                ^ 0x517CC1B727220A95;
+                            if q_len < need_q_len {
+                                world_qs[w][q_len] = world_qs[w0][q_len];
+                                world_bags[w][q_len] = world_bags[w0][q_len];
+                                let mut bag = world_bags[w][q_len];
+                                for step in (q_len + 1)..need_q_len {
+                                    world_qs[w][step] = Self::draw_from_bag(&mut bag, &mut w_rng);
+                                    world_bags[w][step] = bag;
+                                }
+                                world_end_bags[w] = bag;
+                            }
+                            for k in 0..s0_max {
+                                world_holes[w][k] = world_holes[w0][k];
+                            }
+                            let mut h_rng = w_rng ^ 0xD6E8FEB86659FD93;
+                            let mut prev_h = if s0_max > 0 {
+                                world_holes[w][s0_max - 1]
+                            } else {
+                                init_prev_hole.unwrap_or_else(|| {
+                                    h_rng = h_rng
+                                        .wrapping_mul(6364136223846793005)
+                                        .wrapping_add(1442695040888963407);
+                                    ((h_rng >> 32) as u16) % 10
+                                })
+                            };
+                            for k in s0_max..48 {
+                                h_rng = h_rng
+                                    .wrapping_mul(6364136223846793005)
+                                    .wrapping_add(1442695040888963407);
+                                let off = (((h_rng >> 32) as u16) % 9) + 1;
+                                prev_h = (prev_h + off) % 10;
+                                world_holes[w][k] = prev_h;
+                            }
+                        }
+                    }
+                }
 
                 // Phase 4A: Coarse prescreen over all active_roots -> prune to fine_k before deep eval
                 let fine_k = cfg.root_pimc_fine_roots.clamp(2, 16);
@@ -4155,6 +4244,17 @@ impl BeamSearcher {
         let mut beams: Vec<Vec<BeamNode>> = (0..n_slots).map(|_| Vec::with_capacity(keep_lim)).collect();
         let mut done_sc: Vec<Option<i64>> = vec![None; n_slots];
         let mut best_done: Vec<i64> = vec![i64::MAX; n_slots];
+        let nested_g = cfg.root_pimc_nested_groups;
+        let nested_active =
+            nested_g > 0 && w_cnt >= nested_g && w_cnt % nested_g == 0 && w_cnt / nested_g >= 2;
+        let m_inner = if nested_active { w_cnt / nested_g } else { 1 };
+        let mut best_done_m2: Vec<HashMap<u8, i64, FxBuildHasher>> = if nested_active {
+            (0..n_slots)
+                .map(|_| HashMap::with_capacity_and_hasher(8, FxBuildHasher::default()))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mut evals = 0usize;
 
         for (ai, &root_fp) in root_fps.iter().enumerate() {
@@ -4266,7 +4366,16 @@ impl BeamSearcher {
                         .saturating_add(u8::from(node.board.garbage_rows == 0 && node.rem_garbage > 0));
                     let ng_bonus = cfg.no_g_credit * (ng as i64);
 
-                    for &fp in &self.tmp_places {
+                    for (fp_idx, &fp) in self.tmp_places.iter().enumerate() {
+                        let branch_id: u8 = if nested_active {
+                            if step == 1 {
+                                fp_idx.min(254) as u8
+                            } else {
+                                (node.first_idx >> 8) as u8
+                            }
+                        } else {
+                            0
+                        };
                         let mut b2 = node.board;
                         let orient = &self.fst.shapes[fp.color_idx as usize].orients[fp.tf.2 as usize];
                         let (lines, ds, _) = b2.place_and_sift(orient, fp.norm_i, fp.norm_j);
@@ -4277,6 +4386,12 @@ impl BeamSearcher {
                             let g_sc = -15_000_000 + ((step as i64) + 1) * 100 + (b2.rows as i64) * 5;
                             if g_sc < best_done[s] {
                                 best_done[s] = g_sc;
+                            }
+                            if nested_active {
+                                let e = best_done_m2[s].entry(branch_id).or_insert(i64::MAX);
+                                if g_sc < *e {
+                                    *e = g_sc;
+                                }
                             }
                         }
 
@@ -4321,6 +4436,13 @@ impl BeamSearcher {
                             loc_pre_evals += 1;
                         }
 
+                        let packed_idx = if nested_active {
+                            ((lines & 0xF) as u16)
+                                | (((ds & 0xF) as u16) << 4)
+                                | ((branch_id as u16) << 8)
+                        } else {
+                            (lines as u16) | ((ds as u16) << 8)
+                        };
                         self.pimc_next.push(BeamNode {
                             board: b2,
                             held: new_held,
@@ -4328,7 +4450,7 @@ impl BeamSearcher {
                             rem_garbage: rem2,
                             nds_used: nds_new,
                             no_g_moves: ng,
-                            first_idx: (lines as u16) | ((ds as u16) << 8),
+                            first_idx: packed_idx,
                             score: sc,
                         });
                     }
@@ -4386,6 +4508,8 @@ impl BeamSearcher {
                     };
                     let (ch_lines, ch_ds) = if cfg.resnet_no_trans {
                         (0u8, 0u8)
+                    } else if nested_active {
+                        ((ch.first_idx & 0xF) as u8, ((ch.first_idx >> 4) & 0xF) as u8)
                     } else {
                         ((ch.first_idx & 0xFF) as u8, (ch.first_idx >> 8) as u8)
                     };
@@ -4480,7 +4604,56 @@ impl BeamSearcher {
                 }
                 off += cnt;
                 beams[s].sort_unstable_by_key(|n| n.score);
-                beams[s].truncate(width);
+                if !(nested_active && step == 1) {
+                    beams[s].truncate(width);
+                }
+            }
+            if nested_active && step == 1 {
+                // Synchronize kept ply-2 branches across all `m_inner` worlds in each outer group
+                // using conservative missing-branch imputation (worst_sc + 50), so all `m_inner`
+                // inner worlds enter step 2 with the exact same `width` ply-2 moves.
+                for ai in 0..eval_k {
+                    for g in 0..nested_g {
+                        let base = ai * w_cnt + g * m_inner;
+                        let mut worst_sc = vec![5_000_000i64; m_inner];
+                        let mut bid_scores: HashMap<u8, Vec<Option<i64>>, FxBuildHasher> =
+                            HashMap::with_capacity_and_hasher(keep_lim, FxBuildHasher::default());
+                        for u in 0..m_inner {
+                            let s = base + u;
+                            if let Some(last) = beams[s].last() {
+                                worst_sc[u] = last.score.saturating_add(50);
+                            }
+                            for n in &beams[s] {
+                                let bid = (n.first_idx >> 8) as u8;
+                                let entry = bid_scores
+                                    .entry(bid)
+                                    .or_insert_with(|| vec![None; m_inner]);
+                                if entry[u].map_or(true, |prev| n.score < prev) {
+                                    entry[u] = Some(n.score);
+                                }
+                            }
+                        }
+                        let mut ranked_bids: Vec<(i64, u8)> = bid_scores
+                            .iter()
+                            .map(|(&bid, arr)| {
+                                let mut sum: i64 = 0;
+                                for u in 0..m_inner {
+                                    sum = sum.saturating_add(arr[u].unwrap_or(worst_sc[u]));
+                                }
+                                (sum, bid)
+                            })
+                            .collect();
+                        ranked_bids.sort_unstable_by_key(|&(sum, bid)| (sum, bid));
+                        ranked_bids.truncate(width);
+                        let keep_set: HashSet<u8, FxBuildHasher> =
+                            ranked_bids.iter().map(|&(_, bid)| bid).collect();
+                        for u in 0..m_inner {
+                            let s = base + u;
+                            beams[s].retain(|n| keep_set.contains(&((n.first_idx >> 8) as u8)));
+                            beams[s].truncate(width);
+                        }
+                    }
+                }
             }
             if let Some(t0) = t_s2 {
                 loc_st2_ns += t0.elapsed().as_nanos() as u64;
@@ -4503,16 +4676,109 @@ impl BeamSearcher {
         }
 
         let mut out_scores = vec![5_000_000i64; n_slots];
-        for s in 0..n_slots {
-            out_scores[s] = if let Some(sc) = done_sc[s] {
-                sc
-            } else if best_done[s] != i64::MAX {
-                best_done[s]
-            } else if beams[s].is_empty() {
-                5_000_000
-            } else {
-                beams[s][0].score
-            };
+        if nested_active {
+            // Zero-survivorship-bias shared-m2 aggregation per (root, outer_group):
+            // Every candidate `m2` branch_id is evaluated across ALL `m_inner` worlds;
+            // if a branch was pruned in world `u`, impute `missing_sc[u] = worst_beam_sc[u] + 50`.
+            for ai in 0..eval_k {
+                for g in 0..nested_g {
+                    let base = ai * w_cnt + g * m_inner;
+                    let mut all_done = true;
+                    for u in 0..m_inner {
+                        if let Some(sc) = done_sc[base + u] {
+                            out_scores[base + u] = sc;
+                        } else {
+                            all_done = false;
+                        }
+                    }
+                    if all_done {
+                        continue;
+                    }
+                    let mut missing_sc = vec![5_000_000i64; m_inner];
+                    let mut bid_scores: HashMap<u8, Vec<Option<i64>>, FxBuildHasher> =
+                        HashMap::with_capacity_and_hasher(width, FxBuildHasher::default());
+                    for u in 0..m_inner {
+                        let s = base + u;
+                        if let Some(sc) = done_sc[s] {
+                            missing_sc[u] = sc;
+                            continue;
+                        }
+                        if let Some(last) = beams[s].last() {
+                            missing_sc[u] = last.score.saturating_add(50);
+                        }
+                        for n in &beams[s] {
+                            let bid = (n.first_idx >> 8) as u8;
+                            let entry = bid_scores
+                                .entry(bid)
+                                .or_insert_with(|| vec![None; m_inner]);
+                            if entry[u].map_or(true, |prev| n.score < prev) {
+                                entry[u] = Some(n.score);
+                            }
+                        }
+                        for (&bid, &g_sc) in &best_done_m2[s] {
+                            let entry = bid_scores
+                                .entry(bid)
+                                .or_insert_with(|| vec![None; m_inner]);
+                            if entry[u].map_or(true, |prev| g_sc < prev) {
+                                entry[u] = Some(g_sc);
+                            }
+                        }
+                    }
+                    if bid_scores.is_empty() {
+                        for u in 0..m_inner {
+                            out_scores[base + u] = missing_sc[u];
+                        }
+                        continue;
+                    }
+                    let mut best_sum = i64::MAX;
+                    let mut best_vec = vec![5_000_000i64; m_inner];
+                    let mut best_imp = 0usize;
+                    for arr in bid_scores.values() {
+                        let mut sum: i64 = 0;
+                        let mut cur = vec![0i64; m_inner];
+                        let mut imp_u = 0usize;
+                        for u in 0..m_inner {
+                            let sc_u = if let Some(dsc) = done_sc[base + u] {
+                                dsc
+                            } else if let Some(v) = arr[u] {
+                                v
+                            } else {
+                                imp_u += 1;
+                                missing_sc[u]
+                            };
+                            cur[u] = sc_u;
+                            sum = sum.saturating_add(sc_u);
+                        }
+                        if sum < best_sum {
+                            best_sum = sum;
+                            best_vec = cur;
+                            best_imp = imp_u;
+                        }
+                    }
+                    NESTED_GROUPS_TOTAL.fetch_add(1, Ordering::Relaxed);
+                    NESTED_SURV_BIDS_SUM.fetch_add(bid_scores.len() as u64, Ordering::Relaxed);
+                    NESTED_TOTAL_SLOTS.fetch_add(m_inner as u64, Ordering::Relaxed);
+                    NESTED_IMPUTED_SLOTS.fetch_add(best_imp as u64, Ordering::Relaxed);
+                    if best_imp == 0 {
+                        NESTED_FULL_SURVIVE.fetch_add(1, Ordering::Relaxed);
+                    }
+                    for u in 0..m_inner {
+                        out_scores[base + u] = best_vec[u];
+                    }
+                }
+            }
+        } else {
+            for s in 0..n_slots {
+                out_scores[s] = if let Some(sc) = done_sc[s] {
+                    sc
+                } else if best_done[s] != i64::MAX {
+                    best_done[s]
+                } else if beams[s].is_empty() {
+                    5_000_000
+                } else {
+                    beams[s][0].score
+                };
+            }
         }
         (out_scores, evals)
     }
