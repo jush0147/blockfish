@@ -1,9 +1,5 @@
-RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:49:39Z cores=8
+RUNNING commit=8e22b3bf heartbeat=2026-12-05T00:51:41Z cores=8
 --- tail /tmp/colab_run.log ---
-W1205 00:34:03.571000 2054 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [1/2] Wave 1: PIMC_CVAR=0 (risk-neutral, 30001..=30006) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
   [seed 30002] pcs=188 nds=64 0ds=88 (cov=21 O=19 nar=12 wide=33 end= 3) cov_nxt=16.0% | 458.7s
   [seed 30003] pcs=186 nds=62 0ds=86 (cov=29 O=17 nar=11 wide=25 end= 4) cov_nxt=18.0% | 465.2s
@@ -15,3 +11,7 @@ fullmlp_2stage_w16_h8_b28_k56_c0_resnet_a80 n= 6 mean=188.33 min=186 max=196 <=1
   seeds: [30001:188, 30002:188, 30003:186, 30004:186, 30005:186, 30006:196]
 --- [2/2] Wave 2: PIMC_CVAR=-50 (risk-seeking: 50% mean + 50% best-25%, 30001..=30006) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=6, full_has_mlp=true, ah=64x32) ===
+  [seed 30005] pcs=180 nds=61 0ds=80 (cov=24 O=15 nar=12 wide=26 end= 3) cov_nxt=14.0% | 446.3s
+  [seed 30002] pcs=183 nds=62 0ds=83 (cov=24 O=20 nar=13 wide=21 end= 5) cov_nxt=13.0% | 454.5s
+  [seed 30003] pcs=180 nds=60 0ds=80 (cov=24 O=17 nar= 7 wide=28 end= 4) cov_nxt=16.0% | 487.3s
+  [seed 30006] pcs=184 nds=62 0ds=84 (cov=32 O=16 nar= 9 wide=24 end= 3) cov_nxt=20.0% | 495.8s
