@@ -3,23 +3,22 @@ set -euo pipefail
 
 NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
+IS_FAST_GPU=0
 if echo "$GPU_NAME" | grep -qiE "L4|A100|H100"; then
-  N_GAMES=12
-else
-  N_GAMES=6
+  IS_FAST_GPU=1
 fi
 
 echo "================================================================"
-echo " Colab Run #106-GPU (RISK-SEEKING PIMC A/B: CVaR=0 & CVaR=-50 vs CVaR=+25!)"
-echo "   Model: Lossless Champion (models/polaris195_m5005_resnet_c48b4_u.pt, --fast --dtype fp16)"
-echo "   Search: LOCKED H=8 W=16 B=28 K=56 alpha=80% + 44B dedup + LUT BC4Pre (74.7 games/hr!)"
-echo "   Paired Baseline CVaR=+25 (Run #103, 30001..=30012):"
-echo "     mean=183.92 | min=175 | <=180: 5/12 (41.7%) | <=175: 1/12 | max=191 | topout=0/12"
-echo "   Testing ONLY PIMC_CVAR:"
-echo "     - Wave 1: PIMC_CVAR=0   (100% mean, risk-neutral) on 30001..=$((30000+N_GAMES))"
-echo "     - Wave 2: PIMC_CVAR=-50 (50% mean + 50% best-25%, risk-seeking) on 30001..=$((30000+N_GAMES))"
+echo " Colab Run #107-GPU (EXPAND PROMISING RISK-SEEKING CVaR=-50 TO FULL dev20 + BRACKET CVaR=-100!)"
+echo "   Run #106 (T4, 30001..=30006) showed CVaR=-50 BEAT CVaR=+25 on EVERY metric:"
+echo "     - CVaR=+25: mean=186.33 | <=180: 1/6 (16.7%) | <=184: 2/6 (33.3%) | top=0/6"
+echo "     - CVaR=  0: mean=188.33 | <=180: 0/6 ( 0.0%) | <=184: 0/6 ( 0.0%) | top=0/6"
+echo "     - CVaR=-50: mean=185.67 | <=180: 2/6 (33.3%) | <=184: 4/6 (66.7%) | top=0/6 (30005: 188->180!)"
+echo "   Expanding CVaR=-50:"
+echo "     - L4: 30007..=30020 (14 games -> completes FULL 20/20 dev20!) + CVaR=-100 bracket (30001..=30006)"
+echo "     - T4: 30007..=30012 (6 games -> completes 12-seed paired vs CVaR=+25 183.92) + CVaR=-100 (30001..=30006)"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
-echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
+echo "   GPU: ${GPU_NAME} | FastGPU: ${IS_FAST_GPU} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
 
 echo "--- [0/2] Building bench_legal ---"
@@ -41,15 +40,22 @@ for _ in $(seq 1 240); do
   sleep 0.5
 done
 
-echo "--- [1/2] Wave 1: PIMC_CVAR=0 (risk-neutral, 30001..=$((30000+N_GAMES))) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=0 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-  ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_GAMES" 30001 2>&1
+if [ "$IS_FAST_GPU" -eq 1 ]; then
+  echo "--- [1/2] Expanding CVaR=-50 to 30007..=30020 (14 games -> FULL 20/20 dev20!) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-50 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 14 30007 2>&1
+else
+  echo "--- [1/2] Expanding CVaR=-50 to 30007..=30012 (6 games -> completes 12-seed paired!) ---"
+  RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-50 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+    ./target/release/examples/bench_legal \
+    wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 6 30007 2>&1
+fi
 
-echo "--- [2/2] Wave 2: PIMC_CVAR=-50 (risk-seeking: 50% mean + 50% best-25%, 30001..=$((30000+N_GAMES))) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-50 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+echo "--- [2/2] Bracketing CVaR=-100 (100% best-25% pure upside) on 30001..=30006 ---"
+RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=-100 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
   ./target/release/examples/bench_legal \
-  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet "$N_GAMES" 30001 2>&1
+  wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 6 30001 2>&1
 
 python3 -c "
 import socket, struct
@@ -59,4 +65,4 @@ s.sendall(struct.pack('<I', 0xFFFFFFFF))
 s.close()
 " 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
-echo "=== Colab Run #106-GPU COMPLETE ==="
+echo "=== Colab Run #107-GPU COMPLETE ==="
