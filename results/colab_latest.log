@@ -1,17 +1,14 @@
 ================================================================
- Colab Run #112-GPU (PRECISION-WEIGHTED CRN COUNTERFACTUAL TRAINING + n=12 EVAL)
-   Init: Champion models/polaris195_m5005_resnet_c48b4_u.pt (C=48 B=4, temp=0.35)
-   Joint Training:
-     - Polaris195 x2 + PolarisExtra71 + m5005_elite (BFDS0001, --max-neg 0)
-     - data/champ_cf_b01.bin (100 high-leverage BC-4 CRN pairs, M=8, 0 topout)
-       Inverse-variance precision-weighted SmoothL1 + Uncertainty-aware BT ranking
-   Out: models/polaris195_cf1_crn_c48b4_u.pt
-   Eval: Paired lossless fp16 --fast 8-ply PIMC on 30001..=30012 (n=12)
+ Colab Run #113-GPU (ZERO-RETRAIN ENDGAME SEARCH FIX: PIMC_ENDGAME=1)
+   Model: UNCHANGED Champion (models/polaris195_m5005_resnet_c48b4_u.pt, fp16 --fast)
+   Fix: When is_endgame_exact (rem_g<=9 & unsp==0) finds no <=7-piece exact clear,
+        do NOT skip Stage-4 8-ply ResNet PIMC (fixes pure-BC4 fallback blind spot!).
+   Eval: Paired lossless fp16 --fast 8-ply PIMC on 30001..=30012 (n=12, ~9 min)
          vs Champion baseline: 183.92 (min=175, <=180: 5/12, <=178: 3/12, 0/12 top)
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: Tesla T4 | Cores: 8 | RAM: 50Gi
 ================================================================
---- [0/4] Building export_polaris_bfds & bench_legal ---
+--- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
    |
@@ -21,23 +18,7 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
- Downloading crates ...
-  Downloaded getrandom v0.1.15
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded rand_chacha v0.2.2
-  Downloaded rand_pcg v0.2.1
-  Downloaded rand v0.7.3
-  Downloaded rand_core v0.5.1
-  Downloaded libc v0.2.119
-   Compiling libc v0.2.119
-   Compiling getrandom v0.1.15
-   Compiling ppv-lite86 v0.2.10
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -125,37 +106,26 @@ help: use `'_` for type paths
    |                                                         ++++
 
 warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
-warning: field `lines_remaining_before` is never read
-  --> blockfish-engine/examples/export_polaris_bfds.rs:26:5
-   |
-18 | struct Placement {
-   |        --------- field in this struct
-...
-26 |     lines_remaining_before: u16,
-   |     ^^^^^^^^^^^^^^^^^^^^^^
-   |
-   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
-
 warning: unused variable: `e`
-    --> blockfish-engine/examples/bench_legal.rs:1581:34
+    --> blockfish-engine/examples/bench_legal.rs:1586:34
      |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
+1586 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
      |                                  ^         ----------------------- you might have meant to use string interpolation in this string literal
      |
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 help: string interpolation only works in `format!` invocations
      |
-1581 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
+1586 |                 .unwrap_or_else(|e| panic!(format!("load {ens2_path}: {e}")));
      |                                            ++++++++                       +
 help: if this is intentional, prefix it with an underscore
      |
-1581 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
+1586 |                 .unwrap_or_else(|_e| panic!("load {ens2_path}: {e}"));
      |                                  +
 
 warning: panic message contains unused formatting placeholders
-    --> blockfish-engine/examples/bench_legal.rs:1581:50
+    --> blockfish-engine/examples/bench_legal.rs:1586:50
      |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
+1586 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}"));
      |                                                  ^^^^^^^^^^^  ^^^
      |
      = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
@@ -163,62 +133,32 @@ warning: panic message contains unused formatting placeholders
      = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
 help: add the missing arguments
      |
-1581 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
+1586 |                 .unwrap_or_else(|e| panic!("load {ens2_path}: {e}", ...));
      |                                                                   +++++
 help: or add a "{}" format string to use the message literally
      |
-1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+1586 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
-warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 15.27s
---- [1/4] Exporting BFDS0001 Polaris/m5005 anchor ---
-Exported BFDS0001 (post_spawn=false, mix polaris=124+71 x2 + m5005=233): 101033 decisions (train=98891, val=2142) -> /tmp/mix3_bfds.bin (206.2 MB) in 1.3s
---- [2/4] Fine-tuning Champion on True CRN Counterfactual Costs (4 ep, cf_w=0.35) ---
-Device: cuda | amp_dtype=torch.float16
-Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
-Loaded BFCF0001 (1 files): n_pairs=100, mean_dC=+1.63, mean_SE=2.15, flips(dC<0)=24 (sig=5) in 0.00s
-INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8103 val_top1=73.81% val_top3=93.70% val_vmae=2.44
-ep  1/4 | lr=0.00013 | tr_ce=0.8001 cf_rk=0.8752 cf_rg=0.5581 | val_ce=0.8427 val_top1=73.76% val_top3=93.09% val_vmae=2.35 | 209.5s *BEST*
-ep  2/4 | lr=0.00008 | tr_ce=0.7743 cf_rk=0.8406 cf_rg=0.2676 | val_ce=0.8570 val_top1=73.81% val_top3=93.04% val_vmae=2.36 | 216.1s
-ep  3/4 | lr=0.00003 | tr_ce=0.7557 cf_rk=0.8629 cf_rg=0.1919 | val_ce=0.8575 val_top1=74.09% val_top3=93.09% val_vmae=2.37 | 216.2s
-ep  4/4 | lr=0.00001 | tr_ce=0.7437 cf_rk=0.8722 cf_rg=0.1685 | val_ce=0.8612 val_top1=73.95% val_top3=93.00% val_vmae=2.36 | 216.0s
-DONE! Saved CRN counterfactual checkpoint to models/polaris195_cf1_crn_c48b4_u.pt
--rw-r--r-- 1 root root 855K Dec  5 11:04 models/polaris195_cf1_crn_c48b4_u.pt
---- [2b/4] Value-scale diagnostic vs Champion ---
-Loading /tmp/mix3_bfds.bin (BFDS0001, rp_scale=1.0): 428 games, 101033 decisions (206.2 MB raw)...
-Loaded 4,659,390 moves in 0.50s (train_decs=98,891, val_decs=2,142)
-=== Value Scale & Calibration Diagnostic (val_decs=2142, device=cuda) ===
-models/polaris195_m5005_resnet_c48b4_u.pt        | val_ce=0.8103 | within_std(V)=1.307 | resid_mean=+9.04 resid_std=4.110 | tgt_resid_std=3.858 chosen_resid_mean=+6.68 | vmae=2.445 vbias=-1.149
-models/polaris195_cf1_crn_c48b4_u.pt             | val_ce=0.8427 | within_std(V)=1.560 | resid_mean=+10.65 resid_std=4.042 | tgt_resid_std=3.823 chosen_resid_mean=+7.77 | vmae=2.353 vbias=-0.031
---- [3/4] Persisting models/polaris195_cf1_crn_c48b4_u.pt to git ---
-[rescue/independent-validation-20261116 6d79f487] ckpt(cf1): save precision-weighted CRN counterfactual C=48 B=4 from Run #112 [skip ci]
- 1 file changed, 0 insertions(+), 0 deletions(-)
- create mode 100644 models/polaris195_cf1_crn_c48b4_u.pt
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   a0633282..6d79f487  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: models/polaris195_cf1_crn_c48b4_u.pt
---- [4/4] Paired Legal 8-ply PIMC Eval on 30001..=30012 (n=12, fp16 --fast) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01530
-W1205 11:15:21.341000 15545 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+    Finished `release` profile [optimized] target(s) in 13.41s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01935
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8427] resid_scale=1.000 fast=True
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+--- [1/1] Paired Legal 8-ply PIMC Eval with PIMC_ENDGAME=1 on 30001..=30012 (n=12) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30001] pcs=179 nds=61 0ds=79 (cov=26 O=20 nar= 7 wide=24 end= 2) cov_nxt=14.0% | 541.6s
-  [seed 30008] pcs=181 nds=61 0ds=81 (cov=25 O=15 nar= 9 wide=28 end= 4) cov_nxt=13.0% | 541.6s
-  [seed 30005] pcs=181 nds=62 0ds=81 (cov=27 O=18 nar= 7 wide=28 end= 1) cov_nxt=16.0% | 565.0s
-  [seed 30004] pcs=182 nds=62 0ds=82 (cov=39 O=15 nar= 1 wide=22 end= 5) cov_nxt=19.0% | 581.0s
-  [seed 30006] pcs=181 nds=62 0ds=81 (cov=32 O=17 nar= 7 wide=19 end= 6) cov_nxt=20.0% | 583.5s
-  [seed 30002] pcs=182 nds=62 0ds=82 (cov=34 O=12 nar= 3 wide=29 end= 4) cov_nxt=22.0% | 586.2s
-  [seed 30003] pcs=184 nds=62 0ds=84 (cov=31 O=15 nar= 8 wide=28 end= 2) cov_nxt=16.0% | 605.6s
-  [seed 30007] pcs=188 nds=64 0ds=88 (cov=25 O=20 nar= 9 wide=30 end= 4) cov_nxt=15.0% | 624.0s
-  [seed 30010] pcs=188 nds=64 0ds=88 (cov=30 O=15 nar= 8 wide=29 end= 6) cov_nxt=15.0% | 948.6s
-  [seed 30009] pcs=189 nds=64 0ds=89 (cov=29 O=20 nar=12 wide=23 end= 5) cov_nxt=17.0% | 959.1s
-  [seed 30012] pcs=191 nds=65 0ds=91 (cov=43 O=18 nar= 4 wide=24 end= 2) cov_nxt=19.0% | 980.3s
-  [seed 30011] pcs=193 nds=66 0ds=93 (cov=34 O=17 nar=11 wide=29 end= 2) cov_nxt=22.0% | 987.6s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=184.92 min=179 max=193 <=166: 0 top= 0 | nds=62.92 0ds=84.92 (cov=31.2 O=16.8 nar=7.2 wide=26.1 g0=0.0 end=3.6) cov_nxt=17.3% avg_c=12.0 | 987.6s
-resnet_eval_server SHUTDOWN | batches=10191 boards=85,686,479 (86,722 boards/s)
-=== Colab Run #112-GPU COMPLETE ===
+  [seed 30007] pcs=187 nds=64 0ds=87 (cov=20 O=20 nar=11 wide=34 end= 2) cov_nxt= 8.0% | 580.3s
+  [seed 30008] pcs=178 nds=60 0ds=78 (cov=26 O=16 nar= 5 wide=28 end= 3) cov_nxt=15.0% | 587.6s
+  [seed 30002] pcs=184 nds=63 0ds=84 (cov=26 O=14 nar=15 wide=24 end= 5) cov_nxt=18.0% | 593.8s
+  [seed 30004] pcs=188 nds=64 0ds=88 (cov=32 O=16 nar= 8 wide=25 end= 7) cov_nxt=13.0% | 597.9s
+  [seed 30003] pcs=180 nds=61 0ds=80 (cov=28 O=13 nar= 7 wide=29 end= 3) cov_nxt=15.0% | 599.3s
+  [seed 30005] pcs=188 nds=64 0ds=88 (cov=30 O=19 nar=11 wide=24 end= 4) cov_nxt=19.0% | 612.2s
+  [seed 30006] pcs=187 nds=64 0ds=87 (cov=31 O=17 nar= 7 wide=29 end= 3) cov_nxt=18.0% | 645.7s
+  [seed 30001] pcs=191 nds=66 0ds=91 (cov=31 O=20 nar= 8 wide=27 end= 5) cov_nxt=19.0% | 662.0s
+  [seed 30009] pcs=175 nds=59 0ds=75 (cov=26 O=17 nar=11 wide=17 end= 4) cov_nxt=18.0% | 953.1s
+  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=11 wide=19 end= 3) cov_nxt=14.0% | 975.7s
+  [seed 30012] pcs=178 nds=60 0ds=78 (cov=25 O=18 nar= 6 wide=25 end= 4) cov_nxt=13.0% | 1005.2s
+  [seed 30011] pcs=191 nds=65 0ds=91 (cov=37 O=17 nar= 8 wide=27 end= 2) cov_nxt=20.0% | 1020.9s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80_pe n=12 mean=183.92 min=175 max=191 <=166: 0 top= 0 | nds=62.58 0ds=83.92 (cov=28.4 O=17.1 nar=9.0 wide=25.7 g0=0.0 end=3.8) cov_nxt=15.8% avg_c=12.3 | 1020.9s
+resnet_eval_server SHUTDOWN | batches=10265 boards=87,817,323 (85,982 boards/s)
+=== Colab Run #113-GPU COMPLETE ===
