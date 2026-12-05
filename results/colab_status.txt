@@ -1,7 +1,5 @@
-RUNNING commit=7289e832 heartbeat=2026-12-05T08:06:30Z cores=12
+RUNNING commit=7289e832 heartbeat=2026-12-05T08:08:33Z cores=12
 --- tail /tmp/colab_run.log ---
-help: use `'_` for type paths
-   |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
    |                                                         ++++
 
@@ -15,3 +13,5 @@ CRN Legal Full-Rollout Audit: 36 sampled decs (from 2364 eligible, rem_g in 20..
   [progress] 86/432 world-tasks done (122.7s elapsed, ETA 494s)
   [progress] 129/432 world-tasks done (168.5s elapsed, ETA 396s)
   [progress] 172/432 world-tasks done (218.2s elapsed, ETA 330s)
+  [progress] 215/432 world-tasks done (270.0s elapsed, ETA 273s)
+  [progress] 258/432 world-tasks done (329.9s elapsed, ETA 222s)
