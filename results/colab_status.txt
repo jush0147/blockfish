@@ -1,6 +1,5 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:08:55Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:10:58Z cores=8
 --- tail /tmp/colab_run.log ---
-help: use `'_` for type paths
    |
 16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
    |                                                         ++++
@@ -15,3 +14,4 @@ Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResN
   [progress] 60/300 (200.0s)
   [progress] 120/300 (412.8s)
   [progress] 180/300 (586.9s)
+  [progress] 240/300 (789.8s)
