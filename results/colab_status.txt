@@ -1,17 +1,1 @@
-RUNNING commit=7289e832 heartbeat=2026-12-05T08:22:53Z cores=12
---- tail /tmp/colab_run.log ---
-
---- By Game Phase (rem_g) ---
-  Early (rem_g >= 60)          n= 26 | dV=+1.54 dC=+1.87 (SE=2.34) | agree= 70.8% (17+/7-/2=) | sig(+/-)=8/0 | r=+0.463 slp=+1.23
-  Mid   (35 <= rem_g < 60)     n= 26 | dV=+1.75 dC=+2.21 (SE=1.94) | agree= 80.8% (21+/5-/0=) | sig(+/-)=10/1 | r=+0.346 slp=+0.61
-  Late  (rem_g < 35)           n= 25 | dV=+1.49 dC=+1.23 (SE=1.24) | agree= 83.3% (20+/4-/1=) | sig(+/-)=9/1 | r=+0.619 slp=+0.79
---- [2/2] Part 2 (GPU): On-policy Champion ResNet CRN cross-check (N=9, M=4) ---
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01773
-W1205 08:12:16.354000 3857 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
-Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
-Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
-CRN Legal Full-Rollout Audit: 9 sampled decs (from 2364 eligible, rem_g in 20..=80), M=4 CRN worlds, ResNet p=5 PIMC W=4 H=6 B=12 K=24 R=6 CVaR=+25 a=80%
-  [progress] 3/36 world-tasks done (236.1s elapsed, ETA 2597s)
-  [progress] 6/36 world-tasks done (576.1s elapsed, ETA 2880s)
+RUNNING commit=a9ab25b1 started=2026-12-05T08:53:47Z cores=12
