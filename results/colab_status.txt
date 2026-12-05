@@ -1,1 +1,17 @@
-RUNNING commit=f5dc5c2a started=2026-12-05T06:12:52Z cores=8
+RUNNING commit=f5dc5c2a heartbeat=2026-12-05T06:14:54Z cores=8
+--- tail /tmp/colab_run.log ---
+   |                  the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+16 |     pub fn shape(&self, color: Color) -> Option<ShapeRef<'_>> {
+   |                                                         ++++
+
+warning: `blockfish` (lib) generated 11 warnings (run `cargo fix --lib -p blockfish` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 18.51s
+--- [1/2] Part A: BC-4 p=5 legal beam CRN audit (N=60, M=16) ---
+Loaded BFSV0001 data/champ_sv_b02.bin: 24 games, 4174 decisions
+Filtered intact boards (all cands rows <= 16): excluded 52 decisions with rows > 16
+CRN Legal Full-Rollout Audit: 60 sampled decs (from 2364 eligible, rem_g in 20..=80), M=16 CRN worlds, BC-4 p=5 beam W=24 MPR=6 rerank_only=false
