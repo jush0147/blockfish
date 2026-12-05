@@ -1,6 +1,5 @@
-RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:06:07Z cores=8
+RUNNING commit=2e3e73c7 heartbeat=2026-12-05T11:08:10Z cores=8
 --- tail /tmp/colab_run.log ---
-1581 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
      |                                            +++++
 
 warning: `blockfish` (example "export_polaris_bfds") generated 1 warning
@@ -15,3 +14,4 @@ Loaded 4,659,390 moves in 0.48s (train_decs=98,891, val_decs=2,142)
 Loaded BFCF0001 (1 files): n_pairs=100, mean_dC=+1.63, mean_SE=2.15, flips(dC<0)=24 (sig=5) in 0.00s
 INIT (models/polaris195_m5005_resnet_c48b4_u.pt): val_ce=0.8103 val_top1=73.81% val_top3=93.70% val_vmae=2.44
 ep  1/4 | lr=0.00013 | tr_ce=0.8001 cf_rk=0.8752 cf_rg=0.5581 | val_ce=0.8427 val_top1=73.76% val_top3=93.09% val_vmae=2.35 | 209.5s *BEST*
+ep  2/4 | lr=0.00008 | tr_ce=0.7743 cf_rk=0.8406 cf_rg=0.2676 | val_ce=0.8570 val_top1=73.81% val_top3=93.04% val_vmae=2.36 | 216.1s
