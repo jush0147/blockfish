@@ -184,9 +184,14 @@ def main():
                             db = db.to(memory_format=torch.channels_last)
                         dg = torch.zeros((bsz, 61), dtype=torch.float32, device=device)
                         with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-                            for cm in compiled:
-                                _ = cm(db, dg)
-                                _ = cm(db, dg)
+                            for _ in range(2):
+                                acc = None
+                                for cm in compiled:
+                                    torch.compiler.cudagraph_mark_step_begin()
+                                    li, _ = cm(db, dg)
+                                    lf = li.float().clone() if len(compiled) > 1 else li.float()
+                                    acc = lf if acc is None else (acc + lf)
+                                _ = acc
                     models = compiled
                     print(f"Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets={compile_buckets}", flush=True)
                 except Exception as e:
@@ -230,6 +235,15 @@ def main():
     is_cuda = device.type == "cuda"
 
     def gpu_worker():
+        try:
+            _gpu_worker_body()
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            shutdown_ev.set()
+            os._exit(1)
+
+    def _gpu_worker_body():
         nonlocal total_batches, total_boards, total_items
         inv_nm = 1.0 / len(models)
         while not shutdown_ev.is_set() or not req_q.empty():
@@ -302,14 +316,19 @@ def main():
                     with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                         l_sum = None
                         v_sum = None
+                        need_clone = is_cuda and bool(compile_buckets) and len(models) > 1
                         for m in models:
+                            if is_cuda and compile_buckets:
+                                torch.compiler.cudagraph_mark_step_begin()
                             l_i, v_i = m(boards, gvec)
+                            l_f = l_i.float().clone() if need_clone else l_i.float()
+                            v_f = v_i.float().clone() if need_clone else v_i.float()
                             if l_sum is None:
-                                l_sum = l_i.float()
-                                v_sum = v_i.float()
+                                l_sum = l_f
+                                v_sum = v_f
                             else:
-                                l_sum = l_sum + l_i.float()
-                                v_sum = v_sum + v_i.float()
+                                l_sum = l_sum + l_f
+                                v_sum = v_sum + v_f
                         logits = (l_sum * inv_nm)[:real_n]
                         vals = (v_sum * inv_nm)[:real_n]
                         if args.resid_scale != 1.0:
