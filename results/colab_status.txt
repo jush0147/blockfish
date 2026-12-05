@@ -1,4 +1,4 @@
-RUNNING commit=111b90b4 heartbeat=2026-12-05T05:00:17Z cores=12
+RUNNING commit=111b90b4 heartbeat=2026-12-05T05:02:20Z cores=12
 --- tail /tmp/colab_run.log ---
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
 --- [1/2] Collecting 24 games (200101..=200124) -> data/champ_sv_b02.bin & data/champ_selfplay_b04.json ---
