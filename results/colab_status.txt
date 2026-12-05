@@ -1,17 +1,17 @@
-RUNNING commit=d775c35b heartbeat=2026-12-05T13:29:21Z cores=8
+RUNNING commit=d775c35b heartbeat=2026-12-05T13:31:23Z cores=8
 --- tail /tmp/colab_run.log ---
-=== Polaris Elite Mid+Late Diagnosis: ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=80% (976.4s) ===
-  States=300 | Top-1 agree=242/300 ( 80.7%) | a_polaris in PIMC=287/300 ( 95.7%)
-  Disagreements=58 | PIMC rank: #2=44, #3-5=10, #6+=0, pruned=4 | mean dV(in_pimc)=+0.21
-  ds contrast: both_0ds=22 (37.9%), both_ds=9 (15.5%), pol_ds/ch_0=20 (34.5%), pol_0/ch_ds=7 (12.1%)
-  Geometry on Disagreements (Polaris vs AI):
-    enc_h      : Pol=0.121 vs AI=0.276 (delta=+0.155)
-    nar%       : Pol=29.3% vs AI=24.1% (delta=-5.2%)
-    cov%       : Pol=10.3% vs AI=19.0% (delta=+8.6%)
-    stack_cells: Pol=11.71 vs AI=13.83 (delta=+2.12)
---- [2/3] Pure ResNet Leaf (alpha=100%, K=56) ---
-Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=100%
-  [progress] 60/300 (202.4s)
-  [progress] 120/300 (412.7s)
   [progress] 180/300 (585.2s)
   [progress] 240/300 (786.6s)
+  [progress] 300/300 (972.1s)
+
+=== Polaris Elite Mid+Late Diagnosis: ResNet PIMC W=16 H=8 B=28 K=56 CVaR=+25 a=100% (972.1s) ===
+  States=300 | Top-1 agree=241/300 ( 80.3%) | a_polaris in PIMC=287/300 ( 95.7%)
+  Disagreements=59 | PIMC rank: #2=42, #3-5=13, #6+=0, pruned=4 | mean dV(in_pimc)=+0.22
+  ds contrast: both_0ds=23 (39.0%), both_ds=8 (13.6%), pol_ds/ch_0=22 (37.3%), pol_0/ch_ds=6 (10.2%)
+  Geometry on Disagreements (Polaris vs AI):
+    enc_h      : Pol=0.153 vs AI=0.339 (delta=+0.186)
+    nar%       : Pol=28.8% vs AI=25.4% (delta=-3.4%)
+    cov%       : Pol=10.2% vs AI=15.3% (delta=+5.1%)
+    stack_cells: Pol=11.69 vs AI=13.83 (delta=+2.14)
+--- [3/3] 2x Wider Stage-2A BC-4 Pre-filter (alpha=80%, K=112) ---
+Polaris Elite Mid+Late Diagnosis: 300 sampled states (from 5623 eligible) | ResNet PIMC W=16 H=8 B=28 K=112 CVaR=+25 a=80%
