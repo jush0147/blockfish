@@ -563,13 +563,77 @@ fn main() {
         policy_desc
     );
 
+    // Pre-build sorted candidate selections and CRN worlds per decision (deterministic, <1ms).
+    struct DecTask {
+        best_i: usize,
+        alt_indices: Vec<usize>,
+        worlds_pieces: Vec<Vec<u8>>,
+        worlds_holes: Vec<Vec<u8>>,
+    }
+    let mut dec_tasks: Vec<DecTask> = Vec::with_capacity(sampled.len());
+    for dec in &sampled {
+        let mut order: Vec<usize> = (0..dec.cands.len()).collect();
+        order.sort_by(|&a, &b| {
+            dec.cands[a]
+                .v_search
+                .partial_cmp(&dec.cands[b].v_search)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let best_i = order[0];
+        let best = &dec.cands[best_i];
+        let mut alt_indices: Vec<usize> = Vec::new();
+        if order.len() > 1 {
+            alt_indices.push(order[1]);
+        }
+        let far_rank = (order.len() - 1).min(4);
+        if far_rank > 1 {
+            alt_indices.push(order[far_rank]);
+        }
+        if let Some(&opp_i) = order
+            .iter()
+            .skip(1)
+            .take(7)
+            .find(|&&ci| (dec.cands[ci].ds > 0) != (best.ds > 0))
+        {
+            if !alt_indices.contains(&opp_i) {
+                alt_indices.push(opp_i);
+            }
+        }
+        let init_prev_hole = if best.board.garbage_rows > 0 {
+            let h = (!best.board.data[0] & 0x3FF).trailing_zeros() as u8;
+            if h < 10 { Some(h) } else { None }
+        } else {
+            None
+        };
+        let mut rng = audit_seed
+            .wrapping_add((dec.seed as u64).wrapping_mul(0x9E3779B97F4A7C15))
+            .wrapping_add((dec.step as u64).wrapping_mul(0xBF58476D1CE4E5B9));
+        let mut worlds_pieces = Vec::with_capacity(m_worlds);
+        let mut worlds_holes = Vec::with_capacity(m_worlds);
+        for _ in 0..m_worlds {
+            worlds_pieces.push(gen_crn_pieces(best.bag_mask, 360, &mut rng));
+            worlds_holes.push(gen_crn_holes(init_prev_hole, 110, &mut rng));
+        }
+        dec_tasks.push(DecTask {
+            best_i,
+            alt_indices,
+            worlds_pieces,
+            worlds_holes,
+        });
+    }
+
+    let total_tasks = sampled.len() * m_worlds;
     let workers = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(2)
-        .min(sampled.len().max(1));
-    let next_idx = std::sync::atomic::AtomicUsize::new(0);
+        .min(total_tasks.max(1));
+    let next_task = std::sync::atomic::AtomicUsize::new(0);
     let done_cnt = std::sync::atomic::AtomicUsize::new(0);
-    let mut per_dec_pairs: Vec<Vec<PairResult>> = vec![Vec::new(); sampled.len()];
+    let log_step = (total_tasks / 10).max(1);
+
+    // Per (di, w): (c0, top0, Vec<(ck, topk)>)
+    let mut world_res: Vec<Vec<(f64, bool, Vec<(f64, bool)>)>> =
+        vec![vec![(0.0, false, Vec::new()); m_worlds]; sampled.len()];
 
     std::thread::scope(|sc| {
         let mut handles = Vec::new();
@@ -577,150 +641,104 @@ fn main() {
             handles.push(sc.spawn(|| {
                 let mut ai = FastAI::new(cfg.clone());
                 let fst = FastShapeTable::new_srs();
-                let mut local_out: Vec<(usize, Vec<PairResult>)> = Vec::new();
+                let mut local_out: Vec<(usize, usize, f64, bool, Vec<(f64, bool)>)> = Vec::new();
                 loop {
-                    let di = next_idx.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    if di >= sampled.len() {
+                    let ti = next_task.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if ti >= total_tasks {
                         break;
                     }
+                    let di = ti / m_worlds;
+                    let w = ti % m_worlds;
                     let dec = &sampled[di];
-                    // Sort candidates by v_search ascending (lower is better).
-                    let mut order: Vec<usize> = (0..dec.cands.len()).collect();
-                    order.sort_by(|&a, &b| {
-                        dec.cands[a]
-                            .v_search
-                            .partial_cmp(&dec.cands[b].v_search)
-                            .unwrap_or(std::cmp::Ordering::Equal)
-                    });
-                    let best_i = order[0];
-                    let best = &dec.cands[best_i];
-
-                    // Pick 2-3 contrasting candidates:
-                    // 1) rank #2 (close runner-up)
-                    // 2) mid/large gap candidate (around rank 4..6, or largest valid gap)
-                    // 3) if best has ds>0 (or ds==0), ensure we also include the highest-ranked opposite-ds candidate if in top 8.
-                    let mut alt_indices: Vec<usize> = Vec::new();
-                    if order.len() > 1 {
-                        alt_indices.push(order[1]);
-                    }
-                    let far_rank = (order.len() - 1).min(4);
-                    if far_rank > 1 {
-                        alt_indices.push(order[far_rank]);
-                    }
-                    if let Some(&opp_i) = order
-                        .iter()
-                        .skip(1)
-                        .take(7)
-                        .find(|&&ci| (dec.cands[ci].ds > 0) != (best.ds > 0))
-                    {
-                        if !alt_indices.contains(&opp_i) {
-                            alt_indices.push(opp_i);
-                        }
-                    }
-
-                    // Common pre-move bottom garbage hole (for CRN non-adjacent garbage stream).
-                    let init_prev_hole = if best.board.garbage_rows > 0 {
-                        let h = (!best.board.data[0] & 0x3FF).trailing_zeros() as u8;
-                        if h < 10 { Some(h) } else { None }
-                    } else {
-                        None
-                    };
-
-                    // Pre-generate M CRN future worlds (shared by best and all alt_indices!).
-                    let mut rng = audit_seed
-                        .wrapping_add((dec.seed as u64).wrapping_mul(0x9E3779B97F4A7C15))
-                        .wrapping_add((dec.step as u64).wrapping_mul(0xBF58476D1CE4E5B9));
-                    let mut worlds_pieces: Vec<Vec<u8>> = Vec::with_capacity(m_worlds);
-                    let mut worlds_holes: Vec<Vec<u8>> = Vec::with_capacity(m_worlds);
-                    for _ in 0..m_worlds {
-                        worlds_pieces.push(gen_crn_pieces(best.bag_mask, 360, &mut rng));
-                        worlds_holes.push(gen_crn_holes(init_prev_hole, 110, &mut rng));
-                    }
-
-                    // Rollout best move across all M CRN worlds.
-                    let mut c0_worlds = Vec::with_capacity(m_worlds);
-                    let mut top0 = 0usize;
-                    for w in 0..m_worlds {
-                        let (pcs, top) = rollout_from_cand(
-                            best,
-                            &worlds_pieces[w],
-                            &worlds_holes[w],
+                    let dt = &dec_tasks[di];
+                    let best = &dec.cands[dt.best_i];
+                    let (c0_u, top0) = rollout_from_cand(
+                        best,
+                        &dt.worlds_pieces[w],
+                        &dt.worlds_holes[w],
+                        &mut ai,
+                        &fst,
+                    );
+                    let mut alts_out = Vec::with_capacity(dt.alt_indices.len());
+                    for &ai_idx in &dt.alt_indices {
+                        let (ck_u, topk) = rollout_from_cand(
+                            &dec.cands[ai_idx],
+                            &dt.worlds_pieces[w],
+                            &dt.worlds_holes[w],
                             &mut ai,
                             &fst,
                         );
-                        c0_worlds.push(pcs as f64);
-                        if top {
-                            top0 += 1;
-                        }
-                    }
-
-                    let mut dec_pairs = Vec::new();
-                    for &ai_idx in &alt_indices {
-                        let alt = &dec.cands[ai_idx];
-                        let dv_search = (alt.v_search - best.v_search) as f64;
-                        let mut ck_worlds = Vec::with_capacity(m_worlds);
-                        let mut diffs = Vec::with_capacity(m_worlds);
-                        let mut topk = 0usize;
-                        for w in 0..m_worlds {
-                            let (pcs, top) = rollout_from_cand(
-                                alt,
-                                &worlds_pieces[w],
-                                &worlds_holes[w],
-                                &mut ai,
-                                &fst,
-                            );
-                            let ck = pcs as f64;
-                            ck_worlds.push(ck);
-                            diffs.push(ck - c0_worlds[w]);
-                            if top {
-                                topk += 1;
-                            }
-                        }
-                        let m_f = m_worlds as f64;
-                        let dc_mean = diffs.iter().sum::<f64>() / m_f;
-                        let var = if m_worlds > 1 {
-                            diffs
-                                .iter()
-                                .map(|&d| (d - dc_mean).powi(2))
-                                .sum::<f64>()
-                                / (m_f - 1.0)
-                        } else {
-                            0.0
-                        };
-                        let dc_se = (var / m_f).sqrt();
-                        dec_pairs.push(PairResult {
-                            rem_g: best.rem_g,
-                            dv_search,
-                            dc_true: dc_mean,
-                            dc_se,
-                            c0_mean: c0_worlds.iter().sum::<f64>() / m_f,
-                            _ck_mean: ck_worlds.iter().sum::<f64>() / m_f,
-                            ds0: best.ds,
-                            dsk: alt.ds,
-                            top0,
-                            topk,
-                        });
+                        alts_out.push((ck_u as f64, topk));
                     }
                     let done = done_cnt.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                    if done == sampled.len() || done % 5 == 0 {
+                    if done == total_tasks || done % log_step == 0 {
+                        let el = t0.elapsed().as_secs_f64();
+                        let eta = el * (total_tasks - done) as f64 / done as f64;
                         eprintln!(
-                            "  [progress] {}/{} decisions done ({:.1}s elapsed)",
-                            done,
-                            sampled.len(),
-                            t0.elapsed().as_secs_f64()
+                            "  [progress] {}/{} world-tasks done ({:.1}s elapsed, ETA {:.0}s)",
+                            done, total_tasks, el, eta
                         );
                     }
-                    local_out.push((di, dec_pairs));
+                    local_out.push((di, w, c0_u as f64, top0, alts_out));
                 }
                 local_out
             }));
         }
         for h in handles {
-            for (di, pairs) in h.join().unwrap() {
-                per_dec_pairs[di] = pairs;
+            for (di, w, c0, top0, alts) in h.join().unwrap() {
+                world_res[di][w] = (c0, top0, alts);
             }
         }
     });
+
+    let mut per_dec_pairs: Vec<Vec<PairResult>> = vec![Vec::new(); sampled.len()];
+    for di in 0..sampled.len() {
+        let dec = &sampled[di];
+        let dt = &dec_tasks[di];
+        let best = &dec.cands[dt.best_i];
+        let m_f = m_worlds as f64;
+        let top0: usize = world_res[di].iter().filter(|x| x.1).count();
+        let c0_mean: f64 = world_res[di].iter().map(|x| x.0).sum::<f64>() / m_f;
+        for (slot, &ai_idx) in dt.alt_indices.iter().enumerate() {
+            let alt = &dec.cands[ai_idx];
+            let dv_search = (alt.v_search - best.v_search) as f64;
+            let mut diffs = Vec::with_capacity(m_worlds);
+            let mut ck_sum = 0.0;
+            let mut topk = 0usize;
+            for w in 0..m_worlds {
+                let c0 = world_res[di][w].0;
+                let (ck, tk) = world_res[di][w].2[slot];
+                ck_sum += ck;
+                diffs.push(ck - c0);
+                if tk {
+                    topk += 1;
+                }
+            }
+            let dc_mean = diffs.iter().sum::<f64>() / m_f;
+            let var = if m_worlds > 1 {
+                diffs
+                    .iter()
+                    .map(|&d| (d - dc_mean).powi(2))
+                    .sum::<f64>()
+                    / (m_f - 1.0)
+            } else {
+                0.0
+            };
+            let dc_se = (var / m_f).sqrt();
+            per_dec_pairs[di].push(PairResult {
+                rem_g: best.rem_g,
+                dv_search,
+                dc_true: dc_mean,
+                dc_se,
+                c0_mean,
+                _ck_mean: ck_sum / m_f,
+                ds0: best.ds,
+                dsk: alt.ds,
+                top0,
+                topk,
+            });
+        }
+    }
 
     let all_pairs: Vec<&PairResult> = per_dec_pairs.iter().flat_map(|v| v.iter()).collect();
     let clean_pairs: Vec<&PairResult> = all_pairs
