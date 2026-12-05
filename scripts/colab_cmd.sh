@@ -5,16 +5,16 @@ NCORES=$(nproc)
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || echo "unknown")
 
 echo "================================================================"
-echo " Colab Run #118-GPU (DIRECTION A CONTROL: 4x4 WORLDS, NO SHARED M2, ~10m)"
+echo " Colab Run #119-GPU (DIRECTION A FINAL CHECK: 4x4 NESTED + BRANCH-ID DEDUP, ~10m)"
 echo "   Model: models/polaris195_m5005_resnet_c48b4_u.pt (Champion UNCHANGED, fp16 --fast)"
-echo "   Control: PIMC_NESTED_G=4 PIMC_NESTED_NO_SHARE=1"
-echo "     - Exact same 4x4 nested world sampling (world_qs + per-root s0_exact slot_holes) as Run #117"
-echo "     - Disables step-1 m_2 sync pruning and final shared m_2 aggregation"
-echo "     - Cleanly separates: (1) 4x4 sampling structure effect vs Champion (183.92)"
-echo "                          (2) shared m_2 decision effect vs Run #117 (190.33)"
-echo "   Locked: H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% PIMC_ENDGAME=0"
+echo "   Fix: Preserve branch_id in DedupKey when nested_active (prevents cross-branch"
+echo "        transposition collisions across inner worlds), logging:"
+echo "        - chosen_m2_full_surv, imputed_slots, avg_surv_m2_bids, dup_board_occ"
+echo "        - PROFILE_BEAM=1 compute cost (lockstep, IPC, ResNet boards/s)"
+echo "   Exit gate: If no real-game gain vs Champion (183.92) / Run #118 (185.25), archive Nested."
+echo "   Locked: H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% PIMC_ENDGAME=0 PIMC_NESTED_G=4"
 echo "   Eval: Paired lossless fp16 --fast on 30001..=30012 (n=12)"
-echo "         vs Champion: 183.92 | vs Run #117 (4x4 + shared m_2): 190.33"
+echo "         vs Champion: 183.92 | Run #118 (no share): 185.25 | Run #117 (buggy dedup): 190.33"
 echo "   (test20 40001..=40020 STRICTLY SEALED)"
 echo "   GPU: ${GPU_NAME} | Cores: ${NCORES} | RAM: $(free -h | awk '/^Mem:/{print $2}')"
 echo "================================================================"
@@ -38,9 +38,9 @@ for _ in $(seq 1 300); do
   sleep 0.5
 done
 
-echo "--- [1/1] Paired Legal 8-ply PIMC Control: 4x4 Worlds + NO Shared m_2 on 30001..=30012 (n=12) ---"
-RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
-  PIMC_NESTED_G=4 PIMC_NESTED_NO_SHARE=1 \
+echo "--- [1/1] Paired Legal 8-ply PIMC Eval: 4x4 Nested + Branch-ID Dedup on 30001..=30012 (n=12) ---"
+PROFILE_BEAM=1 RESNET_SOCK="$SOCK" RESNET_BLEND_PCT=80 PIMC_CVAR=25 PIMC_H=8 PIMC_B=28 PIMC_K=56 \
+  PIMC_NESTED_G=4 \
   ./target/release/examples/bench_legal \
   wg5_lin_sweep models/spatial_bc4.txt fullmlp_2stage_w16_resnet 12 30001 2>&1
 
@@ -52,4 +52,4 @@ s.sendall(struct.pack('<I', 0xFFFFFFFF))
 s.close()
 " 2>/dev/null || true
 wait "$SRV_PID" 2>/dev/null || true
-echo "=== Colab Run #118-GPU COMPLETE ==="
+echo "=== Colab Run #119-GPU COMPLETE ==="

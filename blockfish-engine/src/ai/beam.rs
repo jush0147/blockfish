@@ -54,6 +54,8 @@ static NESTED_FULL_SURVIVE: AtomicU64 = AtomicU64::new(0);
 static NESTED_IMPUTED_SLOTS: AtomicU64 = AtomicU64::new(0);
 static NESTED_TOTAL_SLOTS: AtomicU64 = AtomicU64::new(0);
 static NESTED_SURV_BIDS_SUM: AtomicU64 = AtomicU64::new(0);
+static NESTED_BEAM_NODES: AtomicU64 = AtomicU64::new(0);
+static NESTED_DUP_BOARD_NODES: AtomicU64 = AtomicU64::new(0);
 
 pub fn reset_beam_profile() {
     PROF_CALLS.store(0, Ordering::Relaxed);
@@ -77,6 +79,8 @@ pub fn reset_beam_profile() {
     NESTED_IMPUTED_SLOTS.store(0, Ordering::Relaxed);
     NESTED_TOTAL_SLOTS.store(0, Ordering::Relaxed);
     NESTED_SURV_BIDS_SUM.store(0, Ordering::Relaxed);
+    NESTED_BEAM_NODES.store(0, Ordering::Relaxed);
+    NESTED_DUP_BOARD_NODES.store(0, Ordering::Relaxed);
 }
 
 pub fn print_beam_profile(label: &str) {
@@ -86,8 +90,10 @@ pub fn print_beam_profile(label: &str) {
         let imp = NESTED_IMPUTED_SLOTS.load(Ordering::Relaxed);
         let slots = NESTED_TOTAL_SLOTS.load(Ordering::Relaxed).max(1);
         let bids = NESTED_SURV_BIDS_SUM.load(Ordering::Relaxed);
+        let b_nodes = NESTED_BEAM_NODES.load(Ordering::Relaxed).max(1);
+        let dup_nodes = NESTED_DUP_BOARD_NODES.load(Ordering::Relaxed);
         eprintln!(
-            "=== NESTED M2 STATS [{label}] groups={} | chosen_m2_full_surv={:.1}% ({}/{}) | imputed_slots={:.1}% ({}/{}) | avg_surv_m2_bids={:.2} ===",
+            "=== NESTED M2 STATS [{label}] groups={} | chosen_m2_full_surv={:.1}% ({}/{}) | imputed_slots={:.1}% ({}/{}) | avg_surv_m2_bids={:.2} | dup_board_occ={:.1}% ({}/{}) ===",
             ng_tot,
             100.0 * full as f64 / ng_tot as f64,
             full,
@@ -96,6 +102,9 @@ pub fn print_beam_profile(label: &str) {
             imp,
             slots,
             bids as f64 / ng_tot as f64,
+            100.0 * dup_nodes as f64 / b_nodes as f64,
+            dup_nodes,
+            b_nodes,
         );
     }
     if !prof_enabled() {
@@ -492,6 +501,7 @@ pub struct BeamSearcher {
     pimc_beam: Vec<BeamNode>,
     pimc_next: Vec<BeamNode>,
     pimc_seen: HashSet<DedupKey, FxBuildHasher>,
+    pimc_seen_nested: HashSet<(DedupKey, u8), FxBuildHasher>,
     last_top: Vec<(char, i16, i16, u8, bool, i64)>,
     last_top_leaves: Vec<(u16, u16, i64, u8, u8)>,
     last_pimc_reranked: Vec<(FastPlace, i64)>,
@@ -528,6 +538,7 @@ impl BeamSearcher {
             pimc_beam: Vec::with_capacity(64),
             pimc_next: Vec::with_capacity(512),
             pimc_seen: HashSet::with_capacity_and_hasher(512, FxBuildHasher::default()),
+            pimc_seen_nested: HashSet::with_capacity_and_hasher(512, FxBuildHasher::default()),
             last_top: Vec::with_capacity(16),
             last_top_leaves: Vec::with_capacity(16),
             last_pimc_reranked: Vec::with_capacity(16),
@@ -4620,18 +4631,51 @@ impl BeamSearcher {
                 }
                 self.pimc_next.sort_unstable_by_key(|n| n.score);
                 self.pimc_seen.clear();
-                for i in 0..self.pimc_next.len() {
-                    if beams[s].len() >= keep_lim {
-                        break;
+                if nested_active {
+                    self.pimc_seen_nested.clear();
+                    let mut loc_b_nodes = 0u64;
+                    let mut loc_dup_boards = 0u64;
+                    for i in 0..self.pimc_next.len() {
+                        if beams[s].len() >= keep_lim {
+                            break;
+                        }
+                        let ch = self.pimc_next[i];
+                        let key = DedupKey {
+                            board: ch.board,
+                            held: ch.held,
+                            rem_garbage: ch.rem_garbage,
+                        };
+                        let bid = (ch.first_idx >> 8) as u8;
+                        if self.pimc_seen_nested.insert((key, bid)) {
+                            if step >= 2 {
+                                loc_b_nodes += 1;
+                                if !self.pimc_seen.insert(key) {
+                                    loc_dup_boards += 1;
+                                }
+                            }
+                            beams[s].push(ch);
+                        }
                     }
-                    let ch = self.pimc_next[i];
-                    let key = DedupKey {
-                        board: ch.board,
-                        held: ch.held,
-                        rem_garbage: ch.rem_garbage,
-                    };
-                    if self.pimc_seen.insert(key) {
-                        beams[s].push(ch);
+                    if loc_b_nodes > 0 {
+                        NESTED_BEAM_NODES.fetch_add(loc_b_nodes, Ordering::Relaxed);
+                        if loc_dup_boards > 0 {
+                            NESTED_DUP_BOARD_NODES.fetch_add(loc_dup_boards, Ordering::Relaxed);
+                        }
+                    }
+                } else {
+                    for i in 0..self.pimc_next.len() {
+                        if beams[s].len() >= keep_lim {
+                            break;
+                        }
+                        let ch = self.pimc_next[i];
+                        let key = DedupKey {
+                            board: ch.board,
+                            held: ch.held,
+                            rem_garbage: ch.rem_garbage,
+                        };
+                        if self.pimc_seen.insert(key) {
+                            beams[s].push(ch);
+                        }
                     }
                 }
                 if let Some(t0) = t_sd {
