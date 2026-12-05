@@ -1,13 +1,14 @@
 ================================================================
- Colab Run #115-GPU (ZERO-RETRAIN SEARCH FIX: PIMC_K=112, ~10m)
-   Model: UNCHANGED Champion (models/polaris195_m5005_resnet_c48b4_u.pt, fp16 --fast)
-   Change: ONLY widen Stage-2A BC-4 linear pre-filter PIMC_K=56 -> 112
-           (Run #114 showed +1.6% Polaris Elite Top-1 agree, -52% enc_h bias, +0.2% wall time!)
-   Locked: H=8 W=16 B=28 CVaR=+25 alpha=80% PIMC_ENDGAME=0
+ Colab Run #116-GPU (ZERO-RETRAIN DIVERSE 2-MODEL ENSEMBLE, ~15m)
+   Ensemble (50/50 average in resnet_eval_server, fp16 --fast):
+     M1: models/polaris195_m5005_resnet_c48b4_u.pt (Champion, val_ce=0.8103)
+     M2: models/polaris771_hto_dagger1_k10_vw25_c48b4_u.pt (K=10 local target + SafeHTO, val_ce=0.7056)
+   Hypothesis: Diverse targets/data cancel single-model blind spots (Winner's Curse) inside 8-ply PIMC!
+   Locked: H=8 W=16 B=28 K=56 CVaR=+25 alpha=80% PIMC_ENDGAME=0
    Eval: Paired lossless fp16 --fast on 30001..=30012 (n=12)
          vs Champion baseline: 183.92 (min=175, <=180: 5/12, <=178: 3/12, 0/12 top)
    (test20 40001..=40020 STRICTLY SEALED)
-   GPU: Tesla T4 | Cores: 8 | RAM: 50Gi
+   GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
 ================================================================
 --- [0/1] Building bench_legal ---
 warning: unused build dependency `fontconfig`
@@ -19,7 +20,58 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded autocfg v1.0.1
+  Downloaded itoa v0.4.6
+  Downloaded cfg-if v0.1.10
+  Downloaded getrandom v0.1.15
+  Downloaded unicode-xid v0.2.1
+  Downloaded rand_chacha v0.2.2
+  Downloaded rand_pcg v0.2.1
+  Downloaded thiserror-impl v1.0.22
+  Downloaded red_union_find v0.2.5
+  Downloaded num-integer v0.1.44
+  Downloaded quote v1.0.7
+  Downloaded rand_core v0.5.1
+  Downloaded proc-macro2 v1.0.24
+  Downloaded log v0.4.11
+  Downloaded num-traits v0.2.14
+  Downloaded ppv-lite86 v0.2.10
+  Downloaded thiserror v1.0.22
+  Downloaded ryu v1.0.5
+  Downloaded serde_derive v1.0.118
+  Downloaded serde v1.0.118
+  Downloaded serde_json v1.0.60
+  Downloaded rand v0.7.3
+  Downloaded syn v1.0.48
+  Downloaded libc v0.2.119
+   Compiling proc-macro2 v1.0.24
+   Compiling unicode-xid v0.2.1
+   Compiling syn v1.0.48
+   Compiling libc v0.2.119
+   Compiling cfg-if v0.1.10
+   Compiling getrandom v0.1.15
+   Compiling autocfg v1.0.1
+   Compiling serde_derive v1.0.118
+   Compiling serde v1.0.118
+   Compiling ryu v1.0.5
+   Compiling ppv-lite86 v0.2.10
+   Compiling serde_json v1.0.60
+   Compiling itoa v0.4.6
+   Compiling log v0.4.11
    Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
+   Compiling num-traits v0.2.14
+   Compiling num-integer v0.1.44
+   Compiling quote v1.0.7
+   Compiling rand_core v0.5.1
+   Compiling rand_chacha v0.2.2
+   Compiling rand_pcg v0.2.1
+   Compiling rand v0.7.3
+   Compiling red_union_find v0.2.5
+   Compiling thiserror-impl v1.0.22
+   Compiling thiserror v1.0.22
+   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -142,24 +194,25 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 13.19s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02405
+    Finished `release` profile [optimized] target(s) in 23.04s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01732
+W1205 18:20:01.065000 1848 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [1/1] Paired Legal 8-ply PIMC Eval with PIMC_K=112 on 30001..=30012 (n=12) ---
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=2 val_ce=[0.8103, 0.7056] resid_scale=1.000 fast=True
+--- [1/1] Paired Legal 8-ply PIMC Eval: Diverse 2-Model Ensemble on 30001..=30012 (n=12) ---
 === Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=12, full_has_mlp=true, ah=64x32) ===
-  [seed 30008] pcs=184 nds=63 0ds=84 (cov=25 O=18 nar= 8 wide=28 end= 5) cov_nxt=14.0% | 938.5s
-  [seed 30006] pcs=186 nds=63 0ds=86 (cov=29 O=20 nar= 7 wide=29 end= 1) cov_nxt=16.0% | 949.6s
-  [seed 30007] pcs=187 nds=63 0ds=87 (cov=27 O=17 nar= 3 wide=36 end= 4) cov_nxt=14.0% | 981.0s
-  [seed 30002] pcs=186 nds=64 0ds=86 (cov=27 O=16 nar=10 wide=24 end= 9) cov_nxt=18.0% | 990.8s
-  [seed 30004] pcs=192 nds=65 0ds=92 (cov=34 O=20 nar= 8 wide=25 end= 5) cov_nxt=16.0% | 1005.4s
-  [seed 30005] pcs=185 nds=63 0ds=85 (cov=22 O=21 nar=13 wide=25 end= 4) cov_nxt=15.0% | 1029.6s
-  [seed 30003] pcs=188 nds=64 0ds=88 (cov=31 O=16 nar=10 wide=25 end= 6) cov_nxt=14.0% | 1033.0s
-  [seed 30001] pcs=191 nds=66 0ds=91 (cov=33 O=21 nar= 7 wide=25 end= 5) cov_nxt=19.0% | 1042.8s
-  [seed 30009] pcs=178 nds=60 0ds=78 (cov=28 O=16 nar=10 wide=17 end= 7) cov_nxt=20.0% | 1462.4s
-  [seed 30010] pcs=180 nds=61 0ds=80 (cov=29 O=18 nar=11 wide=19 end= 3) cov_nxt=14.0% | 1471.5s
-  [seed 30011] pcs=184 nds=63 0ds=84 (cov=30 O=17 nar= 7 wide=27 end= 3) cov_nxt=20.0% | 1507.7s
-  [seed 30012] pcs=184 nds=62 0ds=84 (cov=32 O=18 nar= 6 wide=23 end= 5) cov_nxt=17.0% | 1519.5s
-fullmlp_2stage_w16_h8_b28_k112_c25_resnet_a80 n=12 mean=185.42 min=178 max=192 <=166: 0 top= 0 | nds=63.08 0ds=85.42 (cov=28.9 O=18.2 nar=8.3 wide=25.2 g0=0.0 end=4.8) cov_nxt=16.4% avg_c=12.1 | 1519.5s
-resnet_eval_server SHUTDOWN | batches=9320 boards=169,401,982 (111,410 boards/s)
-=== Colab Run #115-GPU COMPLETE ===
+  [seed 30008] pcs=177 nds=60 0ds=77 (cov=30 O=10 nar=12 wide=23 end= 2) cov_nxt=20.0% | 763.9s
+  [seed 30009] pcs=184 nds=63 0ds=84 (cov=28 O=15 nar=15 wide=22 end= 4) cov_nxt=20.0% | 777.4s
+  [seed 30001] pcs=179 nds=60 0ds=79 (cov=29 O=19 nar= 6 wide=23 end= 2) cov_nxt=15.0% | 780.1s
+  [seed 30012] pcs=180 nds=61 0ds=80 (cov=31 O=15 nar= 7 wide=24 end= 3) cov_nxt=19.0% | 785.2s
+  [seed 30005] pcs=189 nds=64 0ds=89 (cov=29 O=21 nar=14 wide=23 end= 2) cov_nxt=14.0% | 788.7s
+  [seed 30003] pcs=189 nds=64 0ds=89 (cov=36 O=14 nar=12 wide=22 end= 5) cov_nxt=15.0% | 801.0s
+  [seed 30004] pcs=191 nds=65 0ds=91 (cov=47 O=13 nar= 4 wide=22 end= 5) cov_nxt=22.0% | 813.7s
+  [seed 30002] pcs=195 nds=67 0ds=95 (cov=40 O=19 nar= 9 wide=21 end= 6) cov_nxt=22.0% | 814.5s
+  [seed 30006] pcs=183 nds=62 0ds=83 (cov=31 O=16 nar= 9 wide=20 end= 7) cov_nxt=19.0% | 823.7s
+  [seed 30007] pcs=188 nds=64 0ds=88 (cov=20 O=24 nar= 9 wide=30 end= 5) cov_nxt=14.0% | 832.3s
+  [seed 30010] pcs=190 nds=65 0ds=90 (cov=40 O=16 nar= 9 wide=20 end= 5) cov_nxt=23.0% | 850.5s
+  [seed 30011] pcs=202 nds=70 0ds=102 (cov=34 O=19 nar=16 wide=31 end= 2) cov_nxt=20.0% | 883.3s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n=12 mean=187.25 min=177 max=202 <=166: 0 top= 0 | nds=63.75 0ds=87.25 (cov=32.9 O=16.8 nar=10.2 wide=23.4 g0=0.0 end=4.0) cov_nxt=18.6% avg_c=12.0 | 883.3s
+resnet_eval_server SHUTDOWN | batches=5043 boards=90,803,635 (102,697 boards/s)
+=== Colab Run #116-GPU COMPLETE ===
