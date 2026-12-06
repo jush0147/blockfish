@@ -1,9 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T18:31:29Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T18:33:32Z cores=12
 --- tail /tmp/colab_run.log ---
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   e481b4c3..391424f6  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: b002_451_475
 
 >>> Checkpoint b002_476_500: seeds 100476..=100500 (pending=25, untracked live files -> atomic merge) <<<
 === Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
@@ -15,3 +11,7 @@ GIT_PUSH_OK: b002_451_475
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100476_100500_games.jsonl
   trajectories:    /tmp/champ_chunk_100476_100500_traj.jsonl
+  [seed  100487] status=completed pcs=181 ds=100 lines=161 holds=75 game=482.9s wall= 482.9s
+  [seed  100479] status=completed pcs=177 ds=100 lines=160 holds=64 game=500.0s wall= 500.0s
+  [seed  100482] status=completed pcs=185 ds=100 lines=163 holds=65 game=509.4s wall= 509.4s
+  [seed  100481] status=completed pcs=185 ds=100 lines=163 holds=58 game=511.0s wall= 511.0s
