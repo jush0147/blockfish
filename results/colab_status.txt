@@ -1,17 +1,17 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T13:35:33Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T13:37:35Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed  100126] status=completed pcs=185 ds=100 lines=163 holds=67 game=574.2s wall= 574.2s
-  [seed  100135] status=completed pcs=193 ds=100 lines=166 holds=66 game=582.9s wall= 582.9s
-  [seed  100128] status=completed pcs=187 ds=100 lines=164 holds=78 game=594.3s wall= 594.3s
-  [seed  100142] status=completed pcs=185 ds=100 lines=163 holds=68 game=528.0s wall=1062.6s
-  [seed  100140] status=completed pcs=185 ds=100 lines=163 holds=72 game=549.1s wall=1073.5s
-  [seed  100138] status=completed pcs=185 ds=100 lines=163 holds=79 game=604.8s wall=1077.6s
-  [seed  100148] status=completed pcs=176 ds=100 lines=159 holds=66 game=495.6s wall=1078.6s
-  [seed  100147] status=completed pcs=185 ds=100 lines=163 holds=61 game=512.2s wall=1086.5s
-  [seed  100141] status=completed pcs=190 ds=100 lines=165 holds=76 game=567.9s wall=1092.3s
-  [seed  100139] status=completed pcs=194 ds=100 lines=166 holds=68 game=608.9s wall=1096.7s
-  [seed  100143] status=completed pcs=185 ds=100 lines=162 holds=67 game=562.8s wall=1099.9s
-  [seed  100145] status=completed pcs=192 ds=100 lines=165 holds=69 game=543.9s wall=1101.5s
-  [seed  100146] status=completed pcs=193 ds=100 lines=166 holds=74 game=547.9s wall=1108.6s
-  [seed  100144] status=completed pcs=184 ds=100 lines=163 holds=79 game=573.9s wall=1114.3s
-  [seed  100149] status=completed pcs=190 ds=100 lines=165 holds=74 game=542.4s wall=1136.7s
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   29a52581..8663bfcb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: b002_126_150
+
+>>> Checkpoint b002_151_175: seeds 100151..=100175 (pending=25, untracked live files -> atomic merge) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b002_151_175
+  git_commit:      8806ed12
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          /tmp/champ_chunk_100151_100175_games.jsonl
+  trajectories:    /tmp/champ_chunk_100151_100175_traj.jsonl
