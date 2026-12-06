@@ -1,1 +1,17 @@
-RUNNING commit=6404c163 started=2026-12-06T12:50:40Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T12:52:42Z cores=12
+--- tail /tmp/colab_run.log ---
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02112
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+--- [2/3] Running Milestone 2 resumable 25-game checkpoints (100101..=100500) ---
+
+>>> Checkpoint b002_101_125: seeds 100101..=100125 (pending=25, untracked live files -> atomic merge) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b002_101_125
+  git_commit:      8806ed12
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          /tmp/champ_chunk_100101_100125_games.jsonl
+  trajectories:    /tmp/champ_chunk_100101_100125_traj.jsonl
