@@ -1,17 +1,1 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T18:45:46Z cores=12
---- tail /tmp/colab_run.log ---
-  [seed  100478] status=completed pcs=191 ds=100 lines=166 holds=70 game=585.4s wall= 585.4s
-  [seed  100476] status=completed pcs=190 ds=100 lines=165 holds=80 game=594.1s wall= 594.1s
-  [seed  100484] status=completed pcs=194 ds=100 lines=167 holds=73 game=601.8s wall= 601.8s
-  [seed  100488] status=completed pcs=177 ds=100 lines=160 holds=69 game=530.1s wall=1013.1s
-  [seed  100491] status=completed pcs=177 ds=100 lines=160 holds=62 game=508.8s wall=1019.8s
-  [seed  100499] status=completed pcs=175 ds=100 lines=159 holds=61 game=429.7s wall=1031.4s
-  [seed  100490] status=completed pcs=191 ds=100 lines=165 holds=78 game=548.1s wall=1057.5s
-  [seed  100493] status=completed pcs=191 ds=100 lines=165 holds=73 game=516.4s wall=1060.9s
-  [seed  100492] status=completed pcs=176 ds=100 lines=159 holds=60 game=536.3s wall=1071.0s
-  [seed  100494] status=completed pcs=190 ds=100 lines=165 holds=60 game=521.5s wall=1071.9s
-  [seed  100489] status=completed pcs=191 ds=100 lines=165 holds=70 game=573.3s wall=1073.3s
-  [seed  100495] status=completed pcs=193 ds=100 lines=166 holds=73 game=523.9s wall=1092.3s
-  [seed  100497] status=completed pcs=180 ds=100 lines=161 holds=67 game=507.1s wall=1092.5s
-  [seed  100498] status=completed pcs=184 ds=100 lines=162 holds=72 game=507.2s wall=1101.4s
-  [seed  100496] status=completed pcs=196 ds=100 lines=167 holds=91 game=560.8s wall=1142.3s
+DONE commit=6404c163 exit=0 finished=2026-12-06T18:46:31Z
