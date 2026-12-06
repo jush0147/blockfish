@@ -1,13 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T16:29:02Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T16:31:05Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed  100331] status=completed pcs=186 ds=100 lines=163 holds=68 game=528.1s wall= 528.1s
-  [seed  100332] status=completed pcs=186 ds=100 lines=163 holds=77 game=532.2s wall= 532.2s
-  [seed  100327] status=completed pcs=185 ds=100 lines=163 holds=76 game=533.3s wall= 533.3s
-  [seed  100329] status=completed pcs=189 ds=100 lines=164 holds=79 game=547.0s wall= 547.0s
-  [seed  100330] status=completed pcs=183 ds=100 lines=162 holds=82 game=563.6s wall= 563.6s
-  [seed  100337] status=completed pcs=184 ds=100 lines=162 holds=73 game=567.1s wall= 567.1s
-  [seed  100336] status=completed pcs=192 ds=100 lines=166 holds=69 game=573.6s wall= 573.6s
-  [seed  100334] status=completed pcs=190 ds=100 lines=165 holds=71 game=580.7s wall= 580.7s
   [seed  100328] status=completed pcs=186 ds=100 lines=163 holds=75 game=583.0s wall= 583.0s
   [seed  100333] status=completed pcs=195 ds=100 lines=167 holds=78 game=628.1s wall= 628.1s
   [seed  100335] status=completed pcs=191 ds=100 lines=165 holds=69 game=631.8s wall= 631.8s
@@ -15,3 +7,11 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T16:29:02Z cores=12
   [seed  100339] status=completed pcs=182 ds=100 lines=161 holds=62 game=480.5s wall=1008.6s
   [seed  100338] status=completed pcs=186 ds=100 lines=163 holds=62 game=531.8s wall=1034.0s
   [seed  100340] status=completed pcs=185 ds=100 lines=163 holds=81 game=508.0s wall=1040.2s
+  [seed  100344] status=completed pcs=181 ds=100 lines=161 holds=70 game=494.3s wall=1061.4s
+  [seed  100342] status=completed pcs=182 ds=100 lines=162 holds=72 game=525.0s wall=1072.0s
+  [seed  100345] status=completed pcs=187 ds=100 lines=164 holds=68 game=515.7s wall=1089.3s
+  [seed  100347] status=completed pcs=185 ds=100 lines=163 holds=76 game=508.4s wall=1091.4s
+  [seed  100343] status=completed pcs=179 ds=100 lines=160 holds=72 game=530.8s wall=1094.4s
+  [seed  100349] status=completed pcs=182 ds=100 lines=162 holds=74 game=467.0s wall=1098.8s
+  [seed  100346] status=completed pcs=190 ds=100 lines=165 holds=77 game=547.0s wall=1127.7s
+  [seed  100348] status=completed pcs=187 ds=100 lines=164 holds=71 game=510.5s wall=1138.7s
