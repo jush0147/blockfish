@@ -1,1 +1,17 @@
-RUNNING commit=6393ffb0 started=2026-12-06T10:48:46Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T10:50:47Z cores=12
+--- tail /tmp/colab_run.log ---
+     |                                                                   +++++
+help: or add a "{}" format string to use the message literally
+     |
+1597 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
+     |                                            +++++
+
+warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 22.36s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01648
+W1206 10:49:33.137000 1996 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
+resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
+--- [2/4] Running 101..=105 Calibration Gate (bench_legal vs champ_mass_legal) ---
+  [2a] Reference bench_legal on 101..=105 ...
+=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
