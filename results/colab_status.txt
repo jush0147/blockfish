@@ -1,6 +1,5 @@
-RUNNING commit=abd9271a heartbeat=2026-12-06T12:36:34Z cores=12
+RUNNING commit=abd9271a heartbeat=2026-12-06T12:38:36Z cores=12
 --- tail /tmp/colab_run.log ---
-  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100076_100100_games.jsonl
   trajectories:    /tmp/champ_chunk_100076_100100_traj.jsonl
   [seed  100083] status=completed pcs=181 ds=100 lines=162 holds=76 game=482.0s wall= 482.0s
@@ -15,3 +14,4 @@ RUNNING commit=abd9271a heartbeat=2026-12-06T12:36:34Z cores=12
   [seed  100087] status=completed pcs=185 ds=100 lines=163 holds=72 game=596.2s wall= 596.2s
   [seed  100082] status=completed pcs=194 ds=100 lines=167 holds=67 game=598.0s wall= 598.0s
   [seed  100079] status=completed pcs=197 ds=100 lines=166 holds=69 game=635.7s wall= 635.7s
+  [seed  100090] status=completed pcs=182 ds=100 lines=161 holds=70 game=465.4s wall= 958.8s
