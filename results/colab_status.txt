@@ -1,17 +1,17 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T13:43:42Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T13:45:45Z cores=12
 --- tail /tmp/colab_run.log ---
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   29a52581..8663bfcb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: b002_126_150
-
->>> Checkpoint b002_151_175: seeds 100151..=100175 (pending=25, untracked live files -> atomic merge) <<<
-=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
-  batch_id:        b002_151_175
-  git_commit:      8806ed12
   resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
   bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
   resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100151_100175_games.jsonl
   trajectories:    /tmp/champ_chunk_100151_100175_traj.jsonl
+  [seed  100155] status=completed pcs=177 ds=100 lines=160 holds=79 game=504.4s wall= 504.4s
+  [seed  100157] status=completed pcs=188 ds=100 lines=164 holds=85 game=509.9s wall= 509.9s
+  [seed  100152] status=completed pcs=188 ds=100 lines=164 holds=75 game=516.4s wall= 516.4s
+  [seed  100151] status=completed pcs=191 ds=100 lines=165 holds=69 game=525.5s wall= 525.5s
+  [seed  100156] status=completed pcs=181 ds=100 lines=162 holds=72 game=531.4s wall= 531.4s
+  [seed  100160] status=completed pcs=189 ds=100 lines=165 holds=72 game=538.7s wall= 538.7s
+  [seed  100162] status=completed pcs=185 ds=100 lines=163 holds=67 game=545.7s wall= 545.7s
+  [seed  100154] status=completed pcs=185 ds=100 lines=163 holds=72 game=556.4s wall= 556.4s
+  [seed  100161] status=completed pcs=186 ds=100 lines=162 holds=70 game=562.0s wall= 562.0s
