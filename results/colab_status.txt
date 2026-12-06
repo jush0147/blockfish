@@ -1,10 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T14:14:20Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T14:16:22Z cores=12
 --- tail /tmp/colab_run.log ---
-  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
-  output:          /tmp/champ_chunk_100176_100200_games.jsonl
-  trajectories:    /tmp/champ_chunk_100176_100200_traj.jsonl
-  [seed  100186] status=completed pcs=182 ds=100 lines=162 holds=76 game=460.8s wall= 460.8s
-  [seed  100187] status=completed pcs=180 ds=100 lines=161 holds=69 game=480.3s wall= 480.3s
   [seed  100178] status=completed pcs=190 ds=100 lines=165 holds=71 game=530.9s wall= 530.9s
   [seed  100185] status=completed pcs=191 ds=100 lines=165 holds=64 game=542.0s wall= 542.0s
   [seed  100184] status=completed pcs=188 ds=100 lines=164 holds=80 game=544.7s wall= 544.7s
@@ -15,3 +10,8 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T14:14:20Z cores=12
   [seed  100177] status=completed pcs=202 ds=100 lines=170 holds=79 game=604.0s wall= 604.0s
   [seed  100179] status=completed pcs=198 ds=100 lines=168 holds=81 game=615.6s wall= 615.6s
   [seed  100176] status=completed pcs=191 ds=100 lines=164 holds=72 game=623.9s wall= 623.9s
+  [seed  100190] status=completed pcs=181 ds=100 lines=161 holds=68 game=496.0s wall=1026.9s
+  [seed  100192] status=completed pcs=181 ds=100 lines=161 holds=67 game=483.4s wall=1028.2s
+  [seed  100191] status=completed pcs=188 ds=100 lines=164 holds=70 game=510.2s wall=1052.2s
+  [seed  100188] status=completed pcs=194 ds=100 lines=166 holds=69 game=592.5s wall=1053.4s
+  [seed  100189] status=completed pcs=192 ds=100 lines=165 holds=65 game=577.9s wall=1058.1s
