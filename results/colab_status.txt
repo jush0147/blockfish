@@ -1,9 +1,5 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T10:58:57Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:00:59Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed 102] pcs=182 nds=61 0ds=82 (cov=31 O=18 nar= 6 wide=23 end= 4) cov_nxt=19.0% | 304.3s
-  [seed 104] pcs=183 nds=62 0ds=83 (cov=38 O=18 nar= 6 wide=16 end= 5) cov_nxt=22.0% | 311.5s
-  [seed 105] pcs=186 nds=63 0ds=86 (cov=39 O=13 nar= 5 wide=23 end= 6) cov_nxt=23.0% | 346.3s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=181.40 min=176 max=186 <=166: 0 top= 0 | nds=61.20 0ds=81.40 (cov=32.8 O=18.0 nar=6.0 wide=20.6 g0=0.0 end=4.0) cov_nxt=19.4% avg_c=12.1 | 346.3s
   seeds: [101:176, 102:182, 103:180, 104:183, 105:186]
   [2b] New champ_mass_legal on 101..=105 ...
 === Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
@@ -15,3 +11,7 @@ fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=181.40 min=176 max=186 <=
   seeds:           requested=5 skipped_resume=0 pending=5 workers=5
   output:          /tmp/calib_champ_101_105.jsonl
   trajectories:    /tmp/calib_champ_101_105_traj.jsonl
+  [seed     101] status=completed pcs=176 ds=100 lines=159 holds=61 game=284.8s wall= 284.8s
+  [seed     103] status=completed pcs=180 ds=100 lines=161 holds=60 game=293.2s wall= 293.2s
+  [seed     102] status=completed pcs=182 ds=100 lines=161 holds=69 game=304.0s wall= 304.0s
+  [seed     104] status=completed pcs=183 ds=100 lines=162 holds=59 game=312.6s wall= 312.6s
