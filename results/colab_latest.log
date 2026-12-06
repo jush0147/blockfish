@@ -3,14 +3,14 @@
    Model:    models/polaris195_m5005_resnet_c48b4_u.pt (SHA-256 verified, fp16 --fast)
    Config:   H=8 W=16 B=28 K=56 CVaR=25 alpha=80% PIMC_ENDGAME=0 PIMC_NESTED_G=0
    Baseline: BC-4 bc4-mass-legal-m5005 (commit 939cb506, official seeds 100001..=105000)
-   Preflight: Exact 101..=105 parity check (bench_legal vs champ_mass_legal)
-   Checkpoints: 4 x 25-game resumable chunks (games.jsonl ∩ trajectories verified)
+   Checkpoints: 4 x 25-game resumable chunks (untracked live files -> atomic merge)
    Output:   results/champ_mass_legal/{games.jsonl,trajectories/,pb_replays/,manifests/,summary.*}
    (test20 40001..=40020 STRICTLY SEALED)
    GPU: NVIDIA L4 | Cores: 12 | RAM: 52Gi
 ================================================================
 --- [0/4] Ensuring BC-4 baseline JSONL is cached locally ---
   BC-4 baseline lines: 5005
+  Auto-recovered 25 game records from existing trajectories -> 50 total in games.jsonl
 --- [1/4] Building champ_mass_legal and bench_legal ---
 warning: unused build dependency `fontconfig`
   --> blockfish-client/Cargo.toml:29:1
@@ -21,58 +21,6 @@ warning: unused build dependency `fontconfig`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `fontconfig`
 warning: `blockfish-client` (manifest) generated 1 warning
-    Updating crates.io index
- Downloading crates ...
-  Downloaded autocfg v1.0.1
-  Downloaded itoa v0.4.6
-  Downloaded unicode-xid v0.2.1
-  Downloaded thiserror-impl v1.0.22
-  Downloaded rand_chacha v0.2.2
-  Downloaded cfg-if v0.1.10
-  Downloaded rand_pcg v0.2.1
-  Downloaded red_union_find v0.2.5
-  Downloaded thiserror v1.0.22
-  Downloaded ppv-lite86 v0.2.10
-  Downloaded quote v1.0.7
-  Downloaded getrandom v0.1.15
-  Downloaded num-traits v0.2.14
-  Downloaded rand_core v0.5.1
-  Downloaded log v0.4.11
-  Downloaded num-integer v0.1.44
-  Downloaded proc-macro2 v1.0.24
-  Downloaded ryu v1.0.5
-  Downloaded serde_derive v1.0.118
-  Downloaded serde v1.0.118
-  Downloaded rand v0.7.3
-  Downloaded serde_json v1.0.60
-  Downloaded syn v1.0.48
-  Downloaded libc v0.2.119
-   Compiling proc-macro2 v1.0.24
-   Compiling unicode-xid v0.2.1
-   Compiling libc v0.2.119
-   Compiling syn v1.0.48
-   Compiling cfg-if v0.1.10
-   Compiling getrandom v0.1.15
-   Compiling autocfg v1.0.1
-   Compiling serde_derive v1.0.118
-   Compiling serde v1.0.118
-   Compiling ryu v1.0.5
-   Compiling ppv-lite86 v0.2.10
-   Compiling serde_json v1.0.60
-   Compiling itoa v0.4.6
-   Compiling log v0.4.11
-   Compiling blockfish v0.1.0 (/content/blockfish/blockfish-engine)
-   Compiling num-traits v0.2.14
-   Compiling num-integer v0.1.44
-   Compiling quote v1.0.7
-   Compiling rand_core v0.5.1
-   Compiling rand_chacha v0.2.2
-   Compiling rand_pcg v0.2.1
-   Compiling rand v0.7.3
-   Compiling red_union_find v0.2.5
-   Compiling thiserror-impl v1.0.22
-   Compiling thiserror v1.0.22
-   Compiling block-stacker v0.1.0 (/content/blockfish/block-stacker)
 warning: unused imports: `Input` and `place::PlaceFinder`
  --> blockfish-engine/src/ai/fast.rs:2:5
   |
@@ -195,110 +143,45 @@ help: or add a "{}" format string to use the message literally
      |                                            +++++
 
 warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 22.36s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01648
-W1206 10:49:33.137000 1996 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+    Finished `release` profile [optimized] target(s) in 0.05s
+Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01628
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
 resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [2/4] Running 101..=105 Calibration Gate (bench_legal vs champ_mass_legal) ---
-  [2a] Reference bench_legal on 101..=105 ...
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=176 nds=59 0ds=76 (cov=27 O=22 nar= 4 wide=20 end= 3) cov_nxt=14.0% | 284.6s
-  [seed 103] pcs=180 nds=61 0ds=80 (cov=29 O=19 nar= 9 wide=21 end= 2) cov_nxt=19.0% | 292.5s
-  [seed 102] pcs=182 nds=61 0ds=82 (cov=31 O=18 nar= 6 wide=23 end= 4) cov_nxt=19.0% | 304.3s
-  [seed 104] pcs=183 nds=62 0ds=83 (cov=38 O=18 nar= 6 wide=16 end= 5) cov_nxt=22.0% | 311.5s
-  [seed 105] pcs=186 nds=63 0ds=86 (cov=39 O=13 nar= 5 wide=23 end= 6) cov_nxt=23.0% | 346.3s
-fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=181.40 min=176 max=186 <=166: 0 top= 0 | nds=61.20 0ds=81.40 (cov=32.8 O=18.0 nar=6.0 wide=20.6 g0=0.0 end=4.0) cov_nxt=19.4% avg_c=12.1 | 346.3s
-  seeds: [101:176, 102:182, 103:180, 104:183, 105:186]
-  [2b] New champ_mass_legal on 101..=105 ...
-=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
-  batch_id:        calib-101-105
-  git_commit:      cc4c315f
-  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
-  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
-  resnet_sock:     /tmp/beam_resnet.sock
-  seeds:           requested=5 skipped_resume=0 pending=5 workers=5
-  output:          /tmp/calib_champ_101_105.jsonl
-  trajectories:    /tmp/calib_champ_101_105_traj.jsonl
-  [seed     101] status=completed pcs=176 ds=100 lines=159 holds=61 game=284.8s wall= 284.8s
-  [seed     103] status=completed pcs=180 ds=100 lines=161 holds=60 game=293.2s wall= 293.2s
-  [seed     102] status=completed pcs=182 ds=100 lines=161 holds=69 game=304.0s wall= 304.0s
-  [seed     104] status=completed pcs=183 ds=100 lines=162 holds=59 game=312.6s wall= 312.6s
-  [seed     105] status=completed pcs=186 ds=100 lines=163 holds=71 game=344.9s wall= 344.9s
-=== Batch Done: 5/5 completed (skipped_resume=0, missing=0, time_guard=false, wall=344.9s) ===
-=== CALIBRATION 101..=105 PARITY TABLE ===
-  seed=101 | bench=176 (nds=59) | champ=176 (nds=59) | match=True
-  seed=102 | bench=182 (nds=61) | champ=182 (nds=61) | match=True
-  seed=103 | bench=180 (nds=61) | champ=180 (nds=61) | match=True
-  seed=104 | bench=183 (nds=62) | champ=183 (nds=62) | match=True
-  seed=105 | bench=186 (nds=63) | champ=186 (nds=63) | match=True
-CALIBRATION_101_105_PASSED: 5/5 EXACT MATCH — proceeding to official 100001..=100100!
-[rescue/independent-validation-20261116 d42515ee] sim(champ-m5005): verify 101..=105 calibration parity (5/5 exact match) [skip ci]
- 1 file changed, 45 insertions(+)
- create mode 100644 results/champ_mass_legal/calib_101_105_verified.json
-Current branch rescue/independent-validation-20261116 is up to date.
-To https://github.com/jush0147/blockfish.git
-   f1a7bce9..d42515ee  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: calib_101_105
+--- [2/4] Calibration 101..=105 already verified (results/champ_mass_legal/calib_101_105_verified.json) — skipping ---
 --- [3/4] Running resumable 25-game checkpoints (100001..=100100) ---
-  Verified resume intersection: games=0 traj=0 both=0
+  Verified resume intersection: games=50 traj=50 both=50
 
->>> Checkpoint b001_001_025: seeds 100001..=100025 (strict games ∩ traj resume) <<<
+>>> Checkpoint b001_001_025: seeds 100001..=100025 (untracked live files -> atomic merge) <<<
 === Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
   batch_id:        b001_001_025
-  git_commit:      cc4c315f
+  git_commit:      093ccad4
   resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
   bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
   resnet_sock:     /tmp/beam_resnet.sock
-  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
-  output:          results/champ_mass_legal/games.jsonl
-  trajectories:    results/champ_mass_legal/trajectories/traj_100001_100025.jsonl
-  [seed  100002] status=completed pcs=187 ds=100 lines=164 holds=79 game=481.6s wall= 481.6s
-  [seed  100012] status=completed pcs=177 ds=100 lines=159 holds=62 game=487.1s wall= 487.1s
-  [seed  100010] status=completed pcs=177 ds=100 lines=160 holds=80 game=491.5s wall= 491.5s
-  [seed  100006] status=completed pcs=192 ds=100 lines=166 holds=78 game=520.9s wall= 520.9s
-  [seed  100009] status=completed pcs=187 ds=100 lines=163 holds=76 game=541.8s wall= 541.8s
-  [seed  100001] status=completed pcs=190 ds=100 lines=164 holds=73 game=542.5s wall= 542.5s
-  [seed  100011] status=completed pcs=193 ds=100 lines=166 holds=80 game=543.1s wall= 543.1s
-  [seed  100008] status=completed pcs=187 ds=100 lines=164 holds=66 game=552.8s wall= 552.8s
-  [seed  100003] status=completed pcs=188 ds=100 lines=164 holds=72 game=561.7s wall= 561.7s
-  [seed  100004] status=completed pcs=191 ds=100 lines=166 holds=80 game=582.4s wall= 582.4s
-  [seed  100007] status=completed pcs=196 ds=100 lines=167 holds=69 game=594.4s wall= 594.4s
-  [seed  100005] status=completed pcs=198 ds=100 lines=168 holds=70 game=601.5s wall= 601.5s
-  [seed  100014] status=completed pcs=185 ds=100 lines=163 holds=69 game=519.3s wall=1006.4s
-  [seed  100016] status=completed pcs=180 ds=100 lines=161 holds=67 game=497.9s wall=1018.8s
-  [seed  100019] status=completed pcs=188 ds=100 lines=164 holds=79 game=509.8s wall=1052.9s
-  [seed  100021] status=completed pcs=182 ds=100 lines=162 holds=69 game=500.7s wall=1062.4s
-  [seed  100017] status=completed pcs=186 ds=100 lines=163 holds=74 game=524.4s wall=1066.1s
-  [seed  100015] status=completed pcs=192 ds=100 lines=165 holds=71 game=574.8s wall=1066.3s
-  [seed  100023] status=completed pcs=186 ds=100 lines=163 holds=69 game=472.7s wall=1067.0s
-  [seed  100013] status=completed pcs=185 ds=100 lines=162 holds=66 game=594.7s wall=1076.3s
-  [seed  100024] status=completed pcs=182 ds=100 lines=162 holds=83 game=480.4s wall=1082.0s
-  [seed  100018] status=completed pcs=182 ds=100 lines=162 holds=71 game=545.8s wall=1088.3s
-  [seed  100022] status=completed pcs=191 ds=100 lines=165 holds=62 game=509.4s wall=1091.8s
-  [seed  100020] status=completed pcs=192 ds=100 lines=166 holds=75 game=550.9s wall=1103.6s
-  [seed  100025] status=completed pcs=186 ds=100 lines=163 holds=69 game=326.6s wall=1333.0s
-=== Batch Done: 25/25 completed (skipped_resume=0, missing=0, time_guard=false, wall=1333.0s) ===
+  seeds:           requested=25 skipped_resume=25 pending=0 workers=1
+  output:          /tmp/champ_chunk_100001_100025_games.jsonl
+  trajectories:    /tmp/champ_chunk_100001_100025_traj.jsonl
+=== Batch Done: 25/25 completed (skipped_resume=25, missing=0, time_guard=false, wall=0.0s) ===
   Chunk [100001..=100025] parity OK: 25 games == 25 compressed trajectories
-# Champion Mass Legal 100L Simulation Summary (N=25 / 5000)
+# Champion Mass Legal 100L Simulation Summary (N=50 / 5000)
 
 - **Model**: `models/polaris195_m5005_resnet_c48b4_u.pt` (`fp16 --fast`, `H=8 W=16 B=28 K=56 CVaR=25 α=80% PIMC_ENDGAME=0 PIMC_NESTED_G=0`)
 - **Baseline**: BC-4 `bc4-mass-legal-m5005` (`939cb506`, official seeds `100001..=105000`)
-- **Valid Unique Seeds**: `25` (Completed: `25`, Topouts: `0`, Duplicates removed: `0`)
+- **Valid Unique Seeds**: `50` (Completed: `50`, Topouts: `0`, Duplicates removed: `0`)
 
 ## 1. Champion Distribution
 | Metric | Champion | BC-4 (Paired) |
 |---|---:|---:|
-| Mean | **187.20** | 185.68 |
-| Median (P50) | 187.0 | 185.0 |
-| Std | 5.36 | 5.23 |
-| Min (PB) / Max | **177** / 198 | 176 / 196 |
-| P1 / P5 / P10 | 177.0 / 177.6 / 180.8 | 176.2 / 177.2 / 178.8 |
+| Mean | **186.56** | 186.62 |
+| Median (P50) | 186.5 | 186.5 |
+| Std | 5.10 | 4.99 |
+| Min (PB) / Max | **177** / 198 | 176 / 197 |
+| P1 / P5 / P10 | 177.0 / 177.9 / 180.0 | 176.5 / 178.0 / 180.9 |
 
 ## 2. Threshold Counts & Rates
 | Threshold | Champion Count | Champion Rate | BC-4 Paired Count | BC-4 Paired Rate |
 |---|---:|---:|---:|---:|
-| `<= 180` | 3 | 12.00% | 4 | 16.00% |
+| `<= 180` | 6 | 12.00% | 5 | 10.00% |
 | `<= 175` | 0 | 0.00% | 0 | 0.00% |
 | `<= 170` | 0 | 0.00% | 0 | 0.00% |
 | `<= 168` | 0 | 0.00% | 0 | 0.00% |
@@ -306,81 +189,309 @@ GIT_PUSH_OK: calib_101_105
 | `<= 162` | 0 | 0.00% | 0 | 0.00% |
 | `<= 161` | 0 | 0.00% | 0 | 0.00% |
 
-## 3. Paired Comparison vs BC-4 (Same 25 Seeds)
-- **Mean Diff (`Champ - BC4`)**: **`+1.52 ± 1.13`** (95% CI: `[-0.69, +3.73]`)
-- **W / T / L**: **`9` W (36.0%)** / `1` T (4.0%) / `15` L (60.0%)
-- **Diff Quantiles**: Min `-9` | P10 `-6.0` | P25 `-3.0` | Median `+1.0` | P75 `+6.0` | P90 `+8.0` | Max `+10` (Std `5.65`)
-- **Diff Histogram**: `<= -15`: 0 | `-14..-10`: 0 | `-9..-5`: 4 | `-4..-1`: 5 | `0 (tie)`: 1 | `+1..+4`: 6 | `+5..+9`: 8 | `>= +10`: 1
+## 3. Paired Comparison vs BC-4 (Same 50 Seeds)
+- **Mean Diff (`Champ - BC4`)**: **`-0.06 ± 0.85`** (95% CI: `[-1.73, +1.61]`)
+- **W / T / L**: **`23` W (46.0%)** / `5` T (10.0%) / `22` L (44.0%)
+- **Diff Quantiles**: Min `-12` | P10 `-8.0` | P25 `-4.8` | Median `+0.0` | P75 `+4.8` | P90 `+8.0` | Max `+12` (Std `6.02`)
+- **Diff Histogram**: `<= -15`: 0 | `-14..-10`: 3 | `-9..-5`: 10 | `-4..-1`: 10 | `0 (tie)`: 5 | `+1..+4`: 9 | `+5..+9`: 11 | `>= +10`: 2
 
 ## 4. Top 10 Best Champion Games
 | Rank | Seed | Champ | BC-4 | Diff | Lines | NDS | Time (s) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | `100010` | **177** | 185 | -8 | 160 | 60 | 491.5 |
 | 2 | `100012` | **177** | 177 | +0 | 159 | 59 | 487.1 |
-| 3 | `100016` | **180** | 183 | -3 | 161 | 61 | 497.9 |
-| 4 | `100018` | **182** | 188 | -6 | 162 | 62 | 545.8 |
-| 5 | `100021` | **182** | 191 | -9 | 162 | 62 | 500.7 |
-| 6 | `100024` | **182** | 188 | -6 | 162 | 62 | 480.4 |
-| 7 | `100013` | **185** | 176 | +9 | 162 | 62 | 594.7 |
-| 8 | `100014` | **185** | 184 | +1 | 163 | 63 | 519.3 |
-| 9 | `100017` | **186** | 178 | +8 | 163 | 63 | 524.4 |
-| 10 | `100023` | **186** | 184 | +2 | 163 | 63 | 472.7 |
+| 3 | `100040` | **177** | 182 | -5 | 159 | 59 | 484.2 |
+| 4 | `100050` | **179** | 191 | -12 | 161 | 61 | 342.8 |
+| 5 | `100016` | **180** | 183 | -3 | 161 | 61 | 497.9 |
+| 6 | `100041` | **180** | 191 | -11 | 161 | 61 | 527.8 |
+| 7 | `100026` | **181** | 181 | +0 | 162 | 62 | 489.4 |
+| 8 | `100029` | **181** | 189 | -8 | 161 | 61 | 485.9 |
+| 9 | `100018` | **182** | 188 | -6 | 162 | 62 | 545.8 |
+| 10 | `100021` | **182** | 191 | -9 | 162 | 62 | 500.7 |
 
 ## 5. Compute Throughput & Remaining Estimates
-- **Total Wall Time**: `1333.0s` (`0.37 hr`)
-- **Throughput**: **`67.5 games/hr`** (`53.3s / game`)
-- **Remaining**: to `100`: 75 games (~1.11h) | to `500`: 475 games (~7.04h) | to `1000`: 975 games (~14.44h) | to `5000`: 4975 games (~73.69h)
+- **Total Wall Time**: `1316.4s` (`0.37 hr`)
+- **Throughput**: **`68.4 games/hr`** (`52.7s / game`)
+- **Remaining**: to `100`: 50 games (~0.73h) | to `500`: 450 games (~6.58h) | to `1000`: 950 games (~13.89h) | to `5000`: 4950 games (~72.4h)
 
-[rescue/independent-validation-20261116 989873eb] sim(champ-m5005): checkpoint b001_001_025 (verified unique=25) [skip ci]
- 6 files changed, 337 insertions(+)
- create mode 100644 results/champ_mass_legal/games.jsonl
- create mode 100644 results/champ_mass_legal/manifests/b001_001_025.json
- create mode 100644 results/champ_mass_legal/pb_replays/seed_100010_pcs_177.replay.json
- create mode 100644 results/champ_mass_legal/summary.json
- create mode 100644 results/champ_mass_legal/summary.md
- create mode 100644 results/champ_mass_legal/trajectories/traj_100001_100025.jsonl.gz
+[rescue/independent-validation-20261116 8d58cc1c] sim(champ-m5005): checkpoint b001_001_025 (verified unique=50) [skip ci]
+ 8 files changed, 183 insertions(+), 141 deletions(-)
+ create mode 100644 results/champ_mass_legal/manifests/b001_026_050.json
+ create mode 100644 results/champ_mass_legal/pb_replays/seed_100040_pcs_177.replay.json
+ create mode 100644 results/champ_mass_legal/trajectories/traj_100026_100050.jsonl.gz
 Current branch rescue/independent-validation-20261116 is up to date.
 To https://github.com/jush0147/blockfish.git
-   00f4f20c..989873eb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+   093ccad4..8d58cc1c  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
 GIT_PUSH_OK: b001_001_025
-  Verified resume intersection: games=25 traj=25 both=25
+  Verified resume intersection: games=50 traj=50 both=50
 
->>> Checkpoint b001_026_050: seeds 100026..=100050 (strict games ∩ traj resume) <<<
+>>> Checkpoint b001_026_050: seeds 100026..=100050 (untracked live files -> atomic merge) <<<
 === Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
   batch_id:        b001_026_050
-  git_commit:      cc4c315f
+  git_commit:      093ccad4
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=25 pending=0 workers=1
+  output:          /tmp/champ_chunk_100026_100050_games.jsonl
+  trajectories:    /tmp/champ_chunk_100026_100050_traj.jsonl
+=== Batch Done: 25/25 completed (skipped_resume=25, missing=0, time_guard=false, wall=0.0s) ===
+  Chunk [100026..=100050] parity OK: 25 games == 25 compressed trajectories
+# Champion Mass Legal 100L Simulation Summary (N=50 / 5000)
+
+- **Model**: `models/polaris195_m5005_resnet_c48b4_u.pt` (`fp16 --fast`, `H=8 W=16 B=28 K=56 CVaR=25 α=80% PIMC_ENDGAME=0 PIMC_NESTED_G=0`)
+- **Baseline**: BC-4 `bc4-mass-legal-m5005` (`939cb506`, official seeds `100001..=105000`)
+- **Valid Unique Seeds**: `50` (Completed: `50`, Topouts: `0`, Duplicates removed: `0`)
+
+## 1. Champion Distribution
+| Metric | Champion | BC-4 (Paired) |
+|---|---:|---:|
+| Mean | **186.56** | 186.62 |
+| Median (P50) | 186.5 | 186.5 |
+| Std | 5.10 | 4.99 |
+| Min (PB) / Max | **177** / 198 | 176 / 197 |
+| P1 / P5 / P10 | 177.0 / 177.9 / 180.0 | 176.5 / 178.0 / 180.9 |
+
+## 2. Threshold Counts & Rates
+| Threshold | Champion Count | Champion Rate | BC-4 Paired Count | BC-4 Paired Rate |
+|---|---:|---:|---:|---:|
+| `<= 180` | 6 | 12.00% | 5 | 10.00% |
+| `<= 175` | 0 | 0.00% | 0 | 0.00% |
+| `<= 170` | 0 | 0.00% | 0 | 0.00% |
+| `<= 168` | 0 | 0.00% | 0 | 0.00% |
+| `<= 165` | 0 | 0.00% | 0 | 0.00% |
+| `<= 162` | 0 | 0.00% | 0 | 0.00% |
+| `<= 161` | 0 | 0.00% | 0 | 0.00% |
+
+## 3. Paired Comparison vs BC-4 (Same 50 Seeds)
+- **Mean Diff (`Champ - BC4`)**: **`-0.06 ± 0.85`** (95% CI: `[-1.73, +1.61]`)
+- **W / T / L**: **`23` W (46.0%)** / `5` T (10.0%) / `22` L (44.0%)
+- **Diff Quantiles**: Min `-12` | P10 `-8.0` | P25 `-4.8` | Median `+0.0` | P75 `+4.8` | P90 `+8.0` | Max `+12` (Std `6.02`)
+- **Diff Histogram**: `<= -15`: 0 | `-14..-10`: 3 | `-9..-5`: 10 | `-4..-1`: 10 | `0 (tie)`: 5 | `+1..+4`: 9 | `+5..+9`: 11 | `>= +10`: 2
+
+## 4. Top 10 Best Champion Games
+| Rank | Seed | Champ | BC-4 | Diff | Lines | NDS | Time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `100010` | **177** | 185 | -8 | 160 | 60 | 491.5 |
+| 2 | `100012` | **177** | 177 | +0 | 159 | 59 | 487.1 |
+| 3 | `100040` | **177** | 182 | -5 | 159 | 59 | 484.2 |
+| 4 | `100050` | **179** | 191 | -12 | 161 | 61 | 342.8 |
+| 5 | `100016` | **180** | 183 | -3 | 161 | 61 | 497.9 |
+| 6 | `100041` | **180** | 191 | -11 | 161 | 61 | 527.8 |
+| 7 | `100026` | **181** | 181 | +0 | 162 | 62 | 489.4 |
+| 8 | `100029` | **181** | 189 | -8 | 161 | 61 | 485.9 |
+| 9 | `100018` | **182** | 188 | -6 | 162 | 62 | 545.8 |
+| 10 | `100021` | **182** | 191 | -9 | 162 | 62 | 500.7 |
+
+## 5. Compute Throughput & Remaining Estimates
+- **Total Wall Time**: `2188.6s` (`0.61 hr`)
+- **Throughput**: **`82.2 games/hr`** (`43.8s / game`)
+- **Remaining**: to `100`: 50 games (~0.61h) | to `500`: 450 games (~5.47h) | to `1000`: 950 games (~11.55h) | to `5000`: 4950 games (~60.19h)
+
+[rescue/independent-validation-20261116 d32647c4] sim(champ-m5005): checkpoint b001_026_050 (verified unique=50) [skip ci]
+ 4 files changed, 14 insertions(+), 14 deletions(-)
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   8d58cc1c..d32647c4  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: b001_026_050
+  Verified resume intersection: games=50 traj=50 both=50
+
+>>> Checkpoint b001_051_075: seeds 100051..=100075 (untracked live files -> atomic merge) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b001_051_075
+  git_commit:      093ccad4
   resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
   bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
   resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
-  output:          results/champ_mass_legal/games.jsonl
-  trajectories:    results/champ_mass_legal/trajectories/traj_100026_100050.jsonl
-  [seed  100028] status=completed pcs=185 ds=100 lines=162 holds=71 game=475.8s wall= 475.8s
-  [seed  100029] status=completed pcs=181 ds=100 lines=161 holds=74 game=485.9s wall= 485.9s
-  [seed  100026] status=completed pcs=181 ds=100 lines=162 holds=80 game=489.4s wall= 489.4s
-  [seed  100036] status=completed pcs=183 ds=100 lines=163 holds=68 game=512.0s wall= 512.0s
-  [seed  100032] status=completed pcs=185 ds=100 lines=163 holds=62 game=545.6s wall= 545.6s
-  [seed  100034] status=completed pcs=183 ds=100 lines=162 holds=70 game=551.6s wall= 551.6s
-  [seed  100037] status=completed pcs=189 ds=100 lines=164 holds=72 game=575.5s wall= 575.5s
-  [seed  100035] status=completed pcs=196 ds=100 lines=167 holds=65 game=576.9s wall= 576.9s
-  [seed  100033] status=completed pcs=189 ds=100 lines=165 holds=69 game=580.3s wall= 580.3s
-  [seed  100030] status=completed pcs=185 ds=100 lines=163 holds=65 game=581.4s wall= 581.4s
-  [seed  100027] status=completed pcs=197 ds=100 lines=168 holds=65 game=602.3s wall= 602.3s
-  [seed  100031] status=completed pcs=193 ds=100 lines=166 holds=83 game=615.7s wall= 615.7s
-  [seed  100040] status=completed pcs=177 ds=100 lines=159 holds=66 game=484.2s wall= 973.6s
-  [seed  100038] status=completed pcs=187 ds=100 lines=164 holds=68 game=527.8s wall=1003.6s
-  [seed  100039] status=completed pcs=188 ds=100 lines=164 holds=72 game=543.5s wall=1029.4s
-  [seed  100041] status=completed pcs=180 ds=100 lines=161 holds=67 game=527.8s wall=1039.8s
-  [seed  100045] status=completed pcs=189 ds=100 lines=164 holds=77 game=498.6s wall=1075.5s
-  [seed  100042] status=completed pcs=184 ds=100 lines=163 holds=71 game=533.8s wall=1079.4s
-  [seed  100046] status=completed pcs=183 ds=100 lines=162 holds=76 game=501.6s wall=1081.9s
-  [seed  100048] status=completed pcs=185 ds=100 lines=163 holds=64 game=486.0s wall=1088.3s
-  [seed  100043] status=completed pcs=187 ds=100 lines=164 holds=78 game=544.4s wall=1096.0s
-  [seed  100047] status=completed pcs=186 ds=100 lines=163 holds=73 game=518.5s wall=1099.8s
-  [seed  100044] status=completed pcs=187 ds=100 lines=164 holds=65 game=526.1s wall=1101.6s
-  [seed  100049] status=completed pcs=189 ds=100 lines=164 holds=64 game=526.9s wall=1142.5s
-  [seed  100050] status=completed pcs=179 ds=100 lines=161 holds=72 game=342.8s wall=1316.4s
-=== Batch Done: 25/25 completed (skipped_resume=0, missing=0, time_guard=false, wall=1316.4s) ===
-Traceback (most recent call last):
-  File "<stdin>", line 51, in <module>
-AssertionError: Seed mismatch in [100026..=100050]: games-traj=set(), traj-games={100032, 100033, 100034, 100035, 100036, 100037, 100038, 100039, 100040, 100041, 100042, 100043, 100044, 100045, 100046, 100047, 100048, 100049, 100050, 100026, 100027, 100029, 100030, 100031}
+  output:          /tmp/champ_chunk_100051_100075_games.jsonl
+  trajectories:    /tmp/champ_chunk_100051_100075_traj.jsonl
+  [seed  100056] status=completed pcs=181 ds=100 lines=161 holds=68 game=448.0s wall= 448.0s
+  [seed  100058] status=completed pcs=187 ds=100 lines=164 holds=78 game=486.2s wall= 486.2s
+  [seed  100055] status=completed pcs=188 ds=100 lines=164 holds=68 game=490.6s wall= 490.6s
+  [seed  100061] status=completed pcs=183 ds=100 lines=162 holds=63 game=496.1s wall= 496.1s
+  [seed  100053] status=completed pcs=185 ds=100 lines=162 holds=66 game=523.0s wall= 523.0s
+  [seed  100062] status=completed pcs=183 ds=100 lines=162 holds=82 game=526.6s wall= 526.6s
+  [seed  100060] status=completed pcs=186 ds=100 lines=164 holds=68 game=535.6s wall= 535.6s
+  [seed  100057] status=completed pcs=187 ds=100 lines=164 holds=92 game=543.6s wall= 543.6s
+  [seed  100054] status=completed pcs=188 ds=100 lines=164 holds=68 game=576.7s wall= 576.7s
+  [seed  100051] status=completed pcs=188 ds=100 lines=163 holds=74 game=587.1s wall= 587.1s
+  [seed  100059] status=completed pcs=184 ds=100 lines=163 holds=75 game=608.5s wall= 608.5s
+  [seed  100052] status=completed pcs=189 ds=100 lines=165 holds=68 game=625.9s wall= 625.9s
+  [seed  100066] status=completed pcs=177 ds=100 lines=159 holds=62 game=456.5s wall= 952.6s
+  [seed  100063] status=completed pcs=185 ds=100 lines=163 holds=69 game=522.3s wall= 970.3s
+  [seed  100065] status=completed pcs=183 ds=100 lines=162 holds=79 game=517.0s wall=1007.6s
+  [seed  100068] status=completed pcs=190 ds=100 lines=165 holds=66 game=488.3s wall=1014.9s
+  [seed  100067] status=completed pcs=181 ds=100 lines=161 holds=69 game=507.9s wall=1030.9s
+  [seed  100064] status=completed pcs=195 ds=100 lines=167 holds=76 game=567.5s wall=1053.7s
+  [seed  100069] status=completed pcs=192 ds=100 lines=166 holds=70 game=527.4s wall=1063.0s
+  [seed  100070] status=completed pcs=186 ds=100 lines=164 holds=62 game=525.5s wall=1069.1s
+  [seed  100071] status=completed pcs=187 ds=100 lines=164 holds=74 game=512.8s wall=1089.5s
+  [seed  100073] status=completed pcs=188 ds=100 lines=164 holds=65 game=502.2s wall=1110.7s
+  [seed  100072] status=completed pcs=185 ds=100 lines=162 holds=69 game=526.8s wall=1113.9s
+  [seed  100074] status=completed pcs=187 ds=100 lines=164 holds=70 game=492.5s wall=1118.4s
+  [seed  100075] status=completed pcs=196 ds=100 lines=167 holds=83 game=372.6s wall=1325.2s
+=== Batch Done: 25/25 completed (skipped_resume=0, missing=0, time_guard=false, wall=1325.2s) ===
+  Chunk [100051..=100075] parity OK: 25 games == 25 compressed trajectories
+# Champion Mass Legal 100L Simulation Summary (N=75 / 5000)
+
+- **Model**: `models/polaris195_m5005_resnet_c48b4_u.pt` (`fp16 --fast`, `H=8 W=16 B=28 K=56 CVaR=25 α=80% PIMC_ENDGAME=0 PIMC_NESTED_G=0`)
+- **Baseline**: BC-4 `bc4-mass-legal-m5005` (`939cb506`, official seeds `100001..=105000`)
+- **Valid Unique Seeds**: `75` (Completed: `75`, Topouts: `0`, Duplicates removed: `0`)
+
+## 1. Champion Distribution
+| Metric | Champion | BC-4 (Paired) |
+|---|---:|---:|
+| Mean | **186.52** | 186.96 |
+| Median (P50) | 187.0 | 187.0 |
+| Std | 4.79 | 5.19 |
+| Min (PB) / Max | **177** / 198 | 172 / 201 |
+| P1 / P5 / P10 | 177.0 / 178.4 / 181.0 | 175.0 / 178.0 / 181.0 |
+
+## 2. Threshold Counts & Rates
+| Threshold | Champion Count | Champion Rate | BC-4 Paired Count | BC-4 Paired Rate |
+|---|---:|---:|---:|---:|
+| `<= 180` | 7 | 9.33% | 6 | 8.00% |
+| `<= 175` | 0 | 0.00% | 1 | 1.33% |
+| `<= 170` | 0 | 0.00% | 0 | 0.00% |
+| `<= 168` | 0 | 0.00% | 0 | 0.00% |
+| `<= 165` | 0 | 0.00% | 0 | 0.00% |
+| `<= 162` | 0 | 0.00% | 0 | 0.00% |
+| `<= 161` | 0 | 0.00% | 0 | 0.00% |
+
+## 3. Paired Comparison vs BC-4 (Same 75 Seeds)
+- **Mean Diff (`Champ - BC4`)**: **`-0.44 ± 0.73`** (95% CI: `[-1.88, +1.00]`)
+- **W / T / L**: **`38` W (50.7%)** / `7` T (9.3%) / `30` L (40.0%)
+- **Diff Quantiles**: Min `-18` | P10 `-8.0` | P25 `-5.0` | Median `-1.0` | P75 `+3.5` | P90 `+8.0` | Max `+15` (Std `6.35`)
+- **Diff Histogram**: `<= -15`: 1 | `-14..-10`: 5 | `-9..-5`: 14 | `-4..-1`: 18 | `0 (tie)`: 7 | `+1..+4`: 13 | `+5..+9`: 13 | `>= +10`: 4
+
+## 4. Top 10 Best Champion Games
+| Rank | Seed | Champ | BC-4 | Diff | Lines | NDS | Time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `100010` | **177** | 185 | -8 | 160 | 60 | 491.5 |
+| 2 | `100012` | **177** | 177 | +0 | 159 | 59 | 487.1 |
+| 3 | `100040` | **177** | 182 | -5 | 159 | 59 | 484.2 |
+| 4 | `100066` | **177** | 172 | +5 | 159 | 59 | 456.5 |
+| 5 | `100050` | **179** | 191 | -12 | 161 | 61 | 342.8 |
+| 6 | `100016` | **180** | 183 | -3 | 161 | 61 | 497.9 |
+| 7 | `100041` | **180** | 191 | -11 | 161 | 61 | 527.8 |
+| 8 | `100026` | **181** | 181 | +0 | 162 | 62 | 489.4 |
+| 9 | `100029` | **181** | 189 | -8 | 161 | 61 | 485.9 |
+| 10 | `100056` | **181** | 194 | -13 | 161 | 61 | 448.0 |
+
+## 5. Compute Throughput & Remaining Estimates
+- **Total Wall Time**: `1325.2s` (`0.37 hr`)
+- **Throughput**: **`67.9 games/hr`** (`53.0s / game`)
+- **Remaining**: to `100`: 25 games (~0.37h) | to `500`: 425 games (~6.26h) | to `1000`: 925 games (~13.62h) | to `5000`: 4925 games (~72.52h)
+
+[rescue/independent-validation-20261116 6aa3588d] sim(champ-m5005): checkpoint b001_051_075 (verified unique=75) [skip ci]
+ 6 files changed, 148 insertions(+), 106 deletions(-)
+ create mode 100644 results/champ_mass_legal/manifests/b001_051_075.json
+ create mode 100644 results/champ_mass_legal/pb_replays/seed_100066_pcs_177.replay.json
+ create mode 100644 results/champ_mass_legal/trajectories/traj_100051_100075.jsonl.gz
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   4bd26006..6aa3588d  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: b001_051_075
+  Verified resume intersection: games=75 traj=75 both=75
+
+>>> Checkpoint b001_076_100: seeds 100076..=100100 (untracked live files -> atomic merge) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b001_076_100
+  git_commit:      093ccad4
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          /tmp/champ_chunk_100076_100100_games.jsonl
+  trajectories:    /tmp/champ_chunk_100076_100100_traj.jsonl
+  [seed  100083] status=completed pcs=181 ds=100 lines=162 holds=76 game=482.0s wall= 482.0s
+  [seed  100076] status=completed pcs=178 ds=100 lines=160 holds=71 game=489.5s wall= 489.5s
+  [seed  100084] status=completed pcs=188 ds=100 lines=164 holds=71 game=493.4s wall= 493.4s
+  [seed  100081] status=completed pcs=180 ds=100 lines=161 holds=69 game=509.8s wall= 509.8s
+  [seed  100085] status=completed pcs=179 ds=100 lines=161 holds=76 game=523.6s wall= 523.6s
+  [seed  100080] status=completed pcs=183 ds=100 lines=162 holds=64 game=538.6s wall= 538.6s
+  [seed  100078] status=completed pcs=182 ds=100 lines=162 holds=64 game=552.3s wall= 552.3s
+  [seed  100086] status=completed pcs=184 ds=100 lines=162 holds=67 game=555.6s wall= 555.6s
+  [seed  100077] status=completed pcs=190 ds=100 lines=165 holds=71 game=560.1s wall= 560.1s
+  [seed  100087] status=completed pcs=185 ds=100 lines=163 holds=72 game=596.2s wall= 596.2s
+  [seed  100082] status=completed pcs=194 ds=100 lines=167 holds=67 game=598.0s wall= 598.0s
+  [seed  100079] status=completed pcs=197 ds=100 lines=166 holds=69 game=635.7s wall= 635.7s
+  [seed  100090] status=completed pcs=182 ds=100 lines=161 holds=70 game=465.4s wall= 958.8s
+  [seed  100088] status=completed pcs=186 ds=100 lines=163 holds=66 game=514.0s wall= 996.0s
+  [seed  100093] status=completed pcs=185 ds=100 lines=163 holds=75 game=463.4s wall=1002.0s
+  [seed  100092] status=completed pcs=188 ds=100 lines=164 holds=81 game=523.1s wall=1046.7s
+  [seed  100096] status=completed pcs=178 ds=100 lines=160 holds=77 game=509.2s wall=1069.3s
+  [seed  100094] status=completed pcs=186 ds=100 lines=164 holds=71 game=517.4s wall=1069.7s
+  [seed  100091] status=completed pcs=196 ds=100 lines=167 holds=75 game=574.7s wall=1084.4s
+  [seed  100089] status=completed pcs=193 ds=100 lines=166 holds=74 game=595.5s wall=1085.0s
+  [seed  100097] status=completed pcs=178 ds=100 lines=160 holds=76 game=490.9s wall=1087.0s
+  [seed  100095] status=completed pcs=182 ds=100 lines=162 holds=69 game=544.3s wall=1099.9s
+  [seed  100098] status=completed pcs=191 ds=100 lines=166 holds=79 game=524.2s wall=1122.2s
+  [seed  100099] status=completed pcs=186 ds=100 lines=163 holds=68 game=487.9s wall=1123.6s
+  [seed  100100] status=completed pcs=183 ds=100 lines=162 holds=68 game=301.2s wall=1259.9s
+=== Batch Done: 25/25 completed (skipped_resume=0, missing=0, time_guard=false, wall=1259.9s) ===
+  Chunk [100076..=100100] parity OK: 25 games == 25 compressed trajectories
+# Champion Mass Legal 100L Simulation Summary (N=100 / 5000)
+
+- **Model**: `models/polaris195_m5005_resnet_c48b4_u.pt` (`fp16 --fast`, `H=8 W=16 B=28 K=56 CVaR=25 α=80% PIMC_ENDGAME=0 PIMC_NESTED_G=0`)
+- **Baseline**: BC-4 `bc4-mass-legal-m5005` (`939cb506`, official seeds `100001..=105000`)
+- **Valid Unique Seeds**: `100` (Completed: `100`, Topouts: `0`, Duplicates removed: `0`)
+
+## 1. Champion Distribution
+| Metric | Champion | BC-4 (Paired) |
+|---|---:|---:|
+| Mean | **186.24** | 186.97 |
+| Median (P50) | 186.0 | 187.0 |
+| Std | 4.99 | 5.51 |
+| Min (PB) / Max | **177** / 198 | 172 / 201 |
+| P1 / P5 / P10 | 177.0 / 178.0 / 180.0 | 172.0 / 177.0 / 180.9 |
+
+## 2. Threshold Counts & Rates
+| Threshold | Champion Count | Champion Rate | BC-4 Paired Count | BC-4 Paired Rate |
+|---|---:|---:|---:|---:|
+| `<= 180` | 12 | 12.00% | 10 | 10.00% |
+| `<= 175` | 0 | 0.00% | 2 | 2.00% |
+| `<= 170` | 0 | 0.00% | 0 | 0.00% |
+| `<= 168` | 0 | 0.00% | 0 | 0.00% |
+| `<= 165` | 0 | 0.00% | 0 | 0.00% |
+| `<= 162` | 0 | 0.00% | 0 | 0.00% |
+| `<= 161` | 0 | 0.00% | 0 | 0.00% |
+
+## 3. Paired Comparison vs BC-4 (Same 100 Seeds)
+- **Mean Diff (`Champ - BC4`)**: **`-0.73 ± 0.65`** (95% CI: `[-2.01, +0.55]`)
+- **W / T / L**: **`53` W (53.0%)** / `7` T (7.0%) / `40` L (40.0%)
+- **Diff Quantiles**: Min `-18` | P10 `-9.1` | P25 `-5.0` | Median `-1.0` | P75 `+4.0` | P90 `+8.0` | Max `+15` (Std `6.53`)
+- **Diff Histogram**: `<= -15`: 1 | `-14..-10`: 9 | `-9..-5`: 21 | `-4..-1`: 22 | `0 (tie)`: 7 | `+1..+4`: 16 | `+5..+9`: 18 | `>= +10`: 6
+
+## 4. Top 10 Best Champion Games
+| Rank | Seed | Champ | BC-4 | Diff | Lines | NDS | Time (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | `100010` | **177** | 185 | -8 | 160 | 60 | 491.5 |
+| 2 | `100012` | **177** | 177 | +0 | 159 | 59 | 487.1 |
+| 3 | `100040` | **177** | 182 | -5 | 159 | 59 | 484.2 |
+| 4 | `100066` | **177** | 172 | +5 | 159 | 59 | 456.5 |
+| 5 | `100076` | **178** | 176 | +2 | 160 | 60 | 489.5 |
+| 6 | `100096` | **178** | 182 | -4 | 160 | 60 | 509.2 |
+| 7 | `100097` | **178** | 185 | -7 | 160 | 60 | 490.9 |
+| 8 | `100050` | **179** | 191 | -12 | 161 | 61 | 342.8 |
+| 9 | `100085` | **179** | 187 | -8 | 161 | 61 | 523.6 |
+| 10 | `100016` | **180** | 183 | -3 | 161 | 61 | 497.9 |
+
+## 5. Compute Throughput & Remaining Estimates
+- **Total Wall Time**: `2585.1s` (`0.72 hr`)
+- **Throughput**: **`69.6 games/hr`** (`51.7s / game`)
+- **Remaining**: to `100`: 0 games (~0.0h) | to `500`: 400 games (~5.74h) | to `1000`: 900 games (~12.93h) | to `5000`: 4900 games (~70.37h)
+
+[rescue/independent-validation-20261116 6c80fb8d] sim(champ-m5005): checkpoint b001_076_100 (verified unique=100) [skip ci]
+ 6 files changed, 158 insertions(+), 116 deletions(-)
+ create mode 100644 results/champ_mass_legal/manifests/b001_076_100.json
+ create mode 100644 results/champ_mass_legal/pb_replays/seed_100076_pcs_178.replay.json
+ create mode 100644 results/champ_mass_legal/trajectories/traj_100076_100100.jsonl.gz
+Current branch rescue/independent-validation-20261116 is up to date.
+To https://github.com/jush0147/blockfish.git
+   26b366d8..6c80fb8d  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: b001_076_100
+--- [4/4] Shutting down resnet_eval_server ---
+resnet_eval_server SHUTDOWN | batches=41176 boards=371,405,571 (142,949 boards/s)
+=== Champion Mass Legal Milestone 1 (100001..=100100) COMPLETE ===
