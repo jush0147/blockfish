@@ -45,6 +45,6 @@
 | 10 | `100021` | **182** | 191 | -9 | 162 | 62 | 500.7 |
 
 ## 5. Compute Throughput & Remaining Estimates
-- **Total Wall Time**: `1316.4s` (`0.37 hr`)
-- **Throughput**: **`68.4 games/hr`** (`52.7s / game`)
-- **Remaining**: to `100`: 50 games (~0.73h) | to `500`: 450 games (~6.58h) | to `1000`: 950 games (~13.89h) | to `5000`: 4950 games (~72.4h)
+- **Total Wall Time**: `2188.6s` (`0.61 hr`)
+- **Throughput**: **`82.2 games/hr`** (`43.8s / game`)
+- **Remaining**: to `100`: 50 games (~0.61h) | to `500`: 450 games (~5.47h) | to `1000`: 950 games (~11.55h) | to `5000`: 4950 games (~60.19h)

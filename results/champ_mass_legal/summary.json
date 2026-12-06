@@ -219,26 +219,26 @@
     }
   ],
   "compute": {
-    "total_wall_sec": 1316.4,
-    "total_wall_hr": 0.37,
-    "wall_sec_per_game": 52.65,
-    "games_per_hr": 68.37,
+    "total_wall_sec": 2188.6,
+    "total_wall_hr": 0.61,
+    "wall_sec_per_game": 43.77,
+    "games_per_hr": 82.25,
     "remaining_estimates": {
       "100": {
         "remaining_games": 50,
-        "est_hours": 0.73
+        "est_hours": 0.61
       },
       "500": {
         "remaining_games": 450,
-        "est_hours": 6.58
+        "est_hours": 5.47
       },
       "1000": {
         "remaining_games": 950,
-        "est_hours": 13.89
+        "est_hours": 11.55
       },
       "5000": {
         "remaining_games": 4950,
-        "est_hours": 72.4
+        "est_hours": 60.19
       }
     }
   }
