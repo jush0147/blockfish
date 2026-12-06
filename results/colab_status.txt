@@ -1,17 +1,17 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:00:59Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:03:01Z cores=12
 --- tail /tmp/colab_run.log ---
-  seeds: [101:176, 102:182, 103:180, 104:183, 105:186]
-  [2b] New champ_mass_legal on 101..=105 ...
+   f1a7bce9..d42515ee  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: calib_101_105
+--- [3/4] Running resumable 25-game checkpoints (100001..=100100) ---
+  Verified resume intersection: games=0 traj=0 both=0
+
+>>> Checkpoint b001_001_025: seeds 100001..=100025 (strict games ∩ traj resume) <<<
 === Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
-  batch_id:        calib-101-105
+  batch_id:        b001_001_025
   git_commit:      cc4c315f
   resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
   bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
   resnet_sock:     /tmp/beam_resnet.sock
-  seeds:           requested=5 skipped_resume=0 pending=5 workers=5
-  output:          /tmp/calib_champ_101_105.jsonl
-  trajectories:    /tmp/calib_champ_101_105_traj.jsonl
-  [seed     101] status=completed pcs=176 ds=100 lines=159 holds=61 game=284.8s wall= 284.8s
-  [seed     103] status=completed pcs=180 ds=100 lines=161 holds=60 game=293.2s wall= 293.2s
-  [seed     102] status=completed pcs=182 ds=100 lines=161 holds=69 game=304.0s wall= 304.0s
-  [seed     104] status=completed pcs=183 ds=100 lines=162 holds=59 game=312.6s wall= 312.6s
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          results/champ_mass_legal/games.jsonl
+  trajectories:    results/champ_mass_legal/trajectories/traj_100001_100025.jsonl
