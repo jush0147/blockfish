@@ -1,4 +1,4 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:07:06Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:09:09Z cores=12
 --- tail /tmp/colab_run.log ---
    f1a7bce9..d42515ee  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
 GIT_PUSH_OK: calib_101_105
