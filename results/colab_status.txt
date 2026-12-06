@@ -1,4 +1,4 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T16:53:31Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T16:55:33Z cores=12
 --- tail /tmp/colab_run.log ---
   [seed  100352] status=completed pcs=188 ds=100 lines=164 holds=66 game=569.1s wall= 569.1s
   [seed  100356] status=completed pcs=198 ds=100 lines=168 holds=73 game=574.7s wall= 574.7s
