@@ -1,7 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T14:38:49Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T14:40:51Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed  100210] status=completed pcs=188 ds=100 lines=164 holds=72 game=559.4s wall= 559.4s
-  [seed  100207] status=completed pcs=190 ds=100 lines=165 holds=84 game=565.0s wall= 565.0s
   [seed  100203] status=completed pcs=183 ds=100 lines=162 holds=78 game=567.7s wall= 567.7s
   [seed  100205] status=completed pcs=187 ds=100 lines=164 holds=65 game=569.6s wall= 569.6s
   [seed  100204] status=completed pcs=190 ds=100 lines=165 holds=83 game=592.1s wall= 592.1s
@@ -15,3 +13,5 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T14:38:49Z cores=12
   [seed  100215] status=completed pcs=181 ds=100 lines=161 holds=69 game=524.6s wall=1051.6s
   [seed  100223] status=completed pcs=176 ds=100 lines=160 holds=72 game=490.9s wall=1060.5s
   [seed  100217] status=completed pcs=187 ds=100 lines=164 holds=57 game=530.1s wall=1067.8s
+  [seed  100224] status=completed pcs=189 ds=100 lines=164 holds=74 game=494.6s wall=1086.8s
+  [seed  100216] status=completed pcs=195 ds=100 lines=167 holds=71 game=569.7s wall=1100.6s
