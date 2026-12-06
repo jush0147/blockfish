@@ -1,12 +1,5 @@
-RUNNING commit=abd9271a heartbeat=2026-12-06T12:16:10Z cores=12
+RUNNING commit=abd9271a heartbeat=2026-12-06T12:18:12Z cores=12
 --- tail /tmp/colab_run.log ---
-  output:          /tmp/champ_chunk_100051_100075_games.jsonl
-  trajectories:    /tmp/champ_chunk_100051_100075_traj.jsonl
-  [seed  100056] status=completed pcs=181 ds=100 lines=161 holds=68 game=448.0s wall= 448.0s
-  [seed  100058] status=completed pcs=187 ds=100 lines=164 holds=78 game=486.2s wall= 486.2s
-  [seed  100055] status=completed pcs=188 ds=100 lines=164 holds=68 game=490.6s wall= 490.6s
-  [seed  100061] status=completed pcs=183 ds=100 lines=162 holds=63 game=496.1s wall= 496.1s
-  [seed  100053] status=completed pcs=185 ds=100 lines=162 holds=66 game=523.0s wall= 523.0s
   [seed  100062] status=completed pcs=183 ds=100 lines=162 holds=82 game=526.6s wall= 526.6s
   [seed  100060] status=completed pcs=186 ds=100 lines=164 holds=68 game=535.6s wall= 535.6s
   [seed  100057] status=completed pcs=187 ds=100 lines=164 holds=92 game=543.6s wall= 543.6s
@@ -15,3 +8,10 @@ RUNNING commit=abd9271a heartbeat=2026-12-06T12:16:10Z cores=12
   [seed  100059] status=completed pcs=184 ds=100 lines=163 holds=75 game=608.5s wall= 608.5s
   [seed  100052] status=completed pcs=189 ds=100 lines=165 holds=68 game=625.9s wall= 625.9s
   [seed  100066] status=completed pcs=177 ds=100 lines=159 holds=62 game=456.5s wall= 952.6s
+  [seed  100063] status=completed pcs=185 ds=100 lines=163 holds=69 game=522.3s wall= 970.3s
+  [seed  100065] status=completed pcs=183 ds=100 lines=162 holds=79 game=517.0s wall=1007.6s
+  [seed  100068] status=completed pcs=190 ds=100 lines=165 holds=66 game=488.3s wall=1014.9s
+  [seed  100067] status=completed pcs=181 ds=100 lines=161 holds=69 game=507.9s wall=1030.9s
+  [seed  100064] status=completed pcs=195 ds=100 lines=167 holds=76 game=567.5s wall=1053.7s
+  [seed  100069] status=completed pcs=192 ds=100 lines=166 holds=70 game=527.4s wall=1063.0s
+  [seed  100070] status=completed pcs=186 ds=100 lines=164 holds=62 game=525.5s wall=1069.1s
