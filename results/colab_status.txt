@@ -1,7 +1,5 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:11:11Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:13:14Z cores=12
 --- tail /tmp/colab_run.log ---
-  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
-  resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          results/champ_mass_legal/games.jsonl
   trajectories:    results/champ_mass_legal/trajectories/traj_100001_100025.jsonl
@@ -15,3 +13,5 @@ RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:11:11Z cores=12
   [seed  100008] status=completed pcs=187 ds=100 lines=164 holds=66 game=552.8s wall= 552.8s
   [seed  100003] status=completed pcs=188 ds=100 lines=164 holds=72 game=561.7s wall= 561.7s
   [seed  100004] status=completed pcs=191 ds=100 lines=166 holds=80 game=582.4s wall= 582.4s
+  [seed  100007] status=completed pcs=196 ds=100 lines=167 holds=69 game=594.4s wall= 594.4s
+  [seed  100005] status=completed pcs=198 ds=100 lines=168 holds=70 game=601.5s wall= 601.5s
