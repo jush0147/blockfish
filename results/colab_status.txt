@@ -1,12 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T17:56:47Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T17:58:50Z cores=12
 --- tail /tmp/colab_run.log ---
-  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
-  output:          /tmp/champ_chunk_100426_100450_games.jsonl
-  trajectories:    /tmp/champ_chunk_100426_100450_traj.jsonl
-  [seed  100431] status=completed pcs=179 ds=100 lines=160 holds=66 game=476.7s wall= 476.7s
-  [seed  100432] status=completed pcs=185 ds=100 lines=163 holds=76 game=488.3s wall= 488.3s
-  [seed  100437] status=completed pcs=187 ds=100 lines=163 holds=70 game=513.0s wall= 513.0s
-  [seed  100434] status=completed pcs=186 ds=100 lines=164 holds=79 game=520.1s wall= 520.1s
   [seed  100426] status=completed pcs=179 ds=100 lines=160 holds=71 game=532.7s wall= 532.7s
   [seed  100429] status=completed pcs=191 ds=100 lines=165 holds=73 game=535.3s wall= 535.3s
   [seed  100435] status=completed pcs=183 ds=100 lines=162 holds=68 game=541.0s wall= 541.0s
@@ -15,3 +8,10 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T17:56:47Z cores=12
   [seed  100430] status=completed pcs=195 ds=100 lines=167 holds=66 game=587.7s wall= 587.7s
   [seed  100433] status=completed pcs=186 ds=100 lines=162 holds=67 game=596.9s wall= 596.9s
   [seed  100427] status=completed pcs=193 ds=100 lines=165 holds=74 game=601.3s wall= 601.3s
+  [seed  100442] status=completed pcs=177 ds=100 lines=160 holds=66 game=478.1s wall=1010.9s
+  [seed  100439] status=completed pcs=181 ds=100 lines=161 holds=71 game=523.9s wall=1012.2s
+  [seed  100438] status=completed pcs=190 ds=100 lines=165 holds=68 game=542.7s wall=1019.4s
+  [seed  100443] status=completed pcs=177 ds=100 lines=160 holds=61 game=498.0s wall=1033.3s
+  [seed  100446] status=completed pcs=181 ds=100 lines=161 holds=66 game=504.0s wall=1060.1s
+  [seed  100440] status=completed pcs=187 ds=100 lines=164 holds=72 game=551.5s wall=1064.5s
+  [seed  100448] status=completed pcs=193 ds=100 lines=166 holds=82 game=471.4s wall=1068.4s
