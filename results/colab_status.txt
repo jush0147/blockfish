@@ -1,4 +1,4 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:37:43Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:39:45Z cores=12
 --- tail /tmp/colab_run.log ---
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          results/champ_mass_legal/games.jsonl
