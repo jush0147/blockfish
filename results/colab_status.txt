@@ -1,17 +1,17 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T15:05:20Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T15:07:23Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed  100238] status=completed pcs=179 ds=100 lines=161 holds=70 game=490.8s wall= 931.6s
-  [seed  100242] status=completed pcs=177 ds=100 lines=160 holds=61 game=468.8s wall= 981.1s
-  [seed  100243] status=completed pcs=186 ds=100 lines=163 holds=80 game=476.8s wall=1005.5s
-  [seed  100239] status=completed pcs=193 ds=100 lines=166 holds=73 game=561.1s wall=1033.6s
-  [seed  100245] status=completed pcs=185 ds=100 lines=163 holds=63 game=511.4s wall=1044.3s
-  [seed  100246] status=completed pcs=177 ds=100 lines=159 holds=63 game=518.3s wall=1056.8s
-  [seed  100240] status=completed pcs=196 ds=100 lines=167 holds=82 game=566.0s wall=1064.2s
-  [seed  100241] status=completed pcs=189 ds=100 lines=165 holds=78 game=560.0s wall=1064.8s
-  [seed  100247] status=completed pcs=177 ds=100 lines=159 holds=62 game=502.8s wall=1072.2s
-  [seed  100244] status=completed pcs=183 ds=100 lines=163 holds=64 game=551.3s wall=1083.2s
-  [seed  100248] status=completed pcs=192 ds=100 lines=166 holds=61 game=523.1s wall=1108.9s
-  [seed  100249] status=completed pcs=187 ds=100 lines=164 holds=76 game=508.4s wall=1129.4s
-  [seed  100250] status=completed pcs=194 ds=100 lines=166 holds=75 game=409.8s wall=1341.4s
-=== Batch Done: 25/25 completed (skipped_resume=0, missing=0, time_guard=false, wall=1341.4s) ===
-  Chunk [100226..=100250] parity OK: 25 games == 25 compressed trajectories
+ create mode 100644 results/champ_mass_legal/pb_replays/seed_100229_pcs_175.replay.json
+ create mode 100644 results/champ_mass_legal/trajectories/traj_100226_100250.jsonl.gz
+fatal: Cannot rebase onto multiple branches.
+GIT_PUSH_DEFERRED: b002_226_250
+
+>>> Checkpoint b002_251_275: seeds 100251..=100275 (pending=25, untracked live files -> atomic merge) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b002_251_275
+  git_commit:      8806ed12
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          /tmp/champ_chunk_100251_100275_games.jsonl
+  trajectories:    /tmp/champ_chunk_100251_100275_traj.jsonl
