@@ -1,4 +1,4 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T12:56:47Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T12:58:49Z cores=12
 --- tail /tmp/colab_run.log ---
 Verified fp16 Tensor Core parity: max|fp16-fp32|=0.02112
 Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
