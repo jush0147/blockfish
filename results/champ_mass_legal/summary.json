@@ -1,18 +1,18 @@
 {
   "schema_version": "champ_mass_legal_summary_v1",
-  "total_unique_official_seeds": 375,
-  "raw_lines": 375,
+  "total_unique_official_seeds": 400,
+  "raw_lines": 400,
   "duplicates_removed": 0,
-  "completed_100l": 375,
+  "completed_100l": 400,
   "topouts": 0,
   "champion_stats": {
-    "n": 375,
-    "mean": 186.376,
+    "n": 400,
+    "mean": 186.325,
     "median": 186.0,
-    "std": 5.237662866151776,
-    "min": 174.0,
+    "std": 5.257707077165215,
+    "min": 171.0,
     "max": 202.0,
-    "p1": 176.0,
+    "p1": 175.99,
     "p5": 177.0,
     "p10": 180.0,
     "p25": 183.0,
@@ -23,12 +23,12 @@
   },
   "thresholds": {
     "le_180": {
-      "count": 48,
-      "pct": 12.8
+      "count": 52,
+      "pct": 13.0
     },
     "le_175": {
-      "count": 2,
-      "pct": 0.5333333333333333
+      "count": 4,
+      "pct": 1.0
     },
     "le_170": {
       "count": 0,
@@ -52,58 +52,58 @@
     }
   },
   "paired_vs_bc4": {
-    "n": 375,
-    "champ_mean": 186.376,
-    "bc4_mean": 187.016,
-    "delta_mean": -0.64,
-    "delta_se": 0.3183110509135519,
-    "wins": 189,
+    "n": 400,
+    "champ_mean": 186.325,
+    "bc4_mean": 187.1,
+    "delta_mean": -0.775,
+    "delta_se": 0.31347904280141153,
+    "wins": 205,
     "ties": 32,
-    "losses": 154,
-    "win_pct": 50.4,
-    "tie_pct": 8.533333333333333,
-    "loss_pct": 41.06666666666667,
+    "losses": 163,
+    "win_pct": 51.25,
+    "tie_pct": 8.0,
+    "loss_pct": 40.75,
     "diff_stats": {
-      "n": 375,
-      "mean": -0.64,
+      "n": 400,
+      "mean": -0.775,
       "median": -1.0,
-      "std": 6.164066995509838,
+      "std": 6.269580856028231,
       "min": -18.0,
       "max": 22.0,
-      "p1": -15.26,
-      "p5": -11.0,
-      "p10": -8.0,
+      "p1": -16.0,
+      "p5": -12.0,
+      "p10": -9.0,
       "p25": -5.0,
-      "p75": 3.5,
+      "p75": 3.25,
       "p90": 7.0,
       "p95": 9.0,
       "p99": 13.0
     },
     "diff_histogram": {
-      "<= -15": 6,
-      "-14..-10": 24,
-      "-9..-5": 70,
-      "-4..-1": 89,
+      "<= -15": 7,
+      "-14..-10": 28,
+      "-9..-5": 77,
+      "-4..-1": 93,
       "0 (tie)": 32,
-      "+1..+4": 76,
-      "+5..+9": 61,
-      ">= +10": 17
+      "+1..+4": 80,
+      "+5..+9": 65,
+      ">= +10": 18
     },
     "bc4_stats": {
-      "n": 375,
-      "mean": 187.016,
+      "n": 400,
+      "mean": 187.1,
       "median": 187.0,
-      "std": 5.486469501745443,
+      "std": 5.451540905616873,
       "min": 172.0,
       "max": 204.0,
-      "p1": 174.48,
+      "p1": 174.98,
       "p5": 178.0,
       "p10": 180.0,
-      "p25": 183.0,
+      "p25": 184.0,
       "p75": 191.0,
       "p90": 194.0,
       "p95": 196.0,
-      "p99": 200.26
+      "p99": 200.01
     }
   },
   "pb_progression": [
@@ -130,9 +130,24 @@
       "seed": 100121,
       "pieces": 174,
       "bc4_pieces": 187
+    },
+    {
+      "games_seen": 385,
+      "seed": 100385,
+      "pieces": 171,
+      "bc4_pieces": 185
     }
   ],
   "top10": [
+    {
+      "seed": 100385,
+      "pieces": 171,
+      "bc4_pieces": 185,
+      "diff": -14,
+      "lines": 157,
+      "nds": 57,
+      "elapsed_sec": 480.3
+    },
     {
       "seed": 100121,
       "pieces": 174,
@@ -150,6 +165,15 @@
       "lines": 159,
       "nds": 59,
       "elapsed_sec": 472.5
+    },
+    {
+      "seed": 100399,
+      "pieces": 175,
+      "bc4_pieces": 181,
+      "diff": -6,
+      "lines": 158,
+      "nds": 58,
+      "elapsed_sec": 495.9
     },
     {
       "seed": 100148,
@@ -204,47 +228,29 @@
       "lines": 160,
       "nds": 60,
       "elapsed_sec": 475.0
-    },
-    {
-      "seed": 100010,
-      "pieces": 177,
-      "bc4_pieces": 185,
-      "diff": -8,
-      "lines": 160,
-      "nds": 60,
-      "elapsed_sec": 491.5
-    },
-    {
-      "seed": 100012,
-      "pieces": 177,
-      "bc4_pieces": 177,
-      "diff": 0,
-      "lines": 159,
-      "nds": 59,
-      "elapsed_sec": 487.1
     }
   ],
   "compute": {
-    "total_wall_sec": 17268.8,
-    "total_wall_hr": 4.8,
-    "wall_sec_per_game": 53.13,
-    "games_per_hr": 67.75,
+    "total_wall_sec": 18617.7,
+    "total_wall_hr": 5.17,
+    "wall_sec_per_game": 53.19,
+    "games_per_hr": 67.68,
     "remaining_estimates": {
       "100": {
         "remaining_games": 0,
         "est_hours": 0.0
       },
       "500": {
-        "remaining_games": 125,
-        "est_hours": 1.84
+        "remaining_games": 100,
+        "est_hours": 1.48
       },
       "1000": {
-        "remaining_games": 625,
-        "est_hours": 9.22
+        "remaining_games": 600,
+        "est_hours": 8.87
       },
       "5000": {
-        "remaining_games": 4625,
-        "est_hours": 68.26
+        "remaining_games": 4600,
+        "est_hours": 67.97
       }
     }
   }
