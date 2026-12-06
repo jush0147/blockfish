@@ -1,17 +1,17 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:23:25Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:25:28Z cores=12
 --- tail /tmp/colab_run.log ---
-  [seed  100004] status=completed pcs=191 ds=100 lines=166 holds=80 game=582.4s wall= 582.4s
-  [seed  100007] status=completed pcs=196 ds=100 lines=167 holds=69 game=594.4s wall= 594.4s
-  [seed  100005] status=completed pcs=198 ds=100 lines=168 holds=70 game=601.5s wall= 601.5s
-  [seed  100014] status=completed pcs=185 ds=100 lines=163 holds=69 game=519.3s wall=1006.4s
-  [seed  100016] status=completed pcs=180 ds=100 lines=161 holds=67 game=497.9s wall=1018.8s
-  [seed  100019] status=completed pcs=188 ds=100 lines=164 holds=79 game=509.8s wall=1052.9s
-  [seed  100021] status=completed pcs=182 ds=100 lines=162 holds=69 game=500.7s wall=1062.4s
-  [seed  100017] status=completed pcs=186 ds=100 lines=163 holds=74 game=524.4s wall=1066.1s
-  [seed  100015] status=completed pcs=192 ds=100 lines=165 holds=71 game=574.8s wall=1066.3s
-  [seed  100023] status=completed pcs=186 ds=100 lines=163 holds=69 game=472.7s wall=1067.0s
-  [seed  100013] status=completed pcs=185 ds=100 lines=162 holds=66 game=594.7s wall=1076.3s
-  [seed  100024] status=completed pcs=182 ds=100 lines=162 holds=83 game=480.4s wall=1082.0s
-  [seed  100018] status=completed pcs=182 ds=100 lines=162 holds=71 game=545.8s wall=1088.3s
-  [seed  100022] status=completed pcs=191 ds=100 lines=165 holds=62 game=509.4s wall=1091.8s
-  [seed  100020] status=completed pcs=192 ds=100 lines=166 holds=75 game=550.9s wall=1103.6s
+To https://github.com/jush0147/blockfish.git
+   00f4f20c..989873eb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
+GIT_PUSH_OK: b001_001_025
+  Verified resume intersection: games=25 traj=25 both=25
+
+>>> Checkpoint b001_026_050: seeds 100026..=100050 (strict games ∩ traj resume) <<<
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        b001_026_050
+  git_commit:      cc4c315f
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
+  output:          results/champ_mass_legal/games.jsonl
+  trajectories:    results/champ_mass_legal/trajectories/traj_100026_100050.jsonl
