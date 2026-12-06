@@ -1,4 +1,4 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T15:09:25Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T15:11:28Z cores=12
 --- tail /tmp/colab_run.log ---
  create mode 100644 results/champ_mass_legal/pb_replays/seed_100229_pcs_175.replay.json
  create mode 100644 results/champ_mass_legal/trajectories/traj_100226_100250.jsonl.gz
