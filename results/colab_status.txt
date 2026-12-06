@@ -1,17 +1,17 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T10:54:52Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T10:56:54Z cores=12
 --- tail /tmp/colab_run.log ---
-     |
-1597 |                 .unwrap_or_else(|e| panic!("{}", "load {ens2_path}: {e}"));
-     |                                            +++++
-
-warning: `blockfish` (example "bench_legal") generated 2 warnings (run `cargo fix --example "bench_legal" -p blockfish` to apply 2 suggestions)
-    Finished `release` profile [optimized] target(s) in 22.36s
-Verified fp16 Tensor Core parity: max|fp16-fp32|=0.01648
-W1206 10:49:33.137000 1996 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
-Enabled --fast: BN-fold + NHWC + torch.compile(reduce-overhead) buckets=[2048, 4096, 8192, 12288, 16384]
-resnet_eval_server READY on /tmp/beam_resnet.sock | device=cuda (torch.float16) | n_models=1 val_ce=[0.8103] resid_scale=1.000 fast=True
---- [2/4] Running 101..=105 Calibration Gate (bench_legal vs champ_mass_legal) ---
-  [2a] Reference bench_legal on 101..=105 ...
-=== Legal wg5_lin_sweep (models/spatial_bc4.txt, which=fullmlp_2stage_w16_resnet, n_seeds=5, full_has_mlp=true, ah=64x32) ===
-  [seed 101] pcs=176 nds=59 0ds=76 (cov=27 O=22 nar= 4 wide=20 end= 3) cov_nxt=14.0% | 284.6s
-  [seed 103] pcs=180 nds=61 0ds=80 (cov=29 O=19 nar= 9 wide=21 end= 2) cov_nxt=19.0% | 292.5s
+  [seed 102] pcs=182 nds=61 0ds=82 (cov=31 O=18 nar= 6 wide=23 end= 4) cov_nxt=19.0% | 304.3s
+  [seed 104] pcs=183 nds=62 0ds=83 (cov=38 O=18 nar= 6 wide=16 end= 5) cov_nxt=22.0% | 311.5s
+  [seed 105] pcs=186 nds=63 0ds=86 (cov=39 O=13 nar= 5 wide=23 end= 6) cov_nxt=23.0% | 346.3s
+fullmlp_2stage_w16_h8_b28_k56_c25_resnet_a80 n= 5 mean=181.40 min=176 max=186 <=166: 0 top= 0 | nds=61.20 0ds=81.40 (cov=32.8 O=18.0 nar=6.0 wide=20.6 g0=0.0 end=4.0) cov_nxt=19.4% avg_c=12.1 | 346.3s
+  seeds: [101:176, 102:182, 103:180, 104:183, 105:186]
+  [2b] New champ_mass_legal on 101..=105 ...
+=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
+  batch_id:        calib-101-105
+  git_commit:      cc4c315f
+  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
+  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
+  resnet_sock:     /tmp/beam_resnet.sock
+  seeds:           requested=5 skipped_resume=0 pending=5 workers=5
+  output:          /tmp/calib_champ_101_105.jsonl
+  trajectories:    /tmp/calib_champ_101_105_traj.jsonl
