@@ -1,8 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T17:50:40Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T17:52:43Z cores=12
 --- tail /tmp/colab_run.log ---
-  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
-  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
-  resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100426_100450_games.jsonl
   trajectories:    /tmp/champ_chunk_100426_100450_traj.jsonl
@@ -15,3 +12,6 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T17:50:40Z cores=12
   [seed  100435] status=completed pcs=183 ds=100 lines=162 holds=68 game=541.0s wall= 541.0s
   [seed  100428] status=completed pcs=182 ds=100 lines=162 holds=71 game=549.5s wall= 549.5s
   [seed  100436] status=completed pcs=186 ds=100 lines=163 holds=73 game=556.2s wall= 556.2s
+  [seed  100430] status=completed pcs=195 ds=100 lines=167 holds=66 game=587.7s wall= 587.7s
+  [seed  100433] status=completed pcs=186 ds=100 lines=162 holds=67 game=596.9s wall= 596.9s
+  [seed  100427] status=completed pcs=193 ds=100 lines=165 holds=74 game=601.3s wall= 601.3s
