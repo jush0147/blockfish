@@ -1,17 +1,17 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:31:35Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:33:38Z cores=12
 --- tail /tmp/colab_run.log ---
-   00f4f20c..989873eb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
-GIT_PUSH_OK: b001_001_025
-  Verified resume intersection: games=25 traj=25 both=25
-
->>> Checkpoint b001_026_050: seeds 100026..=100050 (strict games ∩ traj resume) <<<
-=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
-  batch_id:        b001_026_050
-  git_commit:      cc4c315f
-  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
   bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
   resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          results/champ_mass_legal/games.jsonl
   trajectories:    results/champ_mass_legal/trajectories/traj_100026_100050.jsonl
   [seed  100028] status=completed pcs=185 ds=100 lines=162 holds=71 game=475.8s wall= 475.8s
+  [seed  100029] status=completed pcs=181 ds=100 lines=161 holds=74 game=485.9s wall= 485.9s
+  [seed  100026] status=completed pcs=181 ds=100 lines=162 holds=80 game=489.4s wall= 489.4s
+  [seed  100036] status=completed pcs=183 ds=100 lines=163 holds=68 game=512.0s wall= 512.0s
+  [seed  100032] status=completed pcs=185 ds=100 lines=163 holds=62 game=545.6s wall= 545.6s
+  [seed  100034] status=completed pcs=183 ds=100 lines=162 holds=70 game=551.6s wall= 551.6s
+  [seed  100037] status=completed pcs=189 ds=100 lines=164 holds=72 game=575.5s wall= 575.5s
+  [seed  100035] status=completed pcs=196 ds=100 lines=167 holds=65 game=576.9s wall= 576.9s
+  [seed  100033] status=completed pcs=189 ds=100 lines=165 holds=69 game=580.3s wall= 580.3s
+  [seed  100030] status=completed pcs=185 ds=100 lines=163 holds=65 game=581.4s wall= 581.4s
