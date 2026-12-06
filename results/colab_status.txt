@@ -1,13 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T18:33:32Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T18:35:34Z cores=12
 --- tail /tmp/colab_run.log ---
-
->>> Checkpoint b002_476_500: seeds 100476..=100500 (pending=25, untracked live files -> atomic merge) <<<
-=== Champion Mass Legal Simulator (Pinned H=8 W=16 B=28 K=56 CVaR=25 a=80% fp16 --fast) ===
-  batch_id:        b002_476_500
-  git_commit:      8806ed12
-  resnet_sha256:   e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d (VERIFIED)
-  bc4_sha256:      d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412 (VERIFIED)
-  resnet_sock:     /tmp/beam_resnet.sock
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100476_100500_games.jsonl
   trajectories:    /tmp/champ_chunk_100476_100500_traj.jsonl
@@ -15,3 +7,11 @@ RUNNING commit=6404c163 heartbeat=2026-12-06T18:33:32Z cores=12
   [seed  100479] status=completed pcs=177 ds=100 lines=160 holds=64 game=500.0s wall= 500.0s
   [seed  100482] status=completed pcs=185 ds=100 lines=163 holds=65 game=509.4s wall= 509.4s
   [seed  100481] status=completed pcs=185 ds=100 lines=163 holds=58 game=511.0s wall= 511.0s
+  [seed  100477] status=completed pcs=189 ds=100 lines=164 holds=78 game=534.7s wall= 534.7s
+  [seed  100483] status=completed pcs=191 ds=100 lines=164 holds=82 game=544.5s wall= 544.5s
+  [seed  100485] status=completed pcs=189 ds=100 lines=164 holds=66 game=550.4s wall= 550.4s
+  [seed  100480] status=completed pcs=183 ds=100 lines=161 holds=75 game=568.5s wall= 568.5s
+  [seed  100486] status=completed pcs=188 ds=100 lines=165 holds=83 game=581.5s wall= 581.5s
+  [seed  100478] status=completed pcs=191 ds=100 lines=166 holds=70 game=585.4s wall= 585.4s
+  [seed  100476] status=completed pcs=190 ds=100 lines=165 holds=80 game=594.1s wall= 594.1s
+  [seed  100484] status=completed pcs=194 ds=100 lines=167 holds=73 game=601.8s wall= 601.8s
