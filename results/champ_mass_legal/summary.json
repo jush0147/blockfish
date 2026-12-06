@@ -1,0 +1,245 @@
+{
+  "schema_version": "champ_mass_legal_summary_v1",
+  "total_unique_official_seeds": 25,
+  "raw_lines": 25,
+  "duplicates_removed": 0,
+  "completed_100l": 25,
+  "topouts": 0,
+  "champion_stats": {
+    "n": 25,
+    "mean": 187.2,
+    "median": 187.0,
+    "std": 5.361902647381804,
+    "min": 177.0,
+    "max": 198.0,
+    "p1": 177.0,
+    "p5": 177.6,
+    "p10": 180.8,
+    "p25": 185.0,
+    "p75": 191.0,
+    "p90": 192.6,
+    "p95": 195.39999999999998,
+    "p99": 197.51999999999998
+  },
+  "thresholds": {
+    "le_180": {
+      "count": 3,
+      "pct": 12.0
+    },
+    "le_175": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "le_170": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "le_168": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "le_165": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "le_162": {
+      "count": 0,
+      "pct": 0.0
+    },
+    "le_161": {
+      "count": 0,
+      "pct": 0.0
+    }
+  },
+  "paired_vs_bc4": {
+    "n": 25,
+    "champ_mean": 187.2,
+    "bc4_mean": 185.68,
+    "delta_mean": 1.52,
+    "delta_se": 1.1300737439064172,
+    "wins": 9,
+    "ties": 1,
+    "losses": 15,
+    "win_pct": 36.0,
+    "tie_pct": 4.0,
+    "loss_pct": 60.0,
+    "diff_stats": {
+      "n": 25,
+      "mean": 1.52,
+      "median": 1.0,
+      "std": 5.650368719532086,
+      "min": -9.0,
+      "max": 10.0,
+      "p1": -8.76,
+      "p5": -7.6,
+      "p10": -6.0,
+      "p25": -3.0,
+      "p75": 6.0,
+      "p90": 8.0,
+      "p95": 8.799999999999997,
+      "p99": 9.759999999999998
+    },
+    "diff_histogram": {
+      "<= -15": 0,
+      "-14..-10": 0,
+      "-9..-5": 4,
+      "-4..-1": 5,
+      "0 (tie)": 1,
+      "+1..+4": 6,
+      "+5..+9": 8,
+      ">= +10": 1
+    },
+    "bc4_stats": {
+      "n": 25,
+      "mean": 185.68,
+      "median": 185.0,
+      "std": 5.225897052181567,
+      "min": 176.0,
+      "max": 196.0,
+      "p1": 176.24,
+      "p5": 177.2,
+      "p10": 178.8,
+      "p25": 183.0,
+      "p75": 190.0,
+      "p90": 192.8,
+      "p95": 194.0,
+      "p99": 195.51999999999998
+    }
+  },
+  "pb_progression": [
+    {
+      "games_seen": 1,
+      "seed": 100001,
+      "pieces": 190,
+      "bc4_pieces": 180
+    },
+    {
+      "games_seen": 2,
+      "seed": 100002,
+      "pieces": 187,
+      "bc4_pieces": 181
+    },
+    {
+      "games_seen": 10,
+      "seed": 100010,
+      "pieces": 177,
+      "bc4_pieces": 185
+    }
+  ],
+  "top10": [
+    {
+      "seed": 100010,
+      "pieces": 177,
+      "bc4_pieces": 185,
+      "diff": -8,
+      "lines": 160,
+      "nds": 60,
+      "elapsed_sec": 491.5
+    },
+    {
+      "seed": 100012,
+      "pieces": 177,
+      "bc4_pieces": 177,
+      "diff": 0,
+      "lines": 159,
+      "nds": 59,
+      "elapsed_sec": 487.1
+    },
+    {
+      "seed": 100016,
+      "pieces": 180,
+      "bc4_pieces": 183,
+      "diff": -3,
+      "lines": 161,
+      "nds": 61,
+      "elapsed_sec": 497.9
+    },
+    {
+      "seed": 100018,
+      "pieces": 182,
+      "bc4_pieces": 188,
+      "diff": -6,
+      "lines": 162,
+      "nds": 62,
+      "elapsed_sec": 545.8
+    },
+    {
+      "seed": 100021,
+      "pieces": 182,
+      "bc4_pieces": 191,
+      "diff": -9,
+      "lines": 162,
+      "nds": 62,
+      "elapsed_sec": 500.7
+    },
+    {
+      "seed": 100024,
+      "pieces": 182,
+      "bc4_pieces": 188,
+      "diff": -6,
+      "lines": 162,
+      "nds": 62,
+      "elapsed_sec": 480.4
+    },
+    {
+      "seed": 100013,
+      "pieces": 185,
+      "bc4_pieces": 176,
+      "diff": 9,
+      "lines": 162,
+      "nds": 62,
+      "elapsed_sec": 594.7
+    },
+    {
+      "seed": 100014,
+      "pieces": 185,
+      "bc4_pieces": 184,
+      "diff": 1,
+      "lines": 163,
+      "nds": 63,
+      "elapsed_sec": 519.3
+    },
+    {
+      "seed": 100017,
+      "pieces": 186,
+      "bc4_pieces": 178,
+      "diff": 8,
+      "lines": 163,
+      "nds": 63,
+      "elapsed_sec": 524.4
+    },
+    {
+      "seed": 100023,
+      "pieces": 186,
+      "bc4_pieces": 184,
+      "diff": 2,
+      "lines": 163,
+      "nds": 63,
+      "elapsed_sec": 472.7
+    }
+  ],
+  "compute": {
+    "total_wall_sec": 1333.0,
+    "total_wall_hr": 0.37,
+    "wall_sec_per_game": 53.32,
+    "games_per_hr": 67.52,
+    "remaining_estimates": {
+      "100": {
+        "remaining_games": 75,
+        "est_hours": 1.11
+      },
+      "500": {
+        "remaining_games": 475,
+        "est_hours": 7.04
+      },
+      "1000": {
+        "remaining_games": 975,
+        "est_hours": 14.44
+      },
+      "5000": {
+        "remaining_games": 4975,
+        "est_hours": 73.69
+      }
+    }
+  }
+}

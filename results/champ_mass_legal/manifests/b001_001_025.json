@@ -1,0 +1,16 @@
+{
+  "schema_version": "champ_mass_legal_v1",
+  "batch_id": "b001_001_025",
+  "git_commit": "cc4c315f",
+  "bc4_baseline_commit": "939cb506a2e5fb9e86f289b86a51162d05afbf2d",
+  "resnet_model": "models/polaris195_m5005_resnet_c48b4_u.pt",
+  "resnet_sha256": "e62a515d290b714ae4b96cfe228eb25b1e3fcf9d1e5f3b084a4b816261e9ce9d",
+  "bc4_model": "models/spatial_bc4.txt",
+  "bc4_sha256": "d99ae1f07e629e95e115f30fb3e46fecee20eb3d14c5b9e2a94dc52da1238412",
+  "requested_count": 25,
+  "completed_count": 25,
+  "skipped_resume_count": 0,
+  "missing_seeds": [],
+  "stopped_by_time_guard": false,
+  "wall_elapsed_sec": 1333.026299452
+}
