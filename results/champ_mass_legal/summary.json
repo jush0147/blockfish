@@ -1,18 +1,18 @@
 {
   "schema_version": "champ_mass_legal_summary_v1",
-  "total_unique_official_seeds": 475,
-  "raw_lines": 475,
+  "total_unique_official_seeds": 500,
+  "raw_lines": 500,
   "duplicates_removed": 0,
-  "completed_100l": 475,
+  "completed_100l": 500,
   "topouts": 0,
   "champion_stats": {
-    "n": 475,
-    "mean": 186.09263157894736,
+    "n": 500,
+    "mean": 186.072,
     "median": 186.0,
-    "std": 5.207898134160644,
+    "std": 5.268998071869331,
     "min": 170.0,
     "max": 202.0,
-    "p1": 175.74,
+    "p1": 175.0,
     "p5": 177.0,
     "p10": 179.0,
     "p25": 182.0,
@@ -23,16 +23,16 @@
   },
   "thresholds": {
     "le_180": {
-      "count": 64,
-      "pct": 13.473684210526315
+      "count": 71,
+      "pct": 14.2
     },
     "le_175": {
-      "count": 5,
-      "pct": 1.0526315789473684
+      "count": 6,
+      "pct": 1.2
     },
     "le_170": {
       "count": 1,
-      "pct": 0.21052631578947367
+      "pct": 0.2
     },
     "le_168": {
       "count": 0,
@@ -52,27 +52,27 @@
     }
   },
   "paired_vs_bc4": {
-    "n": 475,
-    "champ_mean": 186.09263157894736,
-    "bc4_mean": 187.12842105263158,
-    "delta_mean": -1.0357894736842106,
-    "delta_se": 0.2899025511027761,
-    "wins": 249,
-    "ties": 34,
-    "losses": 192,
-    "win_pct": 52.421052631578945,
-    "tie_pct": 7.157894736842105,
-    "loss_pct": 40.421052631578945,
+    "n": 500,
+    "champ_mean": 186.072,
+    "bc4_mean": 187.108,
+    "delta_mean": -1.036,
+    "delta_se": 0.285630140486449,
+    "wins": 261,
+    "ties": 36,
+    "losses": 203,
+    "win_pct": 52.2,
+    "tie_pct": 7.2,
+    "loss_pct": 40.6,
     "diff_stats": {
-      "n": 475,
-      "mean": -1.0357894736842106,
+      "n": 500,
+      "mean": -1.036,
       "median": -1.0,
-      "std": 6.318279618658185,
+      "std": 6.386884105505149,
       "min": -18.0,
       "max": 22.0,
       "p1": -16.0,
       "p5": -12.0,
-      "p10": -9.0,
+      "p10": -9.099999999999994,
       "p25": -5.0,
       "p75": 3.0,
       "p90": 7.0,
@@ -81,25 +81,25 @@
     },
     "diff_histogram": {
       "<= -15": 8,
-      "-14..-10": 38,
-      "-9..-5": 94,
-      "-4..-1": 109,
-      "0 (tie)": 34,
-      "+1..+4": 100,
-      "+5..+9": 72,
-      ">= +10": 20
+      "-14..-10": 42,
+      "-9..-5": 98,
+      "-4..-1": 113,
+      "0 (tie)": 36,
+      "+1..+4": 106,
+      "+5..+9": 74,
+      ">= +10": 23
     },
     "bc4_stats": {
-      "n": 475,
-      "mean": 187.12842105263158,
+      "n": 500,
+      "mean": 187.108,
       "median": 187.0,
-      "std": 5.46742681162575,
+      "std": 5.425422233598566,
       "min": 172.0,
       "max": 204.0,
       "p1": 175.0,
       "p5": 178.0,
       "p10": 180.0,
-      "p25": 183.5,
+      "p25": 183.0,
       "p75": 191.0,
       "p90": 194.0,
       "p95": 195.0,
@@ -191,6 +191,15 @@
       "elapsed_sec": 495.9
     },
     {
+      "seed": 100499,
+      "pieces": 175,
+      "bc4_pieces": 187,
+      "diff": -12,
+      "lines": 159,
+      "nds": 59,
+      "elapsed_sec": 429.7
+    },
+    {
       "seed": 100148,
       "pieces": 176,
       "bc4_pieces": 188,
@@ -225,38 +234,29 @@
       "lines": 159,
       "nds": 59,
       "elapsed_sec": 528.9
-    },
-    {
-      "seed": 100314,
-      "pieces": 176,
-      "bc4_pieces": 179,
-      "diff": -3,
-      "lines": 159,
-      "nds": 59,
-      "elapsed_sec": 502.6
     }
   ],
   "compute": {
-    "total_wall_sec": 22570.1,
-    "total_wall_hr": 6.27,
-    "wall_sec_per_game": 53.11,
-    "games_per_hr": 67.79,
+    "total_wall_sec": 23869.6,
+    "total_wall_hr": 6.63,
+    "wall_sec_per_game": 53.04,
+    "games_per_hr": 67.87,
     "remaining_estimates": {
       "100": {
         "remaining_games": 0,
         "est_hours": 0.0
       },
       "500": {
-        "remaining_games": 25,
-        "est_hours": 0.37
+        "remaining_games": 0,
+        "est_hours": 0.0
       },
       "1000": {
-        "remaining_games": 525,
-        "est_hours": 7.74
+        "remaining_games": 500,
+        "est_hours": 7.37
       },
       "5000": {
-        "remaining_games": 4525,
-        "est_hours": 66.75
+        "remaining_games": 4500,
+        "est_hours": 66.3
       }
     }
   }
