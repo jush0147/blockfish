@@ -697,9 +697,26 @@ fn load_existing_seeds(path: &Path) -> HashSet<u64> {
             continue;
         }
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
-            if let Some(seed) = v.get("seed").and_then(|s| s.as_u64()) {
+            if let Some(seed) = v
+                .get("seed")
+                .and_then(|s| s.as_u64())
+                .or_else(|| v.get("record").and_then(|r| r.get("seed")).and_then(|s| s.as_u64()))
+            {
                 set.insert(seed);
             }
+        }
+    }
+    set
+}
+
+fn load_done_seeds_file(path: &Path) -> HashSet<u64> {
+    let mut set = HashSet::new();
+    let Ok(f) = File::open(path) else {
+        return set;
+    };
+    for line in BufReader::new(f).lines().flatten() {
+        if let Ok(s) = line.trim().parse::<u64>() {
+            set.insert(s);
         }
     }
     set
@@ -722,6 +739,7 @@ struct CliOpts {
     seeds_list: Vec<u64>,
     output: Option<PathBuf>,
     trajectories: Option<PathBuf>,
+    done_seeds_file: Option<PathBuf>,
     manifest: Option<PathBuf>,
     replay_dir: Option<PathBuf>,
     replay_threshold: usize,
@@ -743,6 +761,7 @@ fn parse_cli() -> CliOpts {
     let mut seeds_list = Vec::new();
     let mut output = None;
     let mut trajectories = None;
+    let mut done_seeds_file = None;
     let mut manifest = None;
     let mut replay_dir = None;
     let mut replay_threshold = 172usize;
@@ -785,6 +804,7 @@ fn parse_cli() -> CliOpts {
             }
             "--output" => output = Some(PathBuf::from(next_val(&mut i, k))),
             "--trajectories" => trajectories = Some(PathBuf::from(next_val(&mut i, k))),
+            "--done-seeds-file" => done_seeds_file = Some(PathBuf::from(next_val(&mut i, k))),
             "--manifest" => manifest = Some(PathBuf::from(next_val(&mut i, k))),
             "--replay-dir" => replay_dir = Some(PathBuf::from(next_val(&mut i, k))),
             "--replay-threshold" => {
@@ -819,6 +839,7 @@ fn parse_cli() -> CliOpts {
         seeds_list,
         output,
         trajectories,
+        done_seeds_file,
         manifest,
         replay_dir,
         replay_threshold,
@@ -890,9 +911,19 @@ fn main() {
         );
     }
 
-    // 3. Resume support (strict seed deduplication)
+    // 3. Resume support: only skip seeds verified present in BOTH games.jsonl AND trajectories
     let already_done = if opts.resume {
-        load_existing_seeds(&output)
+        if let Some(ref dsf) = opts.done_seeds_file {
+            load_done_seeds_file(dsf)
+        } else {
+            let out_seeds = load_existing_seeds(&output);
+            if let Some(ref tpath) = opts.trajectories {
+                let traj_seeds = load_existing_seeds(tpath);
+                out_seeds.intersection(&traj_seeds).copied().collect()
+            } else {
+                out_seeds
+            }
+        }
     } else {
         HashSet::new()
     };
@@ -1007,15 +1038,7 @@ fn main() {
                 let seed = pending_seeds[i];
                 let (rec, moves) = play_legal_seed_with_trace(seed, &cfg, &meta);
 
-                // Flush summary JSONL immediately for crash/timeout resilience
-                {
-                    let mut w = writer.lock().unwrap();
-                    serde_json::to_writer(&mut *w, &rec).expect("serialize game record");
-                    writeln!(w).expect("write newline");
-                    w.flush().expect("flush jsonl");
-                }
-
-                // Flush full trajectory JSONL immediately
+                // Write & flush FULL TRAJECTORY FIRST so games.jsonl never outruns saved trajectories
                 let replay = GameReplay {
                     record: rec.clone(),
                     moves,
@@ -1025,6 +1048,14 @@ fn main() {
                     serde_json::to_writer(&mut *w, &replay).expect("serialize replay");
                     writeln!(w).expect("write newline");
                     w.flush().expect("flush trajectories");
+                }
+
+                // Flush summary JSONL SECOND
+                {
+                    let mut w = writer.lock().unwrap();
+                    serde_json::to_writer(&mut *w, &rec).expect("serialize game record");
+                    writeln!(w).expect("write newline");
+                    w.flush().expect("flush jsonl");
                 }
 
                 if rec.completed_100l {
