@@ -1,13 +1,5 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:39:45Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:41:48Z cores=12
 --- tail /tmp/colab_run.log ---
-  seeds:           requested=25 skipped_resume=0 pending=25 workers=12
-  output:          results/champ_mass_legal/games.jsonl
-  trajectories:    results/champ_mass_legal/trajectories/traj_100026_100050.jsonl
-  [seed  100028] status=completed pcs=185 ds=100 lines=162 holds=71 game=475.8s wall= 475.8s
-  [seed  100029] status=completed pcs=181 ds=100 lines=161 holds=74 game=485.9s wall= 485.9s
-  [seed  100026] status=completed pcs=181 ds=100 lines=162 holds=80 game=489.4s wall= 489.4s
-  [seed  100036] status=completed pcs=183 ds=100 lines=163 holds=68 game=512.0s wall= 512.0s
-  [seed  100032] status=completed pcs=185 ds=100 lines=163 holds=62 game=545.6s wall= 545.6s
   [seed  100034] status=completed pcs=183 ds=100 lines=162 holds=70 game=551.6s wall= 551.6s
   [seed  100037] status=completed pcs=189 ds=100 lines=164 holds=72 game=575.5s wall= 575.5s
   [seed  100035] status=completed pcs=196 ds=100 lines=167 holds=65 game=576.9s wall= 576.9s
@@ -15,3 +7,11 @@ RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:39:45Z cores=12
   [seed  100030] status=completed pcs=185 ds=100 lines=163 holds=65 game=581.4s wall= 581.4s
   [seed  100027] status=completed pcs=197 ds=100 lines=168 holds=65 game=602.3s wall= 602.3s
   [seed  100031] status=completed pcs=193 ds=100 lines=166 holds=83 game=615.7s wall= 615.7s
+  [seed  100040] status=completed pcs=177 ds=100 lines=159 holds=66 game=484.2s wall= 973.6s
+  [seed  100038] status=completed pcs=187 ds=100 lines=164 holds=68 game=527.8s wall=1003.6s
+  [seed  100039] status=completed pcs=188 ds=100 lines=164 holds=72 game=543.5s wall=1029.4s
+  [seed  100041] status=completed pcs=180 ds=100 lines=161 holds=67 game=527.8s wall=1039.8s
+  [seed  100045] status=completed pcs=189 ds=100 lines=164 holds=77 game=498.6s wall=1075.5s
+  [seed  100042] status=completed pcs=184 ds=100 lines=163 holds=71 game=533.8s wall=1079.4s
+  [seed  100046] status=completed pcs=183 ds=100 lines=162 holds=76 game=501.6s wall=1081.9s
+  [seed  100048] status=completed pcs=185 ds=100 lines=163 holds=64 game=486.0s wall=1088.3s
