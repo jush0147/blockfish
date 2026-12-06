@@ -1,6 +1,5 @@
-RUNNING commit=6404c163 heartbeat=2026-12-06T15:11:28Z cores=12
+RUNNING commit=6404c163 heartbeat=2026-12-06T15:13:30Z cores=12
 --- tail /tmp/colab_run.log ---
- create mode 100644 results/champ_mass_legal/pb_replays/seed_100229_pcs_175.replay.json
  create mode 100644 results/champ_mass_legal/trajectories/traj_100226_100250.jsonl.gz
 fatal: Cannot rebase onto multiple branches.
 GIT_PUSH_DEFERRED: b002_226_250
@@ -15,3 +14,4 @@ GIT_PUSH_DEFERRED: b002_226_250
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100251_100275_games.jsonl
   trajectories:    /tmp/champ_chunk_100251_100275_traj.jsonl
+  [seed  100261] status=completed pcs=178 ds=100 lines=160 holds=73 game=482.6s wall= 482.6s
