@@ -1,4 +1,4 @@
-RUNNING commit=abd9271a heartbeat=2026-12-06T12:34:31Z cores=12
+RUNNING commit=abd9271a heartbeat=2026-12-06T12:36:34Z cores=12
 --- tail /tmp/colab_run.log ---
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          /tmp/champ_chunk_100076_100100_games.jsonl
