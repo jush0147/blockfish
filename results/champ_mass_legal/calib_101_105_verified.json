@@ -1,0 +1,45 @@
+{
+  "status": "PASSED_EXACT_5_OF_5",
+  "seeds": [
+    {
+      "seed": 101,
+      "bench_pieces": 176,
+      "champ_pieces": 176,
+      "bench_nds": 59,
+      "champ_nds": 59,
+      "exact_match": true
+    },
+    {
+      "seed": 102,
+      "bench_pieces": 182,
+      "champ_pieces": 182,
+      "bench_nds": 61,
+      "champ_nds": 61,
+      "exact_match": true
+    },
+    {
+      "seed": 103,
+      "bench_pieces": 180,
+      "champ_pieces": 180,
+      "bench_nds": 61,
+      "champ_nds": 61,
+      "exact_match": true
+    },
+    {
+      "seed": 104,
+      "bench_pieces": 183,
+      "champ_pieces": 183,
+      "bench_nds": 62,
+      "champ_nds": 62,
+      "exact_match": true
+    },
+    {
+      "seed": 105,
+      "bench_pieces": 186,
+      "champ_pieces": 186,
+      "bench_nds": 63,
+      "champ_nds": 63,
+      "exact_match": true
+    }
+  ]
+}
