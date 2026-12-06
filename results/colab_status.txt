@@ -1,6 +1,5 @@
-RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:29:32Z cores=12
+RUNNING commit=6393ffb0 heartbeat=2026-12-06T11:31:35Z cores=12
 --- tail /tmp/colab_run.log ---
-To https://github.com/jush0147/blockfish.git
    00f4f20c..989873eb  rescue/independent-validation-20261116 -> rescue/independent-validation-20261116
 GIT_PUSH_OK: b001_001_025
   Verified resume intersection: games=25 traj=25 both=25
@@ -15,3 +14,4 @@ GIT_PUSH_OK: b001_001_025
   seeds:           requested=25 skipped_resume=0 pending=25 workers=12
   output:          results/champ_mass_legal/games.jsonl
   trajectories:    results/champ_mass_legal/trajectories/traj_100026_100050.jsonl
+  [seed  100028] status=completed pcs=185 ds=100 lines=162 holds=71 game=475.8s wall= 475.8s
